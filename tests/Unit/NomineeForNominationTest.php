@@ -92,9 +92,10 @@ final class NomineeForNominationTest extends TestCase
     public function test_a_removed_entry_is_not_returned(): void
     {
         $cat = $this->cat();
-        $nid = $this->nominee($cat, 'Old Entry', 'rejected');
+        $nid = $this->nominee($cat, 'Old Entry');
         $nom = $this->nomination($cat, 'Old Entry Renamed');
         $this->link($nid, (int) $nom->id);
+        DB::table('gates_nominees')->where('id', $nid)->delete();
         $this->assertSame(0, NomineeDetails::nomineeFor($nom));
     }
 }
