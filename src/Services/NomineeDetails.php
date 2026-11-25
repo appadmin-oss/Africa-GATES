@@ -246,6 +246,49 @@ final class NomineeDetails
         self::attach($nomineeId, $nom);
     }
 
+    /**
+     * The live ballot entry an APPROVED nomination belongs to, or 0.
+     *
+     * By the link approval saved, not by the name. Searching by this nomination's typed name
+     * and category lost the nominee every time the entry was renamed, moved to another
+     * category, merged into somebody else's entry, or when this nomination was itself approved
+     * as a merge or combined into an earlier one (a near-miss spelling, by definition): the
+     * nominee stayed live and "resend the profile link" said it could not be found.
+     *
+     * Order: this nomination's own page, then the nomination it was combined/merged into; a
+     * merged-away entry is followed to its survivor. Only when no link exists (approvals from
+     * before the page did) does the name decide, and then only on ONE match — the approval
+     * step refuses to guess between two people of the same name, and so does this.
+     */
+    public static function nomineeFor(object $nom): int
+    {
+        $live = ['pending', 'approved', 'winner', 'runner_up'];
+        $alive = static function (int $id) use ($live): int {
+            if ($id < 1) return 0;
+            $id = MergeService::survivorOf($id) ?? $id;
+            $q = DB::table('gates_nominees')->where('id', $id)->whereIn('status', $live);
+            MergeService::notMerged($q);
+            return $q->exists() ? $id : 0;
+        };
+        $chain = [$nom];
+        $root = NominationCombine::root($nom);
+        if ((int) $root->id !== (int) $nom->id) $chain[] = $root;
+        try {
+            if (self::ready()) {
+                foreach ($chain as $n) {
+                    $ids = DB::table('gates_nominee_details')->where('nomination_id', (int) $n->id)
+                        ->whereNotNull('nominee_id')->orderBy('id')->pluck('nominee_id');
+                    foreach ($ids as $id) if ($found = $alive((int) $id)) return $found;
+                }
+            }
+        } catch (\Throwable) {}
+        foreach ($chain as $n) {
+            $m = MergeSuggestionService::liveMatches((int) $n->category_id, (string) $n->nominee_name);
+            if (count($m) === 1) return $m[0];
+        }
+        return 0;
+    }
+
     private static function attach(int $nomineeId, object $nom): void
     {
         if (!self::earlyReady() || empty($nom->id) || DB::table('gates_nominee_details')->where('nominee_id', $nomineeId)->exists()) return;

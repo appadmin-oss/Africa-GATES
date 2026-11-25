@@ -612,11 +612,12 @@ HTML;
             $_SESSION['flash_error'] = 'Approve the nomination before sending an acceptance form.';
             return $res->withHeader('Location', '/admin/nominations/' . $id)->withStatus(302);
         }
-        // Same resolver as approval, so we find the nominee even when it was
-        // auto-attached under a slightly different spelling of the name.
-        $nomineeId = \AfricaGates\Services\MergeSuggestionService::findLiveMatch((int)$nom->category_id, (string)$nom->nominee_name);
+        // By the link approval saved, not by re-matching the typed name: a renamed, moved or
+        // merged entry, or a nomination approved as a merge, is still this nominee.
+        $nomineeId = \AfricaGates\Services\NomineeDetails::nomineeFor($nom);
         if ($nomineeId < 1) {
-            $_SESSION['flash_error'] = 'Could not locate the created nominee record.';
+            $_SESSION['flash_error'] = 'This nomination is not linked to a live ballot entry any more (it may have been removed), '
+                . 'and no single entry in its category has this name, so the link was not sent. Check the entry on the Nominees tab.';
             return $res->withHeader('Location', '/admin/nominations/' . $id)->withStatus(302);
         }
         $sent = $this->sendNomineeForm($nom, $nomineeId);
