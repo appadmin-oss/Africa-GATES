@@ -1824,6 +1824,24 @@
       <p style="margin:6px 0 0;font-size:12px;color:var(--cn-soft)">"Different locations" = distinct nominator country + state, and each nominator counts once — at the place on their first nomination — however many nominations or places they send from one email inbox. The eligibility count shows on every nomination; when enforced, approval is blocked below the threshold.</p>
     </div>
   </div></div>
+  {# "Work with me" enquiries (Services\Business\Enquiries): the two limits on the public form,
+     read by Enquiries::limits() and nothing else, floored on the read. #}
+  <div class="ad-card" data-sec="nominations" data-keys="enquiry enquiries work with me business nominee contact form rate limit per hour per day spam" x-show="show($el)"><div class="ad-card__head"><div class="ad-card__title">Nominee enquiries<small>The “Work with me” form on every vote page and profile: how many messages it takes.</small></div></div><div class="ad-card__body">
+    <input type="hidden" name="enquiry_settings" value="1">
+    <div class="ad-form">
+      <div class="row">
+        <div>
+          <label for="f-enquiries_per_ip_hour">Per connection, per hour</label>
+          <input type="number" name="enquiries_per_ip_hour" id="f-enquiries_per_ip_hour" min="1" max="100" step="1" value="{{ enquiry_limits.per_ip_hour }}">
+        </div>
+        <div>
+          <label for="f-enquiries_per_nominee_day">Per nominee, per day</label>
+          <input type="number" name="enquiries_per_nominee_day" id="f-enquiries_per_nominee_day" min="1" max="1000" step="1" value="{{ enquiry_limits.per_nominee_day }}">
+        </div>
+      </div>
+      <p class="hint">The first stops one person, or one script, writing to every nominee. The second stops a flood aimed at one nominee at their door rather than in their inbox; a visitor over it is asked to try tomorrow. Every enquiry is emailed to the nominee and also kept on their own page.</p>
+    </div>
+  </div></div>
   {# ── AI governance ─────────────────────────────────────────────────────────
      Spend and agreement were both unmeasurable before: nothing recorded token
      usage, and nothing recorded whether a reviewer agreed with a suggestion. #}

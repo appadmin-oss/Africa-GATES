@@ -908,6 +908,10 @@ class VoteController {
 
         $nomShortlisted = isset(\AfricaGates\Services\ShortlistService::shortlistedIn((int) $nom->cycle_id)[(int) $nom->id]);
 
+        // What this person does for a living (Services\Business\Showcase), "work with me", and
+        // the press kit. The same block for every nominee; nothing here is bought (D15, D32).
+        $business = \AfricaGates\Services\Business\Showcase::forNominee((int) $nom->id);
+
         return $this->view->render($res, 'pages/vote-nominee.twig', [
             // "Vote for Ada", never "Vote for Chief" or "Vote for Glow" (Name::addressAs).
             'first'            => \AfricaGates\Support\Name::addressAs((string) $nom->name),
@@ -990,6 +994,10 @@ class VoteController {
             'standing_headline'=> \AfricaGates\Services\StandingsService::headline($standing),
             'standing_cta'     => \AfricaGates\Services\StandingsService::callToAction($standing),
             'flier_url'        => $nomPath . '/flier',
+            'press_url'        => $nomPath . '/press',
+            'business'         => $business,
+            'enquire_url'      => \AfricaGates\Services\Business\Enquiries::ready() ? $nomPath . '/enquire' : '',
+            'enquiry'          => \AfricaGates\Controllers\BusinessController::takeState('nominee', (int) $nom->id),
             'video_url'        => $nomPath . '/video',
             'others'           => array_slice($others, 0, 5),
             // Same trail the page prints above the hero. The category has no page of
@@ -1010,7 +1018,10 @@ class VoteController {
             // `category_title` is mapped from the category so Schema::person emits the
             // award line; the key names differ because that helper serves both
             // profiles and nominees.
-            'schema'           => \AfricaGates\Support\Schema::person(
+            //
+            // With a business, the person and the business are one @graph: the business's
+            // founder is the person this page is about (Schema::business).
+            'schema'           => \AfricaGates\Support\Schema::graph(\AfricaGates\Support\Schema::person(
                 [
                     'name'           => (string) $nom->name,
                     'tagline'        => (string) ($nom->tagline ?? ''),
@@ -1022,7 +1033,8 @@ class VoteController {
                 \AfricaGates\Support\SiteUrl::base($req),
                 \AfricaGates\Support\SiteUrl::base($req) . $nomPath,
                 (string) ($cardPng ?? '')
-            ),
+            ), $business !== null ? \AfricaGates\Support\Schema::business($business, \AfricaGates\Support\SiteUrl::base($req),
+                                        \AfricaGates\Support\SiteUrl::base($req) . $nomPath, (string) $nom->name) : []),
             // COMPUTED phase, so a stale status column cannot present an open
             // ballot for a closed cycle.
             'phase'            => $phase,

@@ -61,6 +61,7 @@
   <link rel="stylesheet" href="{{ asset('/assets/css/components/vote.css') }}">
   <link rel="stylesheet" href="{{ asset('/assets/css/components/ballot.css') }}">
   <link rel="stylesheet" href="{{ asset('/assets/css/components/vote-pages.css') }}">
+  {% if business or enquire_url %}<link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}">{% endif %}
 {% endblock %}
 
 {# ── THE BALLOT (VoteBallot.dc.html) ─────────────────────────────────────────── #}
@@ -558,6 +559,10 @@
     </section>
     {% endif %}
 
+    {# What they do for a living (Services\Business\Showcase): the same block for every
+       nominee who fills it in, after the case for them and before the ballot below 1024. #}
+    {% if business %}{% include 'partials/business-showcase.twig' with {biz: business, first: first, enquire: enquire_url != ''} only %}{% endif %}
+
     {# The ballot below 1024, after the case for this person (see the layout note above). #}
     {% if not _placed %}<div class="vn__ballot vn__ballot--phone">{{ m.ballot(_bctx|merge({pre: ''})) }}</div>{% endif %}
 
@@ -594,9 +599,13 @@
           <a class="vn-share__a" href="{{ flier_url }}">{{ 'Share kit: flier, messages and QR code'|trans }}</a>
           <a class="vn-share__a" href="{{ video_url }}">{{ 'Share video'|trans }}</a>
           <a class="vn-share__a" href="{{ poster_url }}">{{ 'Printable A4 poster'|trans }}</a>
+          <a class="vn-share__a" href="{{ press_url }}">{{ 'Press kit and website badge'|trans }}</a>
         </div>
       </div>
     </section>
+
+    {# "Work with me" (Services\Business\Enquiries): their contact stays private. #}
+    {% if enquire_url %}{% include 'partials/enquiry-form.twig' with {action: enquire_url, first: first, state: enquiry} only %}{% endif %}
 
     {% if evidence|length %}
     <section class="vn-sec" aria-labelledby="vn-ev">

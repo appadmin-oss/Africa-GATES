@@ -1,0 +1,61 @@
+{% extends 'layout/shell.twig' %}
+{#
+  `/businesses` — the businesses behind Africa GATES nominees (BusinessController::directory,
+  Services\Business\Directory). Alphabetical by the person's name and nothing else: never by
+  votes, standing or money (D15, D32). Filters and paging are in SQL. `noindex` until there is a
+  business to list, and on every filtered or later page.
+
+  The filter is a GET form (site-nav swaps it); every control works without script.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Nominee businesses'|trans, back: '/discover'} %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}">{% endblock %}
+{% block content %}
+<div class="bd">
+  <header class="bd__head">
+    <h1 class="bd__h1">{{ 'Nominee businesses'|trans }}</h1>
+    <p class="bd__lede">{{ 'The work behind the names on the ballot. Every business here belongs to somebody nominated in an Africa GATES award. Listed alphabetically; nobody pays to be here.'|trans }}</p>
+  </header>
+
+  {% if d.any %}
+  <form class="bd-filter" method="get" action="/businesses" role="search" aria-label="{{ 'Filter the businesses'|trans }}">
+    <label class="bq-f" for="bd-sector"><span class="bq-l">{{ 'Sector'|trans }}</span>
+      <select class="bq-in" id="bd-sector" name="sector">
+        <option value="">{{ 'Every sector'|trans }}</option>
+        {% for s in d.sectors %}<option value="{{ s.key }}"{{ sector == s.key ? ' selected' }}>{{ s.label|trans }} ({{ s.n|number_format }})</option>{% endfor %}
+      </select></label>
+    <label class="bq-f" for="bd-country"><span class="bq-l">{{ 'Country'|trans }}</span>
+      <select class="bq-in" id="bd-country" name="country">
+        <option value="">{{ 'Every country'|trans }}</option>
+        {% for c in d.countries %}<option value="{{ c.code }}"{{ country == c.code ? ' selected' }}>{{ c.name }} ({{ c.n|number_format }})</option>{% endfor %}
+      </select></label>
+    <button class="bq-go" type="submit">{{ 'Show'|trans }}</button>
+  </form>
+  <p class="bd__count" role="status">{{ d.total == 1 ? '1 business'|trans : '%n% businesses'|trans({'%n%': d.total|number_format}) }}</p>
+  {% endif %}
+
+  {% if d.items|length %}
+    <ul class="bd-list">
+      {% for it in d.items %}
+        <li><a class="bd-card" href="{{ it.url }}">
+          <span class="bd-card__t">{{ it.business.name }}</span>
+          {% if it.business.tagline %}<span class="bd-card__l">{{ it.business.tagline }}</span>{% endif %}
+          <span class="bd-card__m">{{ it.business.sector_label|trans }}{% if it.business.place %} · {{ it.business.place }}{% endif %}</span>
+          <span class="bd-card__who">{{ it.kind == 'nominee' ? 'Nominee: %n%'|trans({'%n%': it.person}) : it.person }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
+    {% if d.pages > 1 %}
+      <nav aria-label="{{ 'Pages'|trans }}"><ul class="bd-pages">
+        {% for p in d.window %}
+          <li>{% if p == d.page %}<span aria-current="page">{{ p }}</span>{% else %}<a href="/businesses?{{ {sector: sector, country: country, page: p}|filter(v => v)|url_encode }}">{{ p }}</a>{% endif %}</li>
+        {% endfor %}
+      </ul></nav>
+    {% endif %}
+  {% elseif d.any %}
+    <p class="bd-empty">{{ 'No business matches that. Try every sector or every country.'|trans }}</p>
+  {% else %}
+    <p class="bd-empty">{{ 'No nominee has added their business yet. Nominees add theirs from their own nomination page.'|trans }}</p>
+  {% endif %}
+</div>
+{% endblock %}

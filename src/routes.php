@@ -1893,6 +1893,11 @@ return function(App $app) {
         // are ProfilePage::owns(), the one answer the page itself uses.
         $g->post('/registry/{slug}/edit',   RegistryController::class.':edit');
         $g->post('/registry/{slug}/follow', RegistryController::class.':follow');
+        // The owner's business showcase, and a visitor's enquiry to them (Services\Business).
+        $g->post('/registry/{slug}/business', RegistryController::class.':business');
+        $g->post('/registry/{slug}/enquire',  \AfricaGates\Controllers\BusinessController::class.':enquireProfile');
+        // Every nominee's and profile's business, alphabetical, by sector and country.
+        $g->get('/businesses', \AfricaGates\Controllers\BusinessController::class.':directory');
         // The public withdrawal log (REFERENCE §11): every recognition withdrawn, and why.
         $g->get('/recognitions/withdrawn', \AfricaGates\Controllers\RecognitionsController::class.':withdrawn');
         // ── NEAR-MISS URLS ───────────────────────────────────────────────────
@@ -2370,6 +2375,11 @@ return function(App $app) {
         // Everyone who ticked the box asking to be named. The ballot shows the ten
         // biggest backers and used to end with "and 40 more" leading nowhere.
         $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/supporters', VoteMessageController::class.':supporters');
+        // A nominee's business (Services\Business): the badge for their own website, the press
+        // kit, and "work with me". Before /{slug}, like every nominee sub-page.
+        $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/badge.svg', \AfricaGates\Controllers\BusinessController::class.':badge');
+        $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/press',     \AfricaGates\Controllers\BusinessController::class.':press');
+        $g->post('/vote/{program}/{slug:[0-9]+[^/]*}/enquire',  \AfricaGates\Controllers\BusinessController::class.':enquireNominee');
         $g->get('/vote/{program}/{slug}', VoteController::class.':nominee');
 
         // ── A MESSAGE OF SUPPORT, AT ITS OWN URL ─────────────────────────────

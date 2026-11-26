@@ -33,7 +33,7 @@
 {% set app_bar = {variant: 'child', title: _name, sub: pg.counts.nominations ? (pg.counts.nominations == 1 ? '1 nomination'|trans : '%n% nominations'|trans({'%n%': pg.counts.nominations})) : '', back: '/discover?tab=people', share: false} %}
 {% set _status = {winner: ['Winner', 'gold'], runner_up: ['Runner-up', 'green'], finalist: ['Finalist', 'green']} %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/profile.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/profile.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}">{% endblock %}
 
 {% block content %}
 {# "Recently viewed" (search.js): this page's name for the search palette, on this device. #}
@@ -124,6 +124,20 @@
         {% endif %}
       </section>
 
+      {# Their business (Services\Business\Showcase). The owner edits it here, in its own form —
+         never inside the About form above, which a nested <form> would silently swallow. #}
+      {% if editing and business_form %}
+        <section class="pp-sec" id="pp-business" aria-labelledby="pp-biz-h">
+          <h2 class="pp-sec__t" id="pp-biz-h">{{ 'Your business'|trans }}</h2>
+          <p class="pp-sec__p">{{ 'Shown on this profile and on your vote page whenever you are nominated, and listed in the nominee business directory. Saved separately from About.'|trans }}</p>
+          {% include 'partials/business-form.twig' with {action: '/registry/' ~ p.slug|url_encode ~ '/business', id: 'pp-biz', f: business_form,
+              sectors: business_meta.sectors, countries: business_meta.countries,
+              c: {form: 'bf', f: 'bq-f', l: 'bq-l', h: 'bq-hint', in: 'bq-in', btn: 'bq-go', group: 'bf-group', legend: 'bf-legend'}} only %}
+        </section>
+      {% elseif business %}
+        <div id="pp-business">{% include 'partials/business-showcase.twig' with {biz: business, first: _first, enquire: enquire_url != '' and not _owner} only %}</div>
+      {% endif %}
+
       <section class="pp-sec" aria-labelledby="pp-rec">
         <h2 class="pp-sec__t" id="pp-rec">{{ 'Recognition'|trans }}</h2>
         {% set _rows = pg.recognition.active|length + pg.nominated|length %}
@@ -177,6 +191,9 @@
           <p class="pp-empty">{{ 'No reviewed evidence yet.'|trans }}</p>
         {% endif %}
       </section>
+
+      {# "Work with me" (Services\Business\Enquiries) — not to yourself. #}
+      {% if enquire_url and not _owner %}{% include 'partials/enquiry-form.twig' with {action: enquire_url, first: _first, state: enquiry} only %}{% endif %}
     </div>
 
     <aside class="pp-aside">

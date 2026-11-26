@@ -245,6 +245,7 @@ class SettingsController
             'ad_placements'     => \AfricaGates\Services\Ads\AdRules::PLACEMENTS,
             'ad_beta'           => \AfricaGates\Services\Ads\AdRules::inBeta(),
             'visits_on'         => \AfricaGates\Services\VisitTracker::enabled(),
+            'enquiry_limits'    => \AfricaGates\Services\Business\Enquiries::limits(),
             'views_min'         => \AfricaGates\Services\PageViews::showMin(), 'views_secs' => \AfricaGates\Services\PageViews::ENGAGED_SECONDS,
             'visits_days_value' => \AfricaGates\Services\VisitTracker::keepDays(),
             'visits_mode'       => \AfricaGates\Services\CookiePrefs::mode(),
@@ -1313,6 +1314,17 @@ class SettingsController
         }
 
         // Nomination eligibility — admin-toggleable "considered" threshold + min distinct locations.
+        // "Work with me" enquiry limits (Business\Enquiries::limits() is the one reader, and
+        // floors on the read too). Clamped here so the screen never shows a value that the
+        // reader would silently replace.
+        if (array_key_exists('enquiry_settings', $b)) {
+            $ip  = max(1, min(100, (int) ($b['enquiries_per_ip_hour'] ?? \AfricaGates\Services\Business\Enquiries::DEFAULT_PER_IP)));
+            $nom = max(1, min(1000, (int) ($b['enquiries_per_nominee_day'] ?? \AfricaGates\Services\Business\Enquiries::DEFAULT_PER_NOMINEE)));
+            $this->settings->set(\AfricaGates\Services\Business\Enquiries::SETTING_PER_IP, (string) $ip, $adminId);
+            $this->settings->set(\AfricaGates\Services\Business\Enquiries::SETTING_PER_NOMINEE, (string) $nom, $adminId);
+            $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom]);
+        }
+
         if (array_key_exists('nomination_settings', $b)) {
             $this->settings->set('nomination_eligibility_enabled', isset($b['nomination_eligibility_enabled']) ? '1' : '', $adminId);
             $this->settings->set('nomination_min_locations', (string) max(1, (int) ($b['nomination_min_locations'] ?? 5)), $adminId);

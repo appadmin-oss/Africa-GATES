@@ -1,0 +1,102 @@
+/* A nominee's business (Services\Business): the showcase on the vote page and the profile, the
+   "work with me" form, the profile owner's editor, the press kit and the directory. Tokens only —
+   colour from Support\Accent, sizes from tokens.css — and no fields of a hue: an outlined card,
+   an ink action, words in green where they are links. */
+
+/* ── The showcase ─────────────────────────────────────────────────────────── */
+.bz{ display:flex; flex-direction:column; gap:12px; padding:18px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-18); scroll-margin-top:16px }
+.bz__k{ margin:0; font-size:var(--ag-fs-12-5); font-weight:700; color:var(--ag-soft) }
+.bz__t{ margin:0; font-weight:700; font-size:var(--ag-fs-21); line-height:1.2; color:var(--ag-ink) }
+.bz__line{ margin:0; font-size:var(--ag-fs-16); line-height:1.5; color:var(--ag-ink-2) }
+.bz__meta{ margin:0; font-size:var(--ag-fs-13-5); color:var(--ag-soft) }
+.bz__p{ margin:0; font-size:var(--ag-fs-15); line-height:1.6; color:var(--ag-ink) }
+.bz__sub{ margin:4px 0 0; font-weight:700; font-size:var(--ag-fs-15) }
+.bz-items{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:8px }
+.bz-item{ display:flex; flex-direction:column; gap:3px; padding:12px 14px; border:1px solid var(--ag-line); border-radius:var(--ag-r-14); background:var(--ag-surface) }
+.bz-item__t{ font-weight:700; font-size:var(--ag-fs-15); color:var(--ag-ink) }
+.bz-item__x{ font-size:var(--ag-fs-13-5); line-height:1.5; color:var(--ag-ink-2) }
+.bz-item__p{ font-weight:700; font-size:var(--ag-fs-14); color:var(--ag-ink); font-variant-numeric:tabular-nums }
+.bz-item__a{ align-self:flex-start; display:inline-flex; align-items:center; min-height:44px; font-weight:600; font-size:var(--ag-fs-13-5); color:var(--ag-green) }
+.bz-links{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:8px }
+.bz-link{ display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill); background:var(--ag-surface); color:var(--ag-ink); text-decoration:none; font-size:var(--ag-fs-14) }
+.bz-link__k{ font-weight:700 }
+.bz-link__v{ color:var(--ag-ink-2); overflow-wrap:anywhere }
+.bz-link:focus-visible, .bz-cta:focus-visible, .bz-more:focus-visible, .bd-card:focus-visible{ outline:3px solid var(--ag-green); outline-offset:2px }
+.bz-acts{ display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center }
+.bz-cta{ display:inline-flex; align-items:center; min-height:44px; padding:0 18px; border-radius:var(--ag-r-pill); background:var(--ag-ink); color:var(--ag-surface); font-weight:700; font-size:var(--ag-fs-15); text-decoration:none }
+.bz-more{ display:inline-flex; align-items:center; min-height:44px; color:var(--ag-green); font-weight:600; font-size:var(--ag-fs-14); text-decoration:none }
+
+/* ── "Work with me" ───────────────────────────────────────────────────────── */
+.bq{ display:flex; flex-direction:column; gap:12px; padding:18px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-18); scroll-margin-top:16px }
+.bq__t{ margin:0; font-weight:700; font-size:var(--ag-fs-19) }
+.bq__p{ margin:0; font-size:var(--ag-fs-14); line-height:1.55; color:var(--ag-ink-2) }
+.bq-form{ display:flex; flex-direction:column; gap:12px }
+.bq-f{ display:flex; flex-direction:column; gap:5px; min-width:0 }
+.bq-l{ font-weight:600; font-size:var(--ag-fs-13); color:var(--ag-ink) }
+.bq-hint{ margin:0; font-size:var(--ag-fs-12-5); line-height:1.5; color:var(--ag-soft) }
+.bq-in{ min-height:48px; padding:0 14px; box-sizing:border-box; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-12); background:var(--ag-surface); font:inherit; font-size:var(--ag-fs-16); color:var(--ag-ink); width:100% }
+.bq-in--area{ min-height:120px; padding:12px 14px; line-height:1.5; resize:vertical }
+.bq-in:focus-visible{ outline:3px solid var(--ag-green); outline-offset:2px }
+.bq-in[aria-invalid="true"]{ border-color:var(--ag-error) }
+.bq-two{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+/* The honeypot: off-screen and out of the tab order, never display:none (some bots skip those). */
+.bq-hp{ position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden }
+.bq-ok{ margin:0; padding:12px 14px; border:1px solid var(--ag-green-edge); border-radius:var(--ag-r-12); color:var(--ag-green-deep); font-size:var(--ag-fs-14); line-height:1.5 }
+.bq-err{ margin:0; padding:12px 14px; border:1px solid var(--ag-error); border-radius:var(--ag-r-12); color:var(--ag-error); font-size:var(--ag-fs-14); line-height:1.5 }
+.bq-go{ align-self:flex-start; min-height:48px; padding:0 22px; border:0; border-radius:var(--ag-r-pill); background:var(--ag-ink); color:var(--ag-surface); font:inherit; font-weight:700; font-size:var(--ag-fs-15); cursor:pointer }
+.bq-go:focus-visible{ outline:3px solid var(--ag-green); outline-offset:2px }
+
+/* ── The profile owner's editor ───────────────────────────────────────────── */
+.bf{ display:flex; flex-direction:column; gap:14px }
+.bf-group{ display:flex; flex-direction:column; gap:10px; margin:0; padding:12px 14px; border:1px solid var(--ag-line); border-radius:var(--ag-r-14) }
+.bf-legend{ padding:0 4px; font-weight:700; font-size:var(--ag-fs-14) }
+
+/* ── The press kit ────────────────────────────────────────────────────────── */
+.pk, .bd{ margin:0 auto; padding:24px 16px 48px; display:flex; flex-direction:column; gap:18px }
+.pk{ max-width:880px }
+.bd{ max-width:1100px }
+.pk__h1, .bd__h1{ margin:0; font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-32); line-height:1.15 }
+.pk__lede, .bd__lede{ margin:8px 0 0; font-size:var(--ag-fs-16); line-height:1.55; color:var(--ag-ink-2) }
+.pk-card{ display:flex; flex-direction:column; gap:12px; padding:18px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-18) }
+.pk-card__t{ margin:0; font-weight:700; font-size:var(--ag-fs-19) }
+.pk-facts{ margin:0; display:grid; grid-template-columns:minmax(0,1fr); gap:1px; background:var(--ag-line); border:1px solid var(--ag-line); border-radius:var(--ag-r-14); overflow:hidden }
+.pk-facts div{ display:flex; flex-direction:column; gap:2px; padding:10px 14px; background:var(--ag-surface) }
+.pk-facts dt{ font-size:var(--ag-fs-12-5); color:var(--ag-soft) }
+.pk-facts dd{ margin:0; font-size:var(--ag-fs-15); color:var(--ag-ink); overflow-wrap:anywhere }
+.pk-hint{ margin:0; font-size:var(--ag-fs-13); line-height:1.5; color:var(--ag-soft) }
+.pk-photo{ display:block; width:100%; max-width:320px; height:auto; border-radius:var(--ag-r-16) }
+.pk-badge{ display:block; max-width:100%; height:auto }
+.pk-f{ display:flex; flex-direction:column; gap:6px }
+.pk-l{ font-weight:600; font-size:var(--ag-fs-13-5); color:var(--ag-ink) }
+.pk-code, .pk-copy{ width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-12); background:var(--ag-surface); color:var(--ag-ink); line-height:1.5; resize:vertical }
+/* The embed snippet is code a person pastes exactly, so it is the one thing set in mono. */
+.pk-code{ font-family:var(--ag-font-mono); font-size:var(--ag-fs-13) }
+.pk-copy{ font:inherit; font-size:var(--ag-fs-14) }
+.pk-release{ display:flex; flex-direction:column; gap:10px; font-size:var(--ag-fs-15); line-height:1.6 }
+.pk-release p{ margin:0 }
+.pk-release .pk-release__h{ font-weight:700; font-size:var(--ag-fs-18) }
+.pk-link, .pk-back{ align-self:flex-start; display:inline-flex; align-items:center; min-height:44px; color:var(--ag-green); font-weight:600; font-size:var(--ag-fs-14) }
+
+/* ── The directory ────────────────────────────────────────────────────────── */
+.bd-filter{ display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:end }
+.bd__count{ margin:0; font-size:var(--ag-fs-14); color:var(--ag-ink-2) }
+.bd-list{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+.bd-card{ display:flex; flex-direction:column; gap:6px; height:100%; box-sizing:border-box; padding:16px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-16); color:var(--ag-ink); text-decoration:none }
+.bd-card__t{ font-weight:700; font-size:var(--ag-fs-17) }
+.bd-card__l{ font-size:var(--ag-fs-14); line-height:1.5; color:var(--ag-ink-2) }
+.bd-card__m{ font-size:var(--ag-fs-13); color:var(--ag-soft) }
+.bd-card__who{ margin-top:auto; font-size:var(--ag-fs-13-5); font-weight:600; color:var(--ag-ink) }
+.bd-pages{ list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px }
+.bd-pages a, .bd-pages span{ display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; box-sizing:border-box; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill); color:var(--ag-ink); text-decoration:none; font-size:var(--ag-fs-14) }
+.bd-pages [aria-current="page"]{ border-color:var(--ag-ink); font-weight:700 }
+.bd-empty{ margin:0; padding:18px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-16); font-size:var(--ag-fs-15); line-height:1.55; color:var(--ag-ink-2) }
+
+@media (min-width:640px){
+  .bq-two, .bz-items{ grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .bd-filter{ grid-template-columns:repeat(2,minmax(0,1fr)) auto }
+}
+@media (min-width:720px){ .bd-list{ grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media (min-width:1024px){
+  .bd-list{ grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .pk__h1, .bd__h1{ font-size:var(--ag-fs-44) }
+}

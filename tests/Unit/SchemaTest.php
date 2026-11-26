@@ -335,6 +335,18 @@ class SchemaTest extends TestCase
                 ['slug' => 'c', 'title' => $bad, 'summary' => $bad, 'target_naira' => 100],
                 'https://afg.test', 'https://afg.test/x'
             ),
+            // A nominee's business: every typed field hostile, and links that try to leave
+            // the attribute (the showcase parses them; Schema does not take that on trust).
+            'business' => \AfricaGates\Support\Schema::business(
+                ['name' => $bad, 'tagline' => $bad, 'description' => $bad, 'city' => $bad, 'country' => 'NG',
+                 'website' => 'https://x.test/"</script>', 'links' => [['key' => 'instagram', 'href' => 'https://i.test/</script>']],
+                 'products' => [['title' => $bad, 'text' => $bad, 'price' => 100, 'url' => 'https://p.test/<svg onload=1>']]],
+                'https://afg.test', 'https://afg.test/v', $bad
+            ),
+            'graph' => \AfricaGates\Support\Schema::graph(
+                \AfricaGates\Support\Schema::person(['name' => $bad], 'https://afg.test', 'https://afg.test/p'),
+                \AfricaGates\Support\Schema::business(['name' => $bad, 'city' => $bad], 'https://afg.test', 'https://afg.test/p', $bad)
+            ),
         ];
 
         // Every public builder must be exercised — a method added and not listed here is a

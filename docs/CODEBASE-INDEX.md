@@ -2238,3 +2238,35 @@ Screenshots: `node scripts/academy-shots.mjs` (seeds a throwaway SQLite via
 control outlined in `--cn-green`) → `public/assets/img/academy/*.webp`, stems in
 `VolunteerController::SHOTS`. `VolunteerAcademyTest` holds the shots on disk, every button the
 guide names to the workspace's sources, and no bare-verb control label in the workspace.
+
+## Nominee businesses: showcase, "work with me", reach, badge and directory (26 Nov 2026)
+
+Owner: "make its nominees popular and viral along with whatever they do". `Services\Business\*`,
+`BusinessController`, migration `2027_06_10_nominee_business.php`, `NomineeBusinessTest`.
+
+- **Showcase** (`Showcase`): one JSON document — `business_json` on `gates_profiles` (the person)
+  or on `gates_nominees` (a nominee standing as no approved profile; most of them). `holder()` is
+  the one answer for reader and writer; a linked nominee's earlier nominee-row document is still
+  read while the profile has none. `business_sector`/`business_country` are written beside it by
+  the same `save()` so the directory filters and pages in SQL. Validated in AND out (`clean()`):
+  https only, host parsed and compared exactly, handles reduced from pasted addresses, WhatsApp
+  as wa.me digits via `Support\Phone`, ≤6 products, `MAX_JSON_BYTES` under MySQL TEXT (the test
+  fills every cap with four-byte characters). Shown on the vote page and the registry profile;
+  JSON-LD through `Schema::business()` + `Schema::graph()`. Edited at `/account/nomination/{id}`
+  (`do=business`) and by a profile owner at `POST /registry/{slug}/business`.
+- **Enquiries** (`Enquiries`, `gates_nominee_enquiries`): stored first, mailed second
+  (`mailed_at` only on success) to the nominee's private address — never printed. Honeypot
+  `company_site`; limits per connection/hour and per nominee/day in `/admin/settings` →
+  Nominee enquiries, read only by `Enquiries::limits()` (floored on the read). `scope()` is the
+  one "whose enquiries" clause (nominee row + linked profile).
+- **Reach** (`Insights`): grouped SQL over `gates_visits` by LANDING path — a visit that started
+  on the vote page, its sub-pages or the profile. Nothing new is tracked; CookiePrefs already
+  decides who is counted, and the screen says so. Tagged share links carry
+  `utm_medium=nominee-share`. Index `idx_visits_landing`.
+- **Badge + press kit** (`PressKit`): `/vote/{p}/{id}/badge.svg` and `/press`. "Winner",
+  "Runner-up", "Finalist" only from `Recognitions` (sealed, released, withdrawable); never
+  `gates_nominees.status`. The release is a template over `facts()`; no vote count;
+  `numbersNotInFacts()` is the gate any model-written variant would have to pass (none exists).
+- **Directory** `/businesses` (`Directory`): alphabetical by person, never by votes or money
+  (D15/D32); noindex while empty and on filtered/later pages; sandbox excluded by the active
+  programme join; a person with a profile listed once.
