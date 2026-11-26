@@ -1842,6 +1842,8 @@ return function(App $app) {
         // of, and REMOVED from the near-miss redirect table below: a path that is both a
         // route and a redirect is a route whose middleware never runs.
         $g->get('/winners',                    ResultsController::class.':hall');
+        // Winners and finalists of announced awards, with their businesses (Business\Marketplace).
+        $g->get('/winners/businesses', \AfricaGates\Controllers\BusinessController::class.':marketplace');
         $g->get('/results/{slug:[0-9]+[^/]*}/card.png', ResultsController::class.':card');
         $g->get('/results/{slug:[0-9]+[^/]*}', ResultsController::class.':show');
         // ONE EDITION. Declared after the award route and DISJOINT from it by
@@ -2336,6 +2338,8 @@ return function(App $app) {
         $g->get('/vote/{program}/tallies', VoteController::class.':tallies');
         // Before /vote/{program}/{slug}, which would otherwise answer it as a nominee.
         $g->get('/vote/{program}/spotlight', VoteController::class.':spotlight');
+        // The supporters who brought the most people to vote (MobiliserHonours). Before /{slug}.
+        $g->get('/vote/{program}/mobilisers', \AfricaGates\Controllers\MobilisersController::class.':award');
         // What your support unlocks, and the Champion of the Day announced (DailyChampion).
         $g->get('/vote/{program}/offer', VoteController::class.':offer');
         // A day (2026-11-16), a week (2026-W47) or the whole award (DailyChampion::kindOf).
@@ -2378,6 +2382,8 @@ return function(App $app) {
         // A nominee's business (Services\Business): the badge for their own website, the press
         // kit, and "work with me". Before /{slug}, like every nominee sub-page.
         $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/badge.svg', \AfricaGates\Controllers\BusinessController::class.':badge');
+        // A nominee's moment, as a card for a status (1080×1920) or a feed (1080×1080) — Business\Moments.
+        $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/moment/{kind:[a-z_0-9]+}-{value:[0-9]+}-{format:status|square}.png', \AfricaGates\Controllers\BusinessController::class.':momentCard');
         $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/press',     \AfricaGates\Controllers\BusinessController::class.':press');
         $g->post('/vote/{program}/{slug:[0-9]+[^/]*}/enquire',  \AfricaGates\Controllers\BusinessController::class.':enquireNominee');
         $g->get('/vote/{program}/{slug}', VoteController::class.':nominee');

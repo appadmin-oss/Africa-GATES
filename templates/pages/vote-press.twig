@@ -46,12 +46,23 @@
 
   <section class="pk-card" aria-labelledby="pk-release">
     <h2 class="pk-card__t" id="pk-release">{{ 'Press release'|trans }}</h2>
+    <p class="pk-hint">{{ writer.ai ? 'Written with AI from the facts above, and checked: it states no figure and no award the record does not hold.'|trans : 'Written from the facts above.'|trans }}</p>
     <div class="pk-release">
       <p class="pk-release__h">{{ release.headline }}</p>
       {% for para in release.paragraphs %}<p>{{ para }}</p>{% endfor %}
     </div>
     <label class="pk-f" for="pk-text"><span class="pk-l">{{ 'The same release as plain text, to copy'|trans }}</span>
       <textarea class="pk-copy" id="pk-text" readonly rows="10">{{ release.text }}</textarea></label>
+  </section>
+
+  <section class="pk-card" aria-labelledby="pk-posts">
+    <h2 class="pk-card__t" id="pk-posts">{{ 'Ready-to-post messages'|trans }}</h2>
+    {% for k, text in writer.posts %}
+      <label class="pk-f" for="pk-post-{{ k }}"><span class="pk-l">{{ {whatsapp: 'WhatsApp', instagram: 'Instagram', x: 'X'}[k]|default(k) }}</span>
+        <textarea class="pk-copy" id="pk-post-{{ k }}" readonly rows="4">{{ text }}</textarea></label>
+      {% if k == 'whatsapp' %}<a class="pk-link" href="https://wa.me/?text={{ text|url_encode }}" rel="noopener">{{ 'Send on WhatsApp'|trans }}</a>{% endif %}
+      {% if k == 'x' %}<a class="pk-link" href="https://x.com/intent/post?text={{ text|url_encode }}" rel="noopener">{{ 'Post on X'|trans }}</a>{% endif %}
+    {% endfor %}
   </section>
 
   <a class="pk-back" href="{{ vote_url }}">{{ 'Back to %n%’s page'|trans({'%n%': n.name}) }}</a>

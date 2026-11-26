@@ -155,6 +155,9 @@ final class PressKit
             ['label' => 'Award', 'value' => self::edition($n)],
             ['label' => 'Category', 'value' => (string) $n->category],
             ['label' => 'Standing', 'value' => $s['word']],
+            // A PUBLISHED shortlist is a fact the public can already see, so it may be said.
+            ['label' => 'Shortlist', 'value' => $s['kind'] === 'nominee' && isset(\AfricaGates\Services\ShortlistService::shortlistedIn((int) $n->cycle_id)[(int) $n->id])
+                                                ? 'On the published shortlist' : ''],
             ['label' => 'Country', 'value' => !empty($n->country_code) ? NationsLive::name((string) $n->country_code) : ''],
             ['label' => 'Business', 'value' => $business['name'] ?? ''],
             ['label' => 'What they do', 'value' => $business['tagline'] ?? ''],
@@ -231,6 +234,52 @@ final class PressKit
         preg_match_all('/\d+(?:[.,]\d+)*/u', $text, $m);
         $out = [];
         foreach ($m[0] as $num) if (!isset($known[$num])) $out[] = $num;
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * What a claim word needs in the facts before a text may say it. A model asked "do not
+     * claim a win" frequently does anyway (FlierService::rally_copy's own note), and the word
+     * that does the damage on a nominee's own press release is exactly that one.
+     */
+    private const CLAIMS = [
+        // claim pattern                                                   => standings that support it
+        '/\b(won|wins|winner|winners|winning|victor|victorious|champion|champions)\b/iu' => ['Winner'],
+        '/\brunners?[- ]?up\b/iu'                                            => ['Runner-up'],
+        '/\b(finalist|finalists|shortlist|shortlisted|shortlisting)\b/iu'    => ['Winner', 'Runner-up', 'Finalist', '@shortlist'],
+        '/\b(first|second|third)\s+place\b|\btop\s+(three|3|ten|10|five|5)\b/iu' => [],
+    ];
+
+    /**
+     * Everything a text says that the facts do not hold: invented numbers, and award claims
+     * (won, runner-up, finalist, shortlisted, "top three") the recorded standing does not
+     * support. Empty means the text may be shown. The gate for anything a model writes, and
+     * PressWriterTest holds the template to it too.
+     *
+     * @param list<array{label:string, value:string}> $facts
+     * @return list<string>
+     */
+    public static function unsupported(string $text, array $facts): array
+    {
+        $standing = ''; $shortlist = false;
+        foreach ($facts as $r) {
+            if ($r['label'] === 'Standing') $standing = (string) $r['value'];
+            if ($r['label'] === 'Shortlist' && trim((string) $r['value']) !== '') $shortlist = true;
+        }
+        $out = self::numbersNotInFacts($text, $facts);
+        // A claim word INSIDE a recorded name is the name, not a claim: a category called
+        // "Community Champion" must not make its own nominee's release unsayable. Every fact
+        // but the standing itself is lifted out before the words are read.
+        $scan = $text;
+        foreach ($facts as $r) {
+            if (in_array($r['label'], ['Standing', 'Shortlist'], true) || mb_strlen((string) $r['value']) < 3) continue;
+            $scan = str_ireplace((string) $r['value'], ' ', $scan);
+        }
+        foreach (self::CLAIMS as $re => $allowed) {
+            if (!preg_match_all($re, $scan, $m)) continue;
+            if (in_array($standing, $allowed, true) || ($shortlist && in_array('@shortlist', $allowed, true))) continue;
+            foreach ($m[0] as $w) $out[] = mb_strtolower($w);
+        }
         return array_values(array_unique($out));
     }
 

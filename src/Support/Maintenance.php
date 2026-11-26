@@ -228,6 +228,10 @@ final class Maintenance
             // backers who asked — at most three an edition each (NomineeMilestones).
             $ran[] = ['nominee-milestones', $this->task('nominee-milestones',
                 fn() => \AfricaGates\Services\NomineeMilestones::sweep($this->mailer()))];
+            // The nominee's own side of the same moments, plus a sealed result: a card and a
+            // caption ready to post, and one email per moment, claimed first (Business\Moments).
+            $ran[] = ['nominee-moments', $this->task('nominee-moments',
+                fn() => \AfricaGates\Services\Business\Moments::sweep($this->mailer()))];
             // A nominee's own updates, once their fifteen minutes to change them are over, to the
             // backers who asked to hear how they are doing (NomineeUpdates). Claimed per address.
             $ran[] = ['nominee-updates', $this->task('nominee-updates',

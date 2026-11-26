@@ -1840,6 +1840,13 @@
         </div>
       </div>
       <p class="hint">The first stops one person, or one script, writing to every nominee. The second stops a flood aimed at one nominee at their door rather than in their inbox; a visitor over it is asked to try tomorrow. Every enquiry is emailed to the nominee and also kept on their own page.</p>
+      <div class="row">
+        <div>
+          <label for="f-press_ai_per_day">AI press releases per nominee, per day</label>
+          <input type="number" name="press_ai_per_day" id="f-press_ai_per_day" min="1" max="20" step="1" value="{{ press_ai_per_day }}">
+        </div>
+      </div>
+      <p class="hint">How many times a nominee may ask for an AI-written press release and posts from their own page. Each answer is checked against their recorded facts and thrown away if it states a figure or an award they do not hold; the public press page never asks a model.</p>
     </div>
   </div></div>
   {# ── AI governance ─────────────────────────────────────────────────────────

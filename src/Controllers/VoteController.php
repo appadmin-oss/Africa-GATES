@@ -995,6 +995,9 @@ class VoteController {
             'standing_cta'     => \AfricaGates\Services\StandingsService::callToAction($standing),
             'flier_url'        => $nomPath . '/flier',
             'press_url'        => $nomPath . '/press',
+            // The supporters bringing the most people to vote for them (MobiliserHonours).
+            'mobilisers'       => \AfricaGates\Services\MobiliserHonours::forNominee((int) $nom->id),
+            'mobilisers_url'   => \AfricaGates\Services\MobiliserHonours::path((string) $nom->programme_slug),
             'business'         => $business,
             'enquire_url'      => \AfricaGates\Services\Business\Enquiries::ready() ? $nomPath . '/enquire' : '',
             'enquiry'          => \AfricaGates\Controllers\BusinessController::takeState('nominee', (int) $nom->id),

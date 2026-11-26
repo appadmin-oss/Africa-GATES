@@ -147,3 +147,8 @@
 .nm-table th[scope="row"], .nm-table thead th:first-child { text-align: left; font-weight: 500; }
 .nm-table thead th { font-weight: 600; color: var(--cn-ink-2); }
 .nm-badge { display: block; max-width: 100%; height: auto; }
+.nm-moments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.nm-moment { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; padding-bottom: 14px; border-bottom: 1px solid var(--cn-line-card); }
+.nm-moment:last-child { border-bottom: 0; padding-bottom: 0; }
+.nm-moment__img { flex: none; width: 160px; height: 160px; border-radius: var(--cn-r-12); background: var(--cn-ground); }
+.nm-moment__b { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }

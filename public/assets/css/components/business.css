@@ -100,3 +100,13 @@
   .bd-list{ grid-template-columns:repeat(3,minmax(0,1fr)) }
   .pk__h1, .bd__h1{ font-size:var(--ag-fs-44) }
 }
+
+/* ── The winners' marketplace and the mobilisers' list ────────────────────── */
+.bd-card .bz-more{ margin-top:auto }
+.mb-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column }
+.mb-row{ display:flex; align-items:center; gap:12px; min-height:48px; border-bottom:1px solid var(--ag-line-3); font-size:var(--ag-fs-15) }
+.mb-row:last-child{ border-bottom:0 }
+.mb-row__r{ flex:none; width:32px; font-weight:700; color:var(--ag-ink-2); font-variant-numeric:tabular-nums }
+.mb-row__n{ flex:1; min-width:0; overflow-wrap:anywhere }
+.mb-row__p{ flex:none; color:var(--ag-ink-2); font-variant-numeric:tabular-nums }
+@media (min-width:640px){ .bd-filter--four{ grid-template-columns:repeat(4,minmax(0,1fr)) auto } }

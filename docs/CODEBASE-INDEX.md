@@ -2270,3 +2270,30 @@ Owner: "make its nominees popular and viral along with whatever they do". `Servi
 - **Directory** `/businesses` (`Directory`): alphabetical by person, never by votes or money
   (D15/D32); noindex while empty and on filtered/later pages; sandbox excluded by the active
   programme join; a person with a profile listed once.
+
+### Phase 2: moments, AI press, winners' marketplace, mobilisers (26 Nov 2026)
+
+`NomineeGrowthTest`, migration `2027_06_11_nominee_press_drafts.php`.
+
+- **Moments** (`Business\Moments`, `Business\MomentCard`): a nominee's supporter thresholds
+  (`NomineeMilestones::PEOPLE`, VoterReach people), `top3`/`lead` only while voting is open AND
+  `StandingsService` says it is still true, a published shortlist, and winner/runner-up/finalist
+  from `Recognitions` only. Cards at `/vote/{p}/{id}/moment/{kind}-{value}-{status|square}.png`
+  (1080×1920, 1080×1080, FlierRaster). Shown at `/account/nomination/{id}#nm-moments` with a
+  caption and share intents; the maintenance task `nominee-moments` emails one per nominee per
+  tick, claimed in `gates_broadcast_log` (`moment:{id}:{kind}-{value}`) before sending, never a
+  `quiet` first-look record.
+- **AI press** (`Business\PressWriter`, capability `nominee.press_writer`): asked only from the
+  nominee's page, `press_ai_per_day` times a day (/admin/settings → Nominee enquiries). Every text
+  passes `PressKit::unsupported()` (numbers + award claims the standing does not support; claim
+  words inside a recorded name are names) or the whole answer is refused. Stored in
+  `gates_nominee_press` with a facts hash, re-checked on every read; the public press page never
+  calls a model. With no provider: the template, said plainly.
+- **Winners' marketplace** `/winners/businesses` (`Business\Marketplace`): released, public,
+  unwithdrawn recognitions with a business, contained, filtered and paged in SQL; linked from
+  `/winners` and `/businesses`; enquiry via the nominee's own page.
+- **Mobilisers** (`MobiliserHonours`, `/vote/{p}/mobilisers`): VoteRecruit credits counted only
+  while the board (`SupporterSpotlight::backers`) still counts that person for that nominee; named
+  by the board's consent rule; honours only once voting closes (top 3 per nominee, top 10 per
+  award, at least 3 people), carried on the existing certificate (`SupporterRecord::qualifies`)
+  and as the `top_mobiliser` badge. Recognition only, said on the page.

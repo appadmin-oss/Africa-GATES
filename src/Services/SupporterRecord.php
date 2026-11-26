@@ -52,6 +52,8 @@ final class SupporterRecord
         'winner'    => ['Backed a winner', 'Back somebody who goes on to win.'],
         'mobiliser' => ['Mobiliser', 'Bring 10 people to vote through your own link.'],
         'loyal'     => ['Every edition', 'Back somebody in every edition of an award, two or more.'],
+        // MobiliserHonours: among the people who brought the most others to vote, once voting closed.
+        'top_mobiliser' => ['Top mobiliser', 'Be among the people who brought the most others to vote for a nominee or an award, once voting closes.'],
     ];
 
     /**
@@ -122,6 +124,10 @@ final class SupporterRecord
         $backed = 0;
         foreach ($editions as $e) $backed += count($e['nominees']);
         foreach ($editions as $i => $e) {
+            $honours = MobiliserHonours::honoursOf($email, (int) $e['cycle_id']);
+            if ($honours !== [] && !isset($badges['top_mobiliser'])) {
+                $badges['top_mobiliser'] = ['key' => 'top_mobiliser', 't' => 'Top mobiliser', 'd' => $honours[0] . ', ' . $e['award'] . ' ' . $e['edition'] . '.'];
+            }
             $editions[$i]['certificate'] = self::qualifies($userId, $email, (int) $e['cycle_id']) !== [];
             $editions[$i]['closed'] = self::closed((int) $e['cycle_id']);
         }
@@ -200,7 +206,8 @@ final class SupporterRecord
         }
         $b = self::brought($email, $cycleId);
         if ($b >= self::MOBILISER) $why[] = 'Brought ' . number_format($b) . ' people to vote';
-        return $why;
+        // The mobilisers' honours (MobiliserHonours): a place among those who brought the most.
+        return array_merge($why, MobiliserHonours::honoursOf($email, $cycleId));
     }
 
     /** Has voting in this edition finished — judging, results or archived? */

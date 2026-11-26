@@ -604,6 +604,17 @@
       </div>
     </section>
 
+    {# The supporters bringing the most people to vote for them (MobiliserHonours): named only
+       as the board names them, counted in people, never money. #}
+    {% if mobilisers|default([])|length %}
+    <section class="vn-sec" aria-labelledby="vn-mob">
+      <h2 class="vn-sec__t" id="vn-mob">{{ 'Bringing people to vote for %first%'|trans({'%first%': first}) }}</h2>
+      <ol class="vn-roll">{# `mb`, never `m`: `m` is this template's macro namespace (m.ballot). #}{% for mb in mobilisers %}<li class="vn-roll__i">{{ mb.name }} · {{ mb.people == 1 ? '1 person'|trans : '%n% people'|trans({'%n%': mb.people|number_format}) }}</li>{% endfor %}</ol>
+      <p class="vn-sec__p">{{ 'People who voted through a supporter’s own link, each counted once. Recognition only: nothing here is bought or paid.'|trans }}</p>
+      <a class="vn-more" href="{{ mobilisers_url }}">{{ 'Top mobilisers in this award'|trans }} <span class="ag-ico-dir" aria-hidden="true">→</span></a>
+    </section>
+    {% endif %}
+
     {# "Work with me" (Services\Business\Enquiries): their contact stays private. #}
     {% if enquire_url %}{% include 'partials/enquiry-form.twig' with {action: enquire_url, first: first, state: enquiry} only %}{% endif %}
 

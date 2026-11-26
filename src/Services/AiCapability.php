@@ -1350,6 +1350,35 @@ final class AiCapability
                     . 'before you share it, and a written fallback is used if no model answers.',
             ]),
             /**
+             * A press release and three posts for a nominee, from their recorded facts
+             * (Business\PressWriter). WRITE tier for rally_copy's reason: it is posted under
+             * a real person's name, and machine-sounding copy is copy nobody posts.
+             *
+             * Untrusted input: the business name and line in the facts were typed by the
+             * nominee. Every text that comes back is checked against the facts
+             * (PressKit::unsupported — invented numbers and award claims) and the whole
+             * answer is refused on one failure; the template is shown instead. Asked only
+             * from the nominee's own page, a few times a day (press_ai_per_day).
+             */
+            'nominee.press_writer' => $c('nominee.press_writer', [
+                'purpose'         => 'assist',
+                'tier'            => self::TIER_WRITE,
+                'model'           => self::primary(self::TIER_WRITE),
+                'on_failure'      => self::FAIL_DEGRADE,
+                'advisory'        => true,
+                'max_tokens'      => 1100,
+                'calls_per_day'   => 600,
+                'tokens_per_day'  => 900_000,
+                'timeout'         => 30,
+                'untrusted_input' => true,
+                'public_content'  => true,
+                'data_sent'       => "The facts on the nominee's press page: their name, award, category, the "
+                    . 'announced standing, country, the voting close date, the vote page address and the '
+                    . 'business details the nominee typed. No contact details.',
+                'data_purpose'    => 'To draft a press release and three social posts the nominee can use. The nominee '
+                    . 'sees them first, and anything stating a figure or an award the record does not hold is discarded.',
+            ]),
+            /**
              * Matching what a vendor SELLS to the organiser's own trade categories.
              *
              * ── WHY A MODEL AND NOT A KEYWORD TABLE ─────────────────────────

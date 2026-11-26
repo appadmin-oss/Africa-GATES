@@ -246,6 +246,7 @@ class SettingsController
             'ad_beta'           => \AfricaGates\Services\Ads\AdRules::inBeta(),
             'visits_on'         => \AfricaGates\Services\VisitTracker::enabled(),
             'enquiry_limits'    => \AfricaGates\Services\Business\Enquiries::limits(),
+            'press_ai_per_day'  => \AfricaGates\Services\Business\PressWriter::perDay(),
             'views_min'         => \AfricaGates\Services\PageViews::showMin(), 'views_secs' => \AfricaGates\Services\PageViews::ENGAGED_SECONDS,
             'visits_days_value' => \AfricaGates\Services\VisitTracker::keepDays(),
             'visits_mode'       => \AfricaGates\Services\CookiePrefs::mode(),
@@ -1322,7 +1323,9 @@ class SettingsController
             $nom = max(1, min(1000, (int) ($b['enquiries_per_nominee_day'] ?? \AfricaGates\Services\Business\Enquiries::DEFAULT_PER_NOMINEE)));
             $this->settings->set(\AfricaGates\Services\Business\Enquiries::SETTING_PER_IP, (string) $ip, $adminId);
             $this->settings->set(\AfricaGates\Services\Business\Enquiries::SETTING_PER_NOMINEE, (string) $nom, $adminId);
-            $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom]);
+            $press = max(1, min(20, (int) ($b[\AfricaGates\Services\Business\PressWriter::SETTING_PER_DAY] ?? \AfricaGates\Services\Business\PressWriter::DEFAULT_PER_DAY)));
+            $this->settings->set(\AfricaGates\Services\Business\PressWriter::SETTING_PER_DAY, (string) $press, $adminId);
+            $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom, 'press_ai_per_day' => $press]);
         }
 
         if (array_key_exists('nomination_settings', $b)) {

@@ -101,6 +101,39 @@ final class BusinessController
             ->withHeader('X-Content-Type-Options', 'nosniff');
     }
 
+    /** GET /vote/{program}/{id-name}/moment/{kind}-{value}-{format}.png — a moment's card (Business\Moments). */
+    public function momentCard(Request $req, Response $res, array $args): Response
+    {
+        $png = \AfricaGates\Services\Business\Moments::png((int) (string) ($args['slug'] ?? '0'), (string) ($args['kind'] ?? ''),
+                                                            (int) ($args['value'] ?? 0), (string) ($args['format'] ?? ''));
+        if ($png === null || $png === '') throw new \Slim\Exception\HttpNotFoundException($req);
+        $res->getBody()->write($png);
+        return $res->withHeader('Content-Type', 'image/png')->withHeader('Content-Length', (string) strlen($png))
+            // Short: a race moment stops being drawable the moment it stops being true.
+            ->withHeader('Cache-Control', 'public, max-age=600')->withHeader('X-Content-Type-Options', 'nosniff')
+            ->withHeader('Content-Disposition', 'inline; filename="' . ($args['kind'] ?? 'moment') . '-' . ($args['format'] ?? '') . '.png"');
+    }
+
+    /** GET /winners/businesses — the winners' marketplace (Business\Marketplace). */
+    public function marketplace(Request $req, Response $res): Response
+    {
+        $q = $req->getQueryParams();
+        $s = static fn (string $k): string => is_string($q[$k] ?? null) ? (string) $q[$k] : '';
+        $d = \AfricaGates\Services\Business\Marketplace::page($s('programme'), (int) $s('year'), $s('sector'), $s('country'), max(1, (int) $s('page')));
+        $f = ['programme' => isset($d['programmes'][$s('programme')]) ? $s('programme') : '', 'year' => in_array((int) $s('year'), $d['years'], true) ? (int) $s('year') : 0,
+              'sector' => isset($d['sectors'][$s('sector')]) ? $s('sector') : '', 'country' => isset($d['countries'][strtoupper($s('country'))]) ? strtoupper($s('country')) : ''];
+        $filtered = array_filter($f) !== [] || $d['page'] > 1;
+        return $this->view->render($res, 'pages/winners-businesses.twig', [
+            'page_title'       => 'Winners’ marketplace — Africa GATES',
+            'meta_description' => 'Work with the winners and finalists of the Africa GATES Awards: their businesses, by award, year, sector and country.',
+            'gates_page'       => 'winners',
+            'meta_robots'      => !$d['any'] || $filtered ? 'noindex, follow' : 'index, follow',
+            'canonical_path'   => '/winners/businesses',
+            'd'                => $d,
+            'f'                => $f,
+        ]);
+    }
+
     public function press(Request $req, Response $res, array $args): Response
     {
         $id = (int) (string) ($args['slug'] ?? '0');
@@ -123,7 +156,10 @@ final class BusinessController
             'n'                => $n,
             'standing'         => PressKit::standing($id),
             'facts'            => $facts,
-            'release'          => PressKit::release($n, $biz, $facts),
+            // The nominee's AI-written version when one is stored and still passes against
+            // today's facts, else the template — never a model call from a public page.
+            'writer'           => ($w = \AfricaGates\Services\Business\PressWriter::view($n, $biz, $facts)),
+            'release'          => $w['release'],
             'badge_url'        => PressKit::badgePath($n),
             'embed'            => PressKit::embedHtml($n, $site),
             'photo'            => $photo,
