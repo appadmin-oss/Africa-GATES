@@ -313,10 +313,76 @@
           };
           d.categories.forEach(function (c) { patch($('[data-race="' + c.category_id + '"]'), c.nominees); });
           patch($('[data-race="all"]'), d.overall);
+          /* "N to go" against the vote target, in every list a nominee is drawn in. A row
+             the server drew no target for is left alone: the figure is the server's call. */
+          if (d.target && !d.target.settled) {
+            (d.target.nominees || []).forEach(function (x) {
+              $$('[data-nominee="' + x.id + '"] [data-goal-left]', root).forEach(function (g) {
+                /* A money target (CommunityReturnTarget) arrives in the server's own words. */
+                g.textContent = typeof x.left === 'string' ? x.left : x.reached ? root.getAttribute('data-w-reached')
+                  : fill(root.getAttribute(x.to_go === 1 ? 'data-w-goal1' : 'data-w-goal'), { n: fmt(x.to_go) });
+                g.classList.toggle('is-reached', !!x.reached);
+              });
+            });
+          }
+          /* An edition-wide money target (a milestone, an edition ladder): one line above the lists. */
+          var ed = d.target && !d.target.settled && d.target.edition, eb = ed && $('[data-goal-edition]', root);
+          if (eb) goalPatch(eb, ed);
         }).catch(function () {});
       };
       pg.every(poll, 10000);
     }
+  }
+
+  /* Write a money target's server-made words and bar into a box: text only on change, so a
+     polite live region speaks when the figure moves and not every ten seconds. */
+  function goalPatch(box, x) {
+    var left = $('[data-goal-left]', box), bar = $('[data-goal-bar]', box), of = $('[data-goal-of]', box), lab = $('[data-goal-label]', box);
+    if (left && left.textContent !== x.left) left.textContent = x.left;
+    /* The headline and the cheer move with the bar ("Halfway there!"), so they are patched too. */
+    var head = $('[data-goal-head]', box), note = $('[data-goal-note]', box);
+    if (head && x.head && head.textContent !== x.head) head.textContent = x.head;
+    if (note && x.note && note.textContent !== x.note) note.textContent = x.note;
+    var art = $('[data-goal-art]', box);
+    if (art && x.art && art.getAttribute('src') !== x.art) art.setAttribute('src', x.art);
+    if (of && of.textContent !== x.of) of.textContent = x.of;
+    if (lab) lab.setAttribute('aria-label', x.of);
+    if (bar) bar.style.width = x.pct + '%';
+    box.classList.toggle('is-reached', !!x.reached);
+  }
+
+  /* ── the vote target on a nominee's page (CommunityReturnPool) ───────────────
+     The server draws the figure; this keeps it counting down from the same cached
+     tallies poll the race uses, every 10s while the tab is visible. Only while voting is
+     open and the pool unsettled (the template omits data-tallies otherwise), and only from
+     the edition the page is about: the poll is the programme's CURRENT edition. Words are
+     the template's (data-w-*); nothing here decides what "reached" means. */
+  function goalBox(box) {
+    var url = box.getAttribute('data-tallies');
+    if (!url || !window.fetch) return;
+    var nid = Number(box.getAttribute('data-nominee')), cy = Number(box.getAttribute('data-cycle'));
+    var left = $('[data-goal-left]', box), bar = $('[data-goal-bar]', box), of = $('[data-goal-of]', box), lab = $('[data-goal-label]', box);
+    var poll = function () {
+      if (document.hidden) return;
+      fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+        var t = d && d.ok && d.target; if (!t || Number(t.cycle_id) !== cy || t.settled) return;
+        if (box.hasAttribute('data-goal-kind')) {   /* a money target: the nominee's row, or the edition's */
+          var m = t.edition || (t.nominees || []).filter(function (n) { return Number(n.id) === nid; })[0];
+          if (m && typeof m.left === 'string') goalPatch(box, m);
+          return;
+        }
+        var x = (t.nominees || []).filter(function (n) { return Number(n.id) === nid; })[0]; if (!x) return;
+        var words = x.reached ? box.getAttribute('data-w-reached')
+          : fill(box.getAttribute(x.to_go === 1 ? 'data-w-left1' : 'data-w-left'), { n: fmt(x.to_go) });
+        if (left && left.textContent !== words) left.textContent = words;   // a polite live region: speak only on change
+        var ofw = fill(box.getAttribute('data-w-of'), { v: fmt(x.votes), t: fmt(t.target) });
+        if (of) of.textContent = ofw;
+        if (lab) lab.setAttribute('aria-label', ofw);
+        if (bar) bar.style.width = x.pct + '%';
+        box.classList.toggle('is-reached', !!x.reached);
+      }).catch(function () {});
+    };
+    pg.every(poll, 10000);
   }
 
   /* ── the nominee ballot ──────────────────────────────────────────────────── */
@@ -588,6 +654,7 @@
   function boot() {
     var h = $('[data-vote-hub]'); if (h) hub(h);
     var v = $('[data-vote-page]'); if (v) votePage(v);
+    $$('[data-vote-target]').forEach(goalBox);
     $$('[data-ballot]').forEach(ballotForm);
     // A vote the server just confirmed (the page drew the celebration from the session):
     // record it here too, so a vote cast on another tab of this page is not missed.

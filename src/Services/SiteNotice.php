@@ -79,6 +79,11 @@ final class SiteNotice
         }
 
         if (!$flow) {
+            // A voting extension, as a row of its own (VotingExtension::rows), before the
+            // operator's announcement: it is the platform's own news about a deadline.
+            foreach (VotingExtension::rows() as $x) {
+                if (!in_array($x['id'], $hidden, true)) $out[] = $x;
+            }
             $a = self::announcement($settings);
             if ($a !== null && !in_array($a['id'], $hidden, true)) $out[] = $a;
             // The pop-up card, once per visitor per message. Its own id, so closing the card
@@ -157,7 +162,7 @@ final class SiteNotice
     /** The pop-up card's settings. */
     public const POPUP_KEYS = ['on' => 'announce_popup', 'title' => 'announce_title',
                                'body' => 'announce_body', 'image' => 'announce_image',
-                               'alt' => 'announce_image_alt'];
+                               'alt' => 'announce_image_alt', 'art' => 'announce_art'];
 
     /**
      * The announcement as a pop-up card (an image or GIF, a title, a few lines, the button), or
@@ -179,6 +184,8 @@ final class SiteNotice
         $body  = trim((string) ($s[self::POPUP_KEYS['body']] ?? ''));
         $body  = mb_substr(str_replace("\r\n", "\n", $body), 0, self::MAX_POPUP_BODY);
         $image = self::safeUrl((string) ($s[self::POPUP_KEYS['image']] ?? ''));
+        // No image: a built-in spark illustration, chosen in Settings (artChoices()).
+        $art = $image === null ? self::artUrl((string) ($s[self::POPUP_KEYS['art']] ?? '')) : null;
         $alt   = mb_substr(trim((string) ($s[self::POPUP_KEYS['alt']] ?? '')), 0, 200);
         $title = mb_substr($title, 0, 90);
         return [
@@ -187,9 +194,73 @@ final class SiteNotice
             'title' => $title,
             // Paragraphs split on blank lines; printed escaped, never as HTML.
             'paras' => array_values(array_filter(array_map('trim', preg_split('/\n\s*\n/', $body) ?: []), 'strlen')),
-            'image' => $image, 'alt' => $alt,
+            'image' => $image, 'alt' => $alt, 'art' => $art,
             'url'   => $a['url'], 'cta' => $a['url'] === null ? '' : $a['cta'],
         ];
+    }
+
+    /**
+     * The built-in illustrations the pop-up card can carry when nobody uploaded an image:
+     * every spark subject in both styles (CommunityReturnTarget::ART_SUBJECTS), as
+     * "subject-style" => what the picker says.
+     *
+     * @return array<string,string>
+     */
+    public static function artChoices(): array
+    {
+        $names = ['rocket' => 'Rocket', 'megaphone' => 'Megaphone', 'target' => 'Target', 'trophy' => 'Trophy',
+                  'unlock' => 'Unlocked padlock', 'gift' => 'Gift box', 'coins' => 'Rising coins', 'ballot' => 'Ballot box'];
+        $out = [];
+        foreach (CommunityReturnTarget::ART_SUBJECTS as $sub) {
+            $out[$sub . '-bold']  = ($names[$sub] ?? ucfirst($sub)) . ' (app style)';
+            $out[$sub . '-house'] = ($names[$sub] ?? ucfirst($sub)) . ' (Africa GATES style)';
+        }
+        // The season's pictures, offered only when the file is there: Santa exists only as an
+        // owner-supplied image, so the picker never lists a picture that would draw broken.
+        foreach (self::XMAS as $key => $label) {
+            if (self::xmasUrl($key) !== null) $out[$key] = $label . ' (Christmas)';
+        }
+        foreach (self::EXTRA as $key => $label) {
+            if (self::xmasUrl($key) !== null) $out[$key] = $label;
+        }
+        return $out;
+    }
+
+    /** The Christmas set (owner, 20 Nov 2026). Drawn by scripts/spark-art.py, or a file of the same name. */
+    public const XMAS = ['xmas-tree' => 'Tree, bell and present', 'xmas-mic' => 'Microphone with holly',
+                         'xmas-trophy' => 'Trophy with a red bow', 'xmas-santa' => 'Santa'];
+
+    /** Owner-supplied pictures with no drawn version, listed once their file is in spark/. */
+    public const EXTRA = ['thumbs-up' => 'Thumbs up', 'calendar' => 'Calendar and clock (deadlines, extensions)'];
+
+    /** A Christmas (or extra) picture's URL: a supplied image first, then the drawing; null when neither exists. */
+    private static function xmasUrl(string $key): ?string
+    {
+        $dir = dirname(__DIR__, 2) . '/public/assets/img/spark/';
+        foreach (['webp', 'png', 'jpg', 'svg'] as $ext) {
+            if (is_file($dir . "$key.$ext")) return "/assets/img/spark/$key.$ext";
+        }
+        return null;
+    }
+
+    /**
+     * Between 1 December and 6 January a pop-up nobody chose a picture for gets the Christmas
+     * tree rather than the megaphone. A picture an operator DID choose is always honoured.
+     */
+    private static function festive(): bool
+    {
+        $d = \Illuminate\Support\Carbon::now();
+        return $d->month === 12 || ($d->month === 1 && $d->day <= 6);
+    }
+
+    /** The chosen illustration's URL; an unknown or empty choice is the megaphone, never nothing. */
+    private static function artUrl(string $key): string
+    {
+        if ($key === '' && self::festive() && self::xmasUrl('xmas-tree') !== null) $key = 'xmas-tree';
+        if (!isset(self::artChoices()[$key])) $key = 'megaphone-bold';
+        if (isset(self::XMAS[$key]) || isset(self::EXTRA[$key])) return (string) self::xmasUrl($key);
+        [$sub, $style] = explode('-', $key, 2);
+        return CommunityReturnTarget::art($sub, 0, $style);
     }
 
     /**
@@ -211,7 +282,7 @@ final class SiteNotice
     /** Remember that this visitor hid a notice. Kept short: an id is twelve characters. */
     public static function hide(string $id): void
     {
-        if (!preg_match('/^[apm][a-f0-9]{12}$/', $id) || session_status() === PHP_SESSION_DISABLED) return;
+        if (!preg_match('/^[apmx][a-f0-9]{12}$/', $id) || session_status() === PHP_SESSION_DISABLED) return;
         $list = self::hidden();
         if (!in_array($id, $list, true)) $list[] = $id;
         $_SESSION[self::SESSION] = array_slice($list, -20);

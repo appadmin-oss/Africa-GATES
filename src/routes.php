@@ -4312,6 +4312,8 @@ return function(App $app) {
         $a->post('/programmes/{id:[0-9]+}/cycle/letter', AdminProgrammesController::class.':letterSave')->add(new RoleMiddleware('superadmin'));
         $a->post('/programmes/{id:[0-9]+}/cycle',    AdminProgrammesController::class.':cycleSave')->add(new RoleMiddleware('superadmin'));
         $a->post('/programmes/{id:[0-9]+}/cycle/prizes', AdminProgrammesController::class.':prizesSave')->add(new RoleMiddleware('superadmin'));
+        // Extend voting ON THE RECORD (VotingExtension): a reason, a snapshot, a paid cutoff.
+        $a->post('/programmes/{id:[0-9]+}/cycle/extend', AdminProgrammesController::class.':cycleExtend')->add(new RoleMiddleware('superadmin'));
         // Opening next year's edition is its OWN action. The cycle form posts the current
         // cycle's id, so "change the year and save" renames this year's edition and takes
         // its nominees, votes and scores with it — creating one is a different intention.
@@ -4438,10 +4440,40 @@ return function(App $app) {
         $a->get('/products/{id:[0-9]+}',         AdminProductsController::class.':form');
         $a->post('/products/{id:[0-9]+}',        AdminProductsController::class.':save');
         $a->post('/products/{id:[0-9]+}/delete', AdminProductsController::class.':delete');
+        // Archive (a product that has been ordered is never deleted) and duplicate (phase 7).
+        $a->post('/products/{id:[0-9]+}/archive',   AdminProductsController::class.':archive');
+        $a->post('/products/{id:[0-9]+}/duplicate', AdminProductsController::class.':duplicate');
         // Running the shop, as distinct from editing the catalogue: orders that get shipped,
         // discount codes, and what delivery costs per region.
         $a->get('/shop/orders',        AdminShopController::class.':orders');
         $a->post('/shop/orders/fulfil',AdminShopController::class.':fulfil');
+        // One order, and the two acts that move money on it (shop upgrade phase 1).
+        $a->get('/shop/orders/{id:[0-9]+}',         AdminShopController::class.':order');
+        $a->post('/shop/orders/{id:[0-9]+}/refund', AdminShopController::class.':refund');
+        $a->post('/shop/orders/{id:[0-9]+}/cancel', AdminShopController::class.':cancel');
+        // Bulk moves and prints, the printable pick list / packing slips, staff notes (phase 3).
+        $a->post('/shop/orders/bulk',               AdminShopController::class.':bulk');
+        $a->get('/shop/orders/print',               AdminShopController::class.':printable');
+        $a->post('/shop/orders/{id:[0-9]+}/note',   AdminShopController::class.':note');
+        // Collection points and the pickup flow (phase 4).
+        $a->post('/shop/orders/{id:[0-9]+}/ready',  AdminShopController::class.':ready');
+        $a->post('/shop/orders/{id:[0-9]+}/collect',AdminShopController::class.':collect');
+        $a->get('/shop/pickup',                     AdminShopController::class.':pickupPoints');
+        $a->post('/shop/pickup',                    AdminShopController::class.':savePickupPoint');
+        // The till: in-person sales and the cash drawer (phase 5).
+        $a->get('/shop/till',          \AfricaGates\Admin\Controllers\ShopTillController::class.':index');
+        $a->post('/shop/till/open',    \AfricaGates\Admin\Controllers\ShopTillController::class.':open');
+        $a->post('/shop/till/sale',    \AfricaGates\Admin\Controllers\ShopTillController::class.':sale');
+        $a->post('/shop/till/close',   \AfricaGates\Admin\Controllers\ShopTillController::class.':close');
+        // The shop's today dashboard, reports and CSV (phase 6).
+        $a->get('/shop/today',         \AfricaGates\Admin\Controllers\ShopReportsController::class.':dashboard');
+        $a->get('/shop/reports',       \AfricaGates\Admin\Controllers\ShopReportsController::class.':reports');
+        $a->get('/shop/reports.csv',   \AfricaGates\Admin\Controllers\ShopReportsController::class.':csv');
+        // Stock: running low, the stock-take, adjustments, and each product's ledger (phase 2).
+        $a->get('/shop/stock',          \AfricaGates\Admin\Controllers\ShopStockController::class.':index');
+        $a->post('/shop/stock/count',   \AfricaGates\Admin\Controllers\ShopStockController::class.':count');
+        $a->post('/shop/stock/adjust',  \AfricaGates\Admin\Controllers\ShopStockController::class.':adjust');
+        $a->get('/shop/products/{id:[0-9]+}/stock', \AfricaGates\Admin\Controllers\ShopStockController::class.':history');
         $a->get('/shop/codes',         AdminShopController::class.':codes');
         $a->post('/shop/codes',        AdminShopController::class.':saveCode');
         $a->post('/shop/codes/{id:[0-9]+}/delete', AdminShopController::class.':deleteCode');
