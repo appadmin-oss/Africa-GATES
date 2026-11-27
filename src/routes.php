@@ -2724,6 +2724,17 @@ return function(App $app) {
                 ->withHeader('Cache-Control', 'public, max-age=3600');
         };
 
+        // Love Exchange: give what you have, receive what you need. A need is checked at a
+        // Love Station near the person and closed only by their thank-you. Pilot: Alimosho,
+        // Lagos. The page is static content until the stations go live (no reads, no forms).
+        $g->get('/love-exchange', function($req,$res) use ($tv){
+            return $tv($req)->render($res, 'pages/love-exchange.twig', [
+                'page_title' => 'Love Exchange — Africa GATES',
+                'meta_description' => 'Give what you have. Receive what you need. Every need is checked by a Love Station near the person, starting in Alimosho, Lagos.',
+                'gates_page' => 'love-exchange',
+            ]);
+        });
+
         // The legal directory: every document, grouped by who it is for, each with the one
         // question it answers (LegalService::directory()). Before it there was no page that
         // listed them, so a reader had to know a document's name to find it.
