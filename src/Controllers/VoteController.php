@@ -634,6 +634,8 @@ class VoteController {
         'start'       => 'We could not start the checkout. No payment was taken — please try again.',
         'error'       => 'Something went wrong starting the checkout. No payment was taken.',
         'failed'      => 'That payment did not complete, so no votes were added.',
+        'unpaid'      => 'You did not finish paying, so nothing has been taken and no votes were added. '
+                       . 'If you did pay, your votes will appear within a few minutes — there is no need to pay again.',
     ];
 
     /**

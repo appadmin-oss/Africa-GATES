@@ -396,7 +396,7 @@ final class PaidVoteController
             return $this->redirect($res, $this->base($req) . '/vote/paid/success?ref=' . urlencode($reference)
                 . ($stored ? '&msg=1' : ''));
         }
-        return $this->redirect($res, $this->base($req) . '/vote?paid=failed');
+        return $this->redirect($res, $this->base($req) . '/vote?paid=' . ($result === 'unpaid' ? 'unpaid' : 'failed'));
     }
 
     /**
@@ -530,8 +530,10 @@ final class PaidVoteController
         if (!$v['ok'] || ($v['status'] ?? '') !== 'success') {
             if (($v['status'] ?? '') === 'failed') {
                 DB::table('gates_donations')->where('payment_ref', $reference)->where('status', 'pending')->update(['status' => 'failed']);
+                return 'failed';
             }
-            return 'failed';
+            // Left the checkout, or still paying: not a failure. See PaymentController::confirmByReference().
+            return 'unpaid';
         }
         // SHORT of the price never confirms. OVER it does — see the long note in
         // PaymentController::confirmByReference for why `!==` was the wrong test and

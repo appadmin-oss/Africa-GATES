@@ -294,7 +294,7 @@ final class PaymentController
         if ($result === 'confirmed' || $result === 'already') {
             return $this->redirect($res, $this->base($req) . '/pay/success?ref=' . urlencode($reference));
         }
-        return $this->redirect($res, $this->base($req) . '/partner?pay=failed');
+        return $this->redirect($res, $this->base($req) . '/partner?pay=' . ($result === 'unpaid' ? 'unpaid' : 'failed'));
     }
 
     /**
@@ -695,7 +695,10 @@ final class PaymentController
      * pending→confirmed transition. Returns one of:
      *   'confirmed' — we flipped it this call
      *   'already'   — it was already confirmed (no re-credit)
-     *   'failed'    — verification says failed / amount mismatch / not yet paid
+     *   'failed'    — the gateway or bank said no, or the amount/currency does not match
+     *   'unpaid'    — the gateway has no payment yet: the checkout was left, or is still
+     *                 going (a transfer, USSD). NOT a failure, and never worded as one —
+     *                 see the note in the body.
      *
      * @param object $donation row from gates_donations (has id, amount_naira, status)
      */
@@ -722,7 +725,15 @@ final class PaymentController
                     ->update(['status' => 'failed']);
             }
             $this->log?->info('[payment] not confirmed', ['src' => $source, 'ref' => $reference, 'status' => $v['status'] ?? '?']);
-            return 'failed';
+            // ── LEAVING THE CHECKOUT IS NOT A PAYMENT FAILING ──────────────────────
+            //
+            // Paystack answers `abandoned` for a checkout somebody closed, and verify() maps
+            // it — with `ongoing` and an unanswered call — to `pending`. This returned
+            // 'failed' for all of them, so the return page told everybody who looked at the
+            // price and went back "That payment did not complete": the site reporting
+            // ordinary drop-off as payment not working, to the person it was about (owner,
+            // 13 and 27 Nov 2026). Only the gateway's explicit `failed` is a failure.
+            return ($v['status'] ?? '') === 'failed' ? 'failed' : 'unpaid';
         }
 
         // CRITICAL: the buyer must have paid at least what we asked for, in naira.

@@ -291,8 +291,11 @@ final class StandOfferController
         $v = $this->payments->verify($prov !== '' ? $prov : 'paystack', $ref);
 
         if (!($v['ok'] ?? false) || (string) ($v['status'] ?? '') !== 'success') {
-            $_SESSION['flash_error'] = 'That payment did not go through, so nothing has been '
-                                     . 'charged. Your place is still held — you can try again.';
+            // Only the gateway saying no is a failure; a checkout left or still going is not.
+            $_SESSION['flash_error'] = (string) ($v['status'] ?? '') === 'failed'
+                ? 'That payment did not go through, so nothing has been charged. Your place is still held — you can try again.'
+                : 'You did not finish paying, so nothing has been taken. Your place is still held — '
+                  . 'if you did pay, it will show within a few minutes; there is no need to pay again.';
             return $this->redirect($res, $back);
         }
 
