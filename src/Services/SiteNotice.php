@@ -86,15 +86,13 @@ final class SiteNotice
             }
             $a = self::announcement($settings);
             if ($a !== null && !in_array($a['id'], $hidden, true)) $out[] = $a;
-            // The pop-up card, once per visitor per message. Its own id, so closing the card
-            // leaves the slim row as the reminder, and the row can still be hidden on its own.
-            $m = self::popup($settings);
-            if ($m !== null && !in_array($m['id'], $hidden, true)) {
-                $out[] = $m;
-                // ONCE: drawn now, so the next page does not draw it again. Never on a page
-                // fetched ahead of a click — a link hovered over is not a card seen.
-                if (!\AfricaGates\Support\Speculative::is()) self::hide($m['id']);
-            }
+            // THE pop-up card — one system, one card at most a visit. What it says is chosen by
+            // Announcements\Picker: something about this visitor, then a card staff aimed at
+            // them, then one for everybody, then the settings pop-up below (still once per
+            // visitor per message, and closing it still leaves the slim row as the reminder).
+            // A page fetched ahead of a click spends nothing.
+            $m = \AfricaGates\Services\Announcements\Picker::pick($path, $flow, $settings);
+            if ($m !== null) $out[] = $m;
         }
         return $out;
     }
@@ -251,6 +249,12 @@ final class SiteNotice
     {
         $d = \Illuminate\Support\Carbon::now();
         return $d->month === 12 || ($d->month === 1 && $d->day <= 6);
+    }
+
+    /** The chosen illustration's URL — the one public door to artUrl(), for Announcements. */
+    public static function art(string $key): string
+    {
+        return self::artUrl($key);
     }
 
     /** The chosen illustration's URL; an unknown or empty choice is the megaphone, never nothing. */

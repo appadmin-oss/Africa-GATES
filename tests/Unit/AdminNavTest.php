@@ -114,6 +114,9 @@ final class AdminNavTest extends TestCase
         // because each entry carries file paths and stack frames; who else reads those is the
         // owner's call.
         '/admin/errors'             => null,
+        // New 27 Nov 2026: the cards staff write for the one pop-up, under Content, on the
+        // gate the posts and the media library already carry — nobody's access changes.
+        '/admin/announcements'      => 'content',
     ];
 
     private const ROLES = ['superadmin', 'admin', 'editor', 'moderator', 'viewer'];
@@ -185,7 +188,7 @@ final class AdminNavTest extends TestCase
             'Engage'       => ['Events', 'Challenges', 'Giving', 'Forms'],
             'People & audience' => ['Members', 'Contacts', 'Broadcasts'],
             'Money'        => ['Payments', 'Refunds', 'Payouts', 'Finance', 'Shop orders', 'Ads'],
-            'Content'      => ['Posts', 'Media', 'Moderation'],
+            'Content'      => ['Posts', 'Media', 'Announcements', 'Moderation'],
             'Insights'     => ['Analytics'],
             'Organisation' => ['Team', 'Alerts', 'Handbook', 'Audit log', 'Integrations', 'Settings'],
         ], $got);

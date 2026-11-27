@@ -218,6 +218,11 @@ final class CookieRegistry
             // Preferences is allowed, and with no key it writes nothing.
             ['key' => 'ag-cel-', 'category' => self::PREFERENCES, 'where' => 'local', 'audience' => 'everyone',
              'purpose' => 'That you have already seen a celebration — a vote counted, a nomination sent, a gift, a ticket, a win — so it plays its burst once and goes straight to its quiet loop the next time you open the same page. Kept only if you allow Preferences; without it nothing is stored and the celebration plays in full each time.'],
+            // The pop-up cards this browser closed (announce.js), so a closed card is not shown
+            // again even when the session has ended. In this browser only with Preferences
+            // allowed; otherwise for the tab only; nothing at all where storage is refused.
+            ['key' => 'ag-annc-closed', 'category' => self::PREFERENCES, 'where' => 'local-or-session', 'audience' => 'everyone',
+             'purpose' => 'Which announcement cards you closed, so the same card is not shown to you again. Kept on this device only if you allow Preferences; otherwise only until you close the tab.'],
             // The phone Menu's most-used tiles (MenuShortcuts, 4 Oct 2026). For a guest only,
             // and only with Preferences allowed — refused, nothing is written and the Menu shows
             // its four defaults. A signed-in member's count is kept on their account instead.

@@ -1881,9 +1881,21 @@ return function(App $app) {
         $g->post('/notice/hide', function ($req, $res) {
             $b = (array) ($req->getParsedBody() ?? []);
             \AfricaGates\Services\SiteNotice::hide((string) ($b['id'] ?? ''));
+            // A pop-up card closed: never drawn to this person again (a member's account too).
+            \AfricaGates\Services\Announcements\Picker::closed((string) ($b['id'] ?? ''));
             $back = \AfricaGates\Services\SiteNotice::safeUrl((string) ($b['back'] ?? ''));
             if ($back === null || !str_starts_with($back, '/')) $back = '/';
             return $res->withHeader('Location', $back)->withStatus(303);
+        });
+        // The pop-up's counts (Announcements\Picker::event): shown, pressed, closed — for a card
+        // drawn to THIS session only, once each, and only where measurement is allowed. A count
+        // per card per day; nobody is recorded. 204 either way, so a refusal says nothing.
+        $g->post('/notice/event', function ($req, $res) {
+            $b = (array) ($req->getParsedBody() ?? []);
+            if (\AfricaGates\Services\CookiePrefs::allows($req, \AfricaGates\Services\CookiePrefs::ANALYTICS)) {
+                \AfricaGates\Services\Announcements\Picker::event((string) ($b['id'] ?? ''), (string) ($b['event'] ?? ''));
+            }
+            return $res->withStatus(204);
         });
         $g->post('/ads/hide',      \AfricaGates\Controllers\AdsController::class.':hide');
         $g->post('/ads/report',    \AfricaGates\Controllers\AdsController::class.':report');
@@ -4392,6 +4404,15 @@ return function(App $app) {
         $a->post('/awards-page', AdminAwardsPageController::class.':save');
 
         // Media library — review & remove uploaded images/documents.
+        // The cards staff write for the one pop-up (Services\Announcements), under Content.
+        // Literal /new before the digits-only /{id}.
+        $a->get('/announcements',                          \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':index');
+        $a->get('/announcements/new',                      \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':form');
+        $a->post('/announcements',                         \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':save');
+        $a->get('/announcements/{id:[0-9]+}',              \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':form');
+        $a->get('/announcements/{id:[0-9]+}/preview',      \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':preview');
+        $a->post('/announcements/{id:[0-9]+}',             \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':save');
+        $a->post('/announcements/{id:[0-9]+}/status',      \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':status');
         $a->get('/media',                     AdminMediaController::class.':index');
         $a->get('/media/{id:[0-9]+}/view',    AdminMediaController::class.':view');
         // ── DOCUMENTS SOMEBODY UPLOADED ─────────────────────────────────────

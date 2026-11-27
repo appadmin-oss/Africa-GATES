@@ -421,10 +421,21 @@ final class NomineeBusinessTest extends TestCase
         DB::table('gates_votes')->insert(['nominee_id' => self::A, 'category_id' => self::C, 'vote_type' => 'standard', 'weight' => 1,
             'voter_email_hash' => hash('sha256', 'v1'), 'voter_name' => '', 'show_name' => 0, 'voted_at' => date('Y-m-d H:i:s', strtotime('-2 days'))]);
 
-        $queries = 0;
-        DB::connection()->listen(function () use (&$queries) { $queries++; });
+        // Counted from the query log (the test connection has no event dispatcher, so a
+        // listener counts nothing and passes whatever the code does). The promise is that the
+        // count does not GROW with the visits: twenty more must cost no more queries.
+        $count = static function (): int {
+            DB::connection()->flushQueryLog();
+            DB::connection()->enableQueryLog();
+            Insights::forNominee(self::A, 'https://ag.test');
+            $n = count(DB::connection()->getQueryLog());
+            DB::connection()->disableQueryLog();
+            return $n;
+        };
+        $count();              // the first call also asks the schema, which is memoised after
+        $before = $count();
+        $this->assertGreaterThan(0, $before, 'the count saw no queries at all');
         $i = Insights::forNominee(self::A, 'https://ag.test');
-        $this->assertLessThan(10, $queries, 'insights are a query per visit');
 
         $by = array_column($i['sources'], null, 'key');
         $this->assertSame(['d7' => 1, 'd30' => 2], ['d7' => $by['whatsapp']['d7'], 'd30' => $by['whatsapp']['d30']], 'another nominee\'s visits were counted');
@@ -436,6 +447,10 @@ final class NomineeBusinessTest extends TestCase
         $this->assertSame(['d7' => 1, 'd30' => 1], $i['shared'], 'their own tagged links are not told apart');
         $this->assertSame(['d7' => 1, 'd30' => 1], $i['votes']);
         $this->assertStringContainsString('utm_medium=' . Insights::SHARE_MEDIUM, $i['links'][0]['href']);
+
+        // Twenty more, across channels it had not seen (so a per-row loop would show).
+        foreach (range(0, 19) as $k) $this->visit($mine, ['x', 'tiktok', 'yahoo', 'campaign-' . $k][$k % 4], '-' . ($k + 1) . ' hours');
+        $this->assertSame($before, $count(), 'insights are a query per visit');
 
         // A linked nominee's profile landings count, on their own line.
         $l = Insights::forNominee(self::L);

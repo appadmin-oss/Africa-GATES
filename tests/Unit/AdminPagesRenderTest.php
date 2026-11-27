@@ -76,6 +76,11 @@ final class AdminPagesRenderTest extends TestCase
         // And a product, so its stock ledger (/admin/shop/products/{id}/stock) renders too.
         DB::table('gates_products')->insert(['slug' => 'render-tee', 'name' => 'Tee', 'price_naira' => 9000,
             'stock' => 4, 'is_active' => 1]);
+        // An announcement card, so /admin/announcements/{id} and its preview render one.
+        if (\AfricaGates\Services\Announcements\Announcements::ready()) {
+            \AfricaGates\Services\Announcements\Announcements::save(['title' => 'Voting closes on Friday', 'line' => 'Two days to back your people.',
+                'action_label' => 'Vote now', 'action_url' => '/vote', 'audience' => 'everyone', 'frequency' => 'once'], null, $id);
+        }
         // A same-named second nominee, so the duplicate tooling has something to show.
         $n = DB::table('gates_nominees')->orderBy('id')->first();
         if ($n) DB::table('gates_nominees')->insert(['category_id' => $n->category_id, 'name' => $n->name, 'status' => 'approved']);

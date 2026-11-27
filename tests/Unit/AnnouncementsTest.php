@@ -1,0 +1,313 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use AfricaGates\Services\Announcements\Announcements;
+use AfricaGates\Services\Announcements\PersonalMoments;
+use AfricaGates\Services\Announcements\Picker;
+use AfricaGates\Services\SiteNotice;
+use AfricaGates\Services\VoteService;
+use Illuminate\Database\Capsule\Manager as DB;
+use Illuminate\Support\Carbon;
+use Slim\Psr7\Factory\ServerRequestFactory;
+use Tests\Support\ChromeRender;
+use Tests\TestCase;
+
+/**
+ * ANNOUNCEMENTS THAT FEEL GOOD (owner, 27 Nov 2026), built on THE pop-up SiteNotice already drew.
+ *
+ * What these try to break: a second card in one visit; a card on a sign-in, payment or ballot
+ * page; a card closed and shown again, on the account or in the session; "once" shown twice,
+ * "daily" twice in a day; an overall cap overrun; a card for the wrong audience; a page fetched
+ * ahead spending a card; a personal moment saying a number nobody recorded, calling an
+ * unannounced result, or mentioning money; counts recorded for a card this session never drew,
+ * twice for one showing, or without consent; the old settings pop-up lost; the dialog without
+ * its labels, its hidden-until-script state, or its shell script.
+ *
+ * Programme ids below 255 (TINYINT clamp on MySQL).
+ */
+final class AnnouncementsTest extends TestCase
+{
+    private const P = 92, Y = 9201, C = 9211, N = 9221;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        \AfricaGates\Services\SupporterSpotlight::$ttl = 0;
+        DB::table('gates_award_programmes')->insertOrIgnore(['id' => self::P, 'slug' => 'joy-award', 'title' => 'Joy Award', 'is_active' => 1]);
+        DB::table('gates_award_cycles')->insertOrIgnore(['id' => self::Y, 'programme_id' => self::P, 'year' => (int) date('Y'), 'status' => 'voting',
+            'voting_open' => date('Y-m-d H:i:s', strtotime('-10 days')), 'voting_close' => date('Y-m-d H:i:s', strtotime('+5 days'))]);
+        DB::table('gates_award_categories')->insertOrIgnore(['id' => self::C, 'cycle_id' => self::Y, 'slug' => 'makers', 'title' => 'Best Maker']);
+        DB::table('gates_nominees')->insert(['id' => self::N, 'name' => 'Ada Obi', 'category_id' => self::C, 'status' => 'approved', 'vote_count' => 0, 'organic_vote_count' => 0]);
+        $_SESSION = [];
+    }
+
+    protected function tearDown(): void
+    {
+        \AfricaGates\Services\SupporterSpotlight::$ttl = 60;
+        parent::tearDown();
+    }
+
+    private function staff(array $over = []): int
+    {
+        $r = Announcements::save($over + ['title' => 'Voting closes Friday', 'line' => 'Two days left.', 'action_label' => 'Vote now',
+                                          'action_url' => '/vote', 'audience' => 'everyone', 'frequency' => 'once'], null, 1);
+        $this->assertTrue($r['ok'], (string) ($r['error'] ?? ''));
+        Announcements::setStatus($r['id'], 'live');
+        return $r['id'];
+    }
+
+    private function member(string $name = 'Bisi Ade', string $email = 'bisi@example.com'): int
+    {
+        $uid = (int) DB::table('gates_users')->insertGetId(['name' => $name, 'email' => $email, 'status' => 'active', 'email_verified' => 1, 'points' => 0, 'created_at' => date('Y-m-d H:i:s')]);
+        $_SESSION['user_id'] = $uid;
+        return $uid;
+    }
+
+    private function vote(string $email, int $nominee = self::N): void
+    {
+        DB::table('gates_votes')->insert(['nominee_id' => $nominee, 'category_id' => self::C, 'vote_type' => 'standard', 'weight' => 1, 'fraud_flag' => 0,
+            'voter_email_hash' => VoteService::voterHash($email), 'voter_name' => '', 'show_name' => 0, 'voted_at' => date('Y-m-d H:i:s', strtotime('-1 day'))]);
+    }
+
+    /** A new visit: thirty-one idle minutes later. */
+    private function later(Carbon $t, int $minutes = 31): Carbon
+    {
+        return $t->copy()->addMinutes($minutes);
+    }
+
+    // ── delivery ─────────────────────────────────────────────────────────────────
+
+    public function test_one_card_a_visit_and_never_where_somebody_is_doing_something(): void
+    {
+        $a = $this->staff(['title' => 'First']);
+        $b = $this->staff(['title' => 'Second']);
+        $t = Carbon::now();
+        $this->assertSame('First', Picker::pick('/awards', false, null, $t)['title']);
+        $this->assertNull(Picker::pick('/discover', false, null, $t->copy()->addMinutes(2)), 'a second card in one visit');
+        $this->assertSame('Second', Picker::pick('/discover', false, null, $this->later($t, 40))['title'], 'the next visit did not get the next card');
+
+        $_SESSION = [];
+        foreach (['/account/login', '/giving/an-appeal', '/pay/success', '/vote/verify', '/checkout', '/shop/checkout/x', '/nominate/joy-award'] as $p) {
+            $this->assertNull(Picker::pick($p, false), "a card on $p");
+        }
+        $this->assertNull(Picker::pick('/vote/joy-award/1-x', true), 'a card over a ballot');
+        $this->assertNotNull(Picker::pick('/awards', false), 'refusing those spent the visit');
+        unset($a, $b);
+    }
+
+    public function test_a_page_fetched_ahead_spends_nothing(): void
+    {
+        $this->staff();
+        $_SERVER['HTTP_SEC_PURPOSE'] = 'prefetch';
+        try {
+            $this->assertNotNull(Picker::pick('/awards', false));
+            $this->assertNotNull(Picker::pick('/awards', false));
+        } finally {
+            unset($_SERVER['HTTP_SEC_PURPOSE']);
+        }
+        $this->assertNotNull(Picker::pick('/awards', false), 'a hovered link spent the card');
+    }
+
+    public function test_frequencies_closing_and_the_overall_cap(): void
+    {
+        $t = Carbon::parse('2026-12-01 09:00:00');
+        $daily = $this->staff(['title' => 'Daily', 'frequency' => 'daily']);
+        $this->assertSame('Daily', Picker::pick('/awards', false, null, $t)['title']);
+        $this->assertNull(Picker::pick('/awards', false, null, $this->later($t)), '"daily" shown twice in a day');
+        $this->assertSame('Daily', Picker::pick('/awards', false, null, $t->copy()->addDay())['title']);
+
+        $_SESSION = [];
+        DB::table('gates_announcements')->update(['status' => 'paused']);
+        $visit = $this->staff(['title' => 'Visit', 'frequency' => 'visit', 'person_cap' => 2]);
+        $this->assertNotNull(Picker::pick('/awards', false, null, $t));
+        $this->assertNotNull(Picker::pick('/awards', false, null, $this->later($t)));
+        $this->assertNull(Picker::pick('/awards', false, null, $this->later($t, 90)), 'the per-person cap did not hold');
+
+        // Closed: never again, though "visit" would allow it.
+        $_SESSION = [];
+        $c = Picker::pick('/awards', false, null, $t);
+        Picker::closed($c['id']);
+        $this->assertNull(Picker::pick('/awards', false, null, $this->later($t)), 'a closed card came back');
+
+        // The overall cap: one drawing, for everybody.
+        DB::table('gates_announcements')->update(['status' => 'paused']);
+        $capped = $this->staff(['title' => 'Capped', 'max_shows' => '1']);
+        $_SESSION = [];
+        $this->assertSame('Capped', Picker::pick('/awards', false, null, $t)['title']);
+        $_SESSION = [];
+        $this->assertNull(Picker::pick('/awards', false, null, $t), 'the overall cap was overrun');
+        $this->assertSame(1, (int) DB::table('gates_announcements')->where('id', $capped)->value('drawn'));
+        unset($daily, $visit);
+    }
+
+    public function test_the_overall_cap_holds_when_another_visitor_spends_it_mid_choice(): void
+    {
+        $id = $this->staff(['title' => 'Last one', 'max_shows' => '1']);
+        // Another visitor's request takes the last drawing between this one's list and its spend.
+        Picker::$beforeSpend = static function (int $row): void {
+            DB::table('gates_announcements')->where('id', $row)->update(['drawn' => 1]);
+        };
+        try {
+            $this->assertNull(Picker::pick('/awards', false), 'a card drawn past its cap by a race');
+        } finally {
+            Picker::$beforeSpend = null;
+        }
+        $this->assertSame(1, (int) DB::table('gates_announcements')->where('id', $id)->value('drawn'));
+    }
+
+    public function test_a_member_closed_card_stays_closed_on_another_device(): void
+    {
+        $uid = $this->member();
+        $this->staff(['title' => 'Hello', 'frequency' => 'daily']);
+        DB::table('gates_award_cycles')->where('id', self::Y)->update(['status' => 'judging']);   // nothing personal but the welcome
+        $t = Carbon::now();
+        // The welcome comes first; take it, then the next visit's card is the staff one.
+        $this->assertStringStartsWith('Good ', Picker::pick('/awards', false, null, $t)['title']);
+        $c = Picker::pick('/awards', false, null, $this->later($t));
+        $this->assertSame('Hello', $c['title']);
+        Picker::closed($c['id']);
+        $_SESSION = ['user_id' => $uid];   // a new browser, the same account
+        // Two days on: a new day's welcome, and then nothing — never the card that was closed.
+        $later = $t->copy()->addDays(2);
+        for ($i = 0; $i < 3; $i++) {
+            $again = Picker::pick('/awards', false, null, $later->addMinutes(40));
+            $this->assertNotSame('Hello', $again['title'] ?? null, 'closed on one device, shown on another');
+        }
+    }
+
+    public function test_audiences(): void
+    {
+        $this->staff(['title' => 'For returning', 'audience' => 'returning', 'frequency' => 'visit', 'person_cap' => 9]);
+        $this->staff(['title' => 'For this award', 'audience' => 'programme', 'programme_id' => (string) self::P, 'frequency' => 'visit', 'person_cap' => 9, 'priority' => '5']);
+        $t = Carbon::now();
+        $this->assertNull(Picker::pick('/awards', false, null, $t), 'a returning-visitor card on a first visit');
+        $this->assertSame('For returning', Picker::pick('/awards', false, null, $this->later($t))['title']);
+        $this->assertSame('For this award', Picker::pick('/vote/joy-award', false, null, $this->later($t, 62))['title'], 'the award page did not get its own card first');
+        $this->assertSame('For returning', Picker::pick('/vote/other-award', false, null, $this->later($t, 93))['title'] ?? null, 'an award\'s card on another award\'s page');
+    }
+
+    public function test_the_old_settings_pop_up_is_the_last_choice_and_still_once_per_message(): void
+    {
+        foreach (['announce_text' => 'Voting is extended', 'announce_url' => '/vote', 'announce_popup' => '1', 'announce_title' => 'Extended'] as $k => $v) {
+            DB::table('gates_settings')->insert(['key_name' => $k, 'value' => $v]);
+        }
+        $this->staff(['title' => 'Staff card']);
+        $t = Carbon::now();
+        $this->assertSame('Staff card', Picker::pick('/awards', false, null, $t)['title']);
+        $this->assertSame('Extended', Picker::pick('/awards', false, null, $this->later($t))['title']);
+        $this->assertNull(Picker::pick('/awards', false, null, $this->later($t, 62)), 'the settings card shown twice');
+    }
+
+    // ── personal moments ─────────────────────────────────────────────────────────
+
+    public function test_personal_moments_are_facts_and_never_about_money(): void
+    {
+        $uid = $this->member('Bisi Ade', 'bisi@example.com');
+        $this->vote('bisi@example.com');
+        for ($i = 0; $i < 11; $i++) $this->vote("p$i@example.com");
+        // Bisi brought three people through her own link.
+        $rid = (int) DB::table('gates_vote_recruits')->insertGetId(['code' => 'joyjoy12', 'email_hash' => VoteService::voterHash('bisi@example.com'), 'nominee_id' => self::N, 'created_at' => date('Y-m-d H:i:s')]);
+        foreach (['p0', 'p1', 'p2'] as $p) DB::table('gates_vote_recruit_credits')->insert(['recruit_id' => $rid, 'voter_hash' => VoteService::voterHash("$p@example.com"), 'vote_ref' => 'x', 'created_at' => date('Y-m-d H:i:s')]);
+
+        $m = PersonalMoments::forUser($uid, Carbon::parse('2026-11-27 07:30:00'));   // 08:30 in Lagos
+        $titles = array_column($m, 'title');
+        $this->assertContains('You brought 3 people to vote', $titles);
+        $this->assertContains('Your vote helped Ada Obi reach 10 supporters', $titles, 'not the threshold the public count passed');
+        $this->assertSame('Good morning, Bisi', end($titles), 'the welcome is not last, or not by Lagos time and name');
+        foreach ($m as $c) {
+            $this->assertDoesNotMatchRegularExpression('/₦|naira|pay|paid|buy|bought|donat|money|points/i', $c['title'] . ' ' . implode(' ', $c['paras']) . ' ' . $c['cta'],
+                'a feel-good card about money: ' . $c['title']);
+        }
+
+        // A result only once it is announced.
+        $iss = (int) DB::table('gates_recognition_issuers')->insertGetId(['issuer_type' => 'organisation', 'name' => 'Joy', 'programme_id' => self::P,
+            'verified_at' => date('Y-m-d H:i:s'), 'verified_basis' => 'platform_count', 'created_at' => date('Y-m-d H:i:s')]);
+        DB::table('gates_recognitions')->insert(['issuer_id' => $iss, 'recipient_nominee_id' => self::N, 'recipient_name' => 'Ada Obi', 'kind' => 'award', 'standing' => 'winner',
+            'title' => 'Winner', 'citation' => 'x', 'issued_at' => date('Y-m-d H:i:s'), 'reference' => 'AGR-j-1', 'visibility' => 'public', 'cycle_id' => self::Y,
+            'category_id' => self::C, 'created_at' => date('Y-m-d H:i:s')]);
+        $this->assertNotContains('Ada Obi won Best Maker', array_column(PersonalMoments::forUser($uid), 'title'), 'an unannounced result');
+        DB::table('gates_award_cycles')->where('id', self::Y)->update(['status' => 'results']);
+        $first = PersonalMoments::forUser($uid)[0];
+        $this->assertSame('Ada Obi won Best Maker', $first['title'], 'an announced result is not the first thing said');
+
+        // Each moment once.
+        $t = Carbon::now();
+        $this->assertSame('Ada Obi won Best Maker', Picker::pick('/awards', false, null, $t)['title']);
+        $this->assertNotSame('Ada Obi won Best Maker', Picker::pick('/awards', false, null, $this->later($t))['title'] ?? '', 'a moment shown twice');
+    }
+
+    // ── counts ───────────────────────────────────────────────────────────────────
+
+    public function test_counts_are_for_drawn_cards_once_each_and_only_with_consent(): void
+    {
+        $id = $this->staff();
+        $c = Picker::pick('/awards', false);
+        $this->assertFalse(Picker::event('m000000000000', 'shown'), 'counted a card this session never drew');
+        $this->assertTrue(Picker::event($c['id'], 'shown'));
+        $this->assertFalse(Picker::event($c['id'], 'shown'), 'one showing counted twice');
+        $this->assertTrue(Picker::event($c['id'], 'pressed'));
+        $this->assertSame(['shown' => 1, 'pressed' => 1, 'closed' => 0], Announcements::results(Announcements::key($id))['totals']);
+
+        $send = function (array $headers) use ($c) {
+            $_SESSION['csrf_token'] = 'tok';
+            $req = (new ServerRequestFactory())->createServerRequest('POST', 'https://ag.test/notice/event', ['REMOTE_ADDR' => '10.4.4.4'])
+                ->withParsedBody(['_token' => 'tok', 'id' => $c['id'], 'event' => 'closed']);
+            foreach ($headers as $h => $v) $req = $req->withHeader($h, $v);
+            return \Tests\Support\TestApp::build()->handle($req);
+        };
+        $this->assertSame(204, $send(['Sec-GPC' => '1'])->getStatusCode());
+        $this->assertSame(0, Announcements::results(Announcements::key($id))['totals']['closed'], 'counted somebody who said no');
+        $send([]);
+        $this->assertSame(1, Announcements::results(Announcements::key($id))['totals']['closed']);
+        $this->assertSame(0, DB::table('gates_announcement_stats')->whereNotIn('ann_key', [Announcements::key($id)])->count());
+    }
+
+    // ── staff ────────────────────────────────────────────────────────────────────
+
+    public function test_staff_input_is_checked_and_times_are_lagos(): void
+    {
+        $this->assertStringContainsString('path on this site', Announcements::validate(['title' => 'x', 'action_label' => 'Go', 'action_url' => 'javascript:alert(1)'])['error']);
+        $this->assertStringContainsString('both', Announcements::validate(['title' => 'x', 'action_label' => 'Go'])['error']);
+        $this->assertStringContainsString('cannot see', Announcements::validate(['title' => 'x', 'image' => '/uploads/a.jpg'])['error']);
+        $this->assertStringContainsString('award', Announcements::validate(['title' => 'x', 'audience' => 'programme'])['error']);
+        $v = Announcements::validate(['title' => '<b>Hi</b>', 'starts_at' => '2026-12-24T09:00', 'ends_at' => '2026-12-26T09:00']);
+        $this->assertSame('Hi', $v['row']['title']);
+        $this->assertSame('2026-12-24 08:00:00', $v['row']['starts_at'], 'a Lagos time stored as if it were UTC');
+        $this->assertStringContainsString('after it starts', Announcements::validate(['title' => 'x', 'starts_at' => '2026-12-24T09:00', 'ends_at' => '2026-12-24T08:00'])['error']);
+    }
+
+    public function test_the_admin_pages_render_and_the_preview_is_the_public_card(): void
+    {
+        $id = $this->staff(['title' => 'Merry Christmas', 'art' => 'xmas-tree']);
+        $adm = (int) DB::table('gates_admins')->insertGetId(['email' => 'annc@render.test', 'name' => 'A', 'role' => 'admin', 'is_active' => 1]);
+        $s = ['admin_id' => $adm, 'admin_role' => 'admin', 'admin_name' => 'A'];
+        $this->assertStringContainsString('Merry Christmas', ChromeRender::html('/admin/announcements', $s));
+        $this->assertStringContainsString('src="/admin/announcements/' . $id . '/preview"', ChromeRender::html('/admin/announcements/' . $id, $s));
+        $p = ChromeRender::html('/admin/announcements/' . $id . '/preview', $s);
+        $this->assertStringContainsString('class="ag-annc"', $p);
+        $this->assertStringContainsString('xmas-tree', $p);
+        $this->assertStringNotContainsString('data-annc-id', $p, 'the preview would be bound and spend memory');
+        $this->assertTrue(\AfricaGates\Admin\Support\Permissions::canOpen('editor', '/admin/announcements'));
+        $this->assertFalse(\AfricaGates\Admin\Support\Permissions::canOpen('moderator', '/admin/announcements'), 'a gate wider than content');
+    }
+
+    // ── the dialog ───────────────────────────────────────────────────────────────
+
+    public function test_the_card_is_a_labelled_dialog_hidden_until_its_shell_script_shows_it(): void
+    {
+        $this->staff(['title' => 'Hello there', 'later_label' => 'Not now']);
+        $html = ChromeRender::html('/awards');
+        $this->assertMatchesRegularExpression('~<div class="ag-annc-layer" role="dialog" aria-modal="true" aria-labelledby="ag-annc-h"[^>]*data-annc data-annc-id="m[a-f0-9]{12}" data-annc-delay="\d+" hidden>~', $html);
+        $this->assertStringContainsString('aria-label="Close the announcement"', $html);
+        $this->assertStringContainsString('data-annc-later>Not now</button>', $html);
+        $this->assertMatchesRegularExpression('~announce\.js[^"]*" data-nav="shell"~', $html);
+        $js = ChromeRender::source('public/assets/js/announce.js');
+        $this->assertStringContainsString("document.addEventListener('ag:load'", $js);
+        $this->assertStringContainsString("document.addEventListener('ag:unload'", $js);
+        $this->assertStringContainsString("e.key === 'Escape'", $js);
+        $this->assertStringContainsString("'ag-annc-closed'", $js);
+        $this->assertContains('ag-annc-closed', array_column(\AfricaGates\Support\CookieRegistry::storage(), 'key'), 'a storage key nobody declared');
+    }
+}

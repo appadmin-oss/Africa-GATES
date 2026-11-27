@@ -2297,3 +2297,26 @@ Owner: "make its nominees popular and viral along with whatever they do". `Servi
   by the board's consent rule; honours only once voting closes (top 3 per nominee, top 10 per
   award, at least 3 people), carried on the existing certificate (`SupporterRecord::qualifies`)
   and as the `top_mobiliser` badge. Recognition only, said on the page.
+
+### Phase 3: announcements that feel good — one pop-up, chosen (27 Nov 2026)
+
+Built ON the existing pop-up (`SiteNotice::popup`, `partials/site-notice.twig`, the Spark art
+set), never beside it. `SiteNotice::forPage()` now asks `Announcements\Picker::pick()` what the one
+card says: a personal moment (`Announcements\PersonalMoments`, signed-in, generated from the
+record — a nominee's own moment, a backed nominee announced (released Recognitions only), people
+brought, a supporter threshold the public count passed, a HolidayTheme greeting on the dates typed
+at /admin/campaigns/greetings, welcome back by name and Lagos time) > a staff card aimed at this
+visitor (`gates_announcements`, `/admin/announcements`, Content, `content` gate) > a staff card for
+everyone > the settings pop-up it began as. One a visit (30 idle minutes, VisitTracker's figure),
+never on `Picker::NEVER` paths or a flow page, nothing spent by a prefetch; memory on the account
+(`gates_announcement_seen`) or in the session; `drawn` is the overall cap, spent atomically.
+The card is a `role="dialog" aria-modal` layer drawn `hidden` and revealed by `announce.js` (shell
+script; ag:load/ag:unload; delay, longer on a first visit; waits while a form is being filled;
+focus trap, Escape, focus restored; `ag-annc-closed` in CookieRegistry). Counts per card per day
+in `gates_announcement_stats` via `POST /notice/event`, only for a card drawn to that session,
+once each, and only where CookiePrefs allows Analytics. Staff preview is the public card
+(`partials/announce-card.twig`) in a frame. `AnnouncementsTest`.
+
+Note: the test connection has no query event dispatcher, so `DB::connection()->listen()` counts
+nothing; count queries with `enableQueryLog()` (NomineeBusinessTest's insights check was vacuous
+until this pass).

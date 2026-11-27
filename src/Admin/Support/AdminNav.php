@@ -185,6 +185,8 @@ final class AdminNav
                  ['page' => 'legacy',        'label' => 'Legacy vault',  'href' => '/admin/legacy'],
              ]],
             ['page' => 'media', 'label' => 'Media', 'href' => '/admin/media', 'icon' => 'image'],
+            ['page' => 'announcements', 'label' => 'Announcements', 'href' => '/admin/announcements', 'icon' => 'mega',
+             'sub' => 'The one pop-up card: what it says, to whom, and how it did.'],
             ['page' => 'moderation', 'label' => 'Moderation', 'href' => '/admin/moderation', 'icon' => 'shield',
              'sub' => 'Comments, messages and quotes waiting on a person.',
              'children' => [

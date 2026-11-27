@@ -1,0 +1,28 @@
+{#
+  The pop-up card itself (one markup for the site and for staff's preview at
+  /admin/announcements/{id}/preview, so what staff see is what visitors see). `preview` draws it
+  open and inert: no data-annc hook, so announce.js never binds it, and no memory is spent.
+#}
+<div class="ag-annc-layer" role="dialog" aria-modal="true" aria-labelledby="ag-annc-h"{% if _pop.paras|length %} aria-describedby="ag-annc-d"{% endif %}
+     {% if not preview %}data-annc data-annc-id="{{ _pop.id }}" data-annc-delay="{{ _pop.delay|default(2500) }}" hidden{% else %}data-annc-preview{% endif %}>
+<aside class="ag-annc">
+  {#- The app-promo header: the picture staff chose (with its alt text), or a built-in spark
+      illustration on the gradient, so the card is never just text. -#}
+  <div class="ag-annc__hero{{ _pop.image ? '' : ' is-art' }}">
+    {%- if _pop.image %}<img class="ag-annc__img" src="{{ _pop.image }}" alt="{{ _pop.alt }}" decoding="async">
+    {%- elseif _pop.art %}<img class="ag-annc__art" src="{{ _pop.art }}" alt="" width="240" height="160" decoding="async">{% endif -%}
+  </div>
+  <div class="ag-annc__b">
+    <h2 class="ag-annc__h" id="ag-annc-h">{{ _pop.title }}</h2>
+    {% for p in _pop.paras %}<p class="ag-annc__p"{% if loop.first %} id="ag-annc-d"{% endif %}>{{ p }}</p>{% endfor %}
+    {% if _pop.url %}<a class="ag-btn ag-btn--primary ag-btn--pill ag-annc__go" href="{{ _pop.url }}" data-annc-go>{{ _pop.cta|trans }}</a>{% endif %}
+    {% if _pop.later|default('') %}<button type="button" class="ag-annc__later" data-annc-later>{{ _pop.later|trans }}</button>{% endif %}
+  </div>
+</aside>
+  <form class="ag-annc__x" method="post" action="/notice/hide">
+    <input type="hidden" name="_token" value="{{ csrf_token|default('') }}">
+    <input type="hidden" name="id" value="{{ _pop.id }}">
+    <input type="hidden" name="back" value="{{ request_path|default('/') }}">
+    <button type="submit" class="ag-annc__close" data-annc-close aria-label="{{ 'Close the announcement'|trans }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </form>
+</div>
