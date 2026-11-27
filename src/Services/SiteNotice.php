@@ -154,51 +154,16 @@ final class SiteNotice
         ];
     }
 
-    /** Longest pop-up body. A card, read in one breath on a phone. */
-    public const MAX_POPUP_BODY = 600;
-
-    /** The pop-up card's settings. */
-    public const POPUP_KEYS = ['on' => 'announce_popup', 'title' => 'announce_title',
-                               'body' => 'announce_body', 'image' => 'announce_image',
-                               'alt' => 'announce_image_alt', 'art' => 'announce_art'];
-
     /**
-     * The announcement as a pop-up card (an image or GIF, a title, a few lines, the button), or
-     * null. Shown on top of the page the first time a visitor arrives, once per message, never
-     * on a flow page (a ballot, a checkout). Needs the switch on, the banner text (the card
-     * lives and ends with the announcement) and a title.
-     *
-     * @param array<string,string>|null $settings
-     * @return array<string,mixed>|null
+     * The settings pop-up (`announce_popup` and its five fields) was RETIRED on 27 Nov 2026 (owner):
+     * the one pop-up is chosen by Announcements\Picker from /admin/announcements cards. A message
+     * that was live in settings was adopted once as a PAUSED card there
+     * (Announcements::adoptLegacyPopup(), migration 2027_06_13), so nothing was dropped and
+     * staff choose whether to run it. The Spark art below is the cards' illustrations.
      */
-    public static function popup(?array $settings = null): ?array
-    {
-        $s = $settings ?? self::settings();
-        if (trim((string) ($s[self::POPUP_KEYS['on']] ?? '')) !== '1') return null;
-        $a = self::announcement($s);
-        if ($a === null) return null;
-        $title = trim((string) ($s[self::POPUP_KEYS['title']] ?? ''));
-        if ($title === '') return null;
-        $body  = trim((string) ($s[self::POPUP_KEYS['body']] ?? ''));
-        $body  = mb_substr(str_replace("\r\n", "\n", $body), 0, self::MAX_POPUP_BODY);
-        $image = self::safeUrl((string) ($s[self::POPUP_KEYS['image']] ?? ''));
-        // No image: a built-in spark illustration, chosen in Settings (artChoices()).
-        $art = $image === null ? self::artUrl((string) ($s[self::POPUP_KEYS['art']] ?? '')) : null;
-        $alt   = mb_substr(trim((string) ($s[self::POPUP_KEYS['alt']] ?? '')), 0, 200);
-        $title = mb_substr($title, 0, 90);
-        return [
-            'kind'  => 'popup', 'dismiss' => true,
-            'id'    => 'm' . substr(sha1($title . '|' . $body . '|' . (string) $image . '|' . $a['id']), 0, 12),
-            'title' => $title,
-            // Paragraphs split on blank lines; printed escaped, never as HTML.
-            'paras' => array_values(array_filter(array_map('trim', preg_split('/\n\s*\n/', $body) ?: []), 'strlen')),
-            'image' => $image, 'alt' => $alt, 'art' => $art,
-            'url'   => $a['url'], 'cta' => $a['url'] === null ? '' : $a['cta'],
-        ];
-    }
 
     /**
-     * The built-in illustrations the pop-up card can carry when nobody uploaded an image:
+     * The built-in illustrations a pop-up card can carry when nobody uploaded an image:
      * every spark subject in both styles (CommunityReturnTarget::ART_SUBJECTS), as
      * "subject-style" => what the picker says.
      *
@@ -242,7 +207,7 @@ final class SiteNotice
     }
 
     /**
-     * Between 1 December and 6 January a pop-up nobody chose a picture for gets the Christmas
+     * Between 1 December and 6 January a card nobody chose a picture for gets the Christmas
      * tree rather than the megaphone. A picture an operator DID choose is always honoured.
      */
     private static function festive(): bool
@@ -309,7 +274,7 @@ final class SiteNotice
     {
         try {
             return DB::table('gates_settings')
-                ->whereIn('key_name', array_merge(array_values(self::KEYS), array_values(self::POPUP_KEYS), array_values(PlannedWork::KEYS)))
+                ->whereIn('key_name', array_merge(array_values(self::KEYS), array_values(PlannedWork::KEYS)))
                 ->pluck('value', 'key_name')->map(fn ($x) => (string) $x)->all();
         } catch (\Throwable) {
             // A settings table that cannot be read costs the banner, never the page.

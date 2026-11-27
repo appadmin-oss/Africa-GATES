@@ -296,13 +296,13 @@ final class MoneyTargetDisplayTest extends TestCase
 
     public function test_the_pop_up_shows_a_built_in_picture_when_nobody_uploaded_one(): void
     {
-        $base = ['announce_popup' => '1', 'announce_text' => 'Voting is open', 'announce_title' => 'Vote now'];
-        $p = \AfricaGates\Services\SiteNotice::popup($base);
-        $this->assertSame('/assets/img/spark/megaphone-bold.svg', $p['art'], 'the default is the app-style megaphone');
-        $this->assertSame('/assets/img/spark/trophy-house.svg', \AfricaGates\Services\SiteNotice::popup($base + ['announce_art' => 'trophy-house'])['art']);
-        $this->assertSame('/assets/img/spark/megaphone-bold.svg', \AfricaGates\Services\SiteNotice::popup($base + ['announce_art' => '../../etc'])['art'],
-            'an unknown choice reached an img src');
-        $this->assertNull(\AfricaGates\Services\SiteNotice::popup($base + ['announce_image' => '/assets/img/a.gif'])['art'], 'an uploaded image is replaced');
+        $art = static fn (string $k): string => \AfricaGates\Services\SiteNotice::art($k);
+        $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art(''), 'the default is the app-style megaphone');
+        $this->assertSame('/assets/img/spark/trophy-house.svg', $art('trophy-house'));
+        $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art('../../etc'), 'an unknown choice reached an img src');
+        $card = \AfricaGates\Services\Announcements\Announcements::card((object) ['id' => 1, 'updated_at' => 'x', 'title' => 'Vote now', 'line' => '',
+            'image' => '/assets/img/a.gif', 'image_alt' => 'A gift', 'art' => 'trophy-house', 'action_url' => null, 'action_label' => '', 'later_label' => null]);
+        $this->assertNull($card['art'], 'an uploaded image is replaced');
         $choices = \AfricaGates\Services\SiteNotice::artChoices();
         $this->assertCount(20, $choices, 'sixteen sparks, three Christmas pictures and the supplied thumbs-up');
         $this->assertArrayHasKey('thumbs-up', $choices, 'a supplied picture missing from the picker');
@@ -313,21 +313,21 @@ final class MoneyTargetDisplayTest extends TestCase
         file_put_contents($png, 'x');
         try {
             $this->assertArrayHasKey('calendar', \AfricaGates\Services\SiteNotice::artChoices());
-            $this->assertSame('/assets/img/spark/calendar.png', \AfricaGates\Services\SiteNotice::popup($base + ['announce_art' => 'calendar'])['art']);
+            $this->assertSame('/assets/img/spark/calendar.png', $art('calendar'));
         } finally {
             unlink($png);
         }
         $this->assertArrayNotHasKey('calendar', \AfricaGates\Services\SiteNotice::artChoices(), 'listed after its file went');
         // The owner's own picture is used over the drawing of the same name.
-        $this->assertSame('/assets/img/spark/xmas-mic.webp', \AfricaGates\Services\SiteNotice::popup($base + ['announce_art' => 'xmas-mic'])['art']);
+        $this->assertSame('/assets/img/spark/xmas-mic.webp', $art('xmas-mic'));
 
         // The season: unchosen means the tree in December, the megaphone in November; a choice
         // is always honoured.
         Carbon::setTestNow('2026-12-10 12:00:00');
-        $this->assertSame('/assets/img/spark/xmas-tree.webp', \AfricaGates\Services\SiteNotice::popup($base)['art']);
-        $this->assertSame('/assets/img/spark/trophy-house.svg', \AfricaGates\Services\SiteNotice::popup($base + ['announce_art' => 'trophy-house'])['art']);
+        $this->assertSame('/assets/img/spark/xmas-tree.webp', $art(''));
+        $this->assertSame('/assets/img/spark/trophy-house.svg', $art('trophy-house'));
         Carbon::setTestNow('2027-01-07 12:00:00');
-        $this->assertSame('/assets/img/spark/megaphone-bold.svg', \AfricaGates\Services\SiteNotice::popup($base)['art'], 'Christmas outstayed the season');
+        $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art(''), 'Christmas outstayed the season');
         Carbon::setTestNow();
     }
 

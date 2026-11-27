@@ -48,8 +48,6 @@ class SettingsController
             // where the caps and the drop-a-nameless-destination rule live and a second
             // reader of the same column is how the form comes to show something the page
             // will not print.
-            // The pop-up card's built-in illustrations, as the picker lists them.
-            'announce_art_choices' => \AfricaGates\Services\SiteNotice::artChoices(),
             'values'         => $this->settings->all() + [
                 'fund_allocation_rows' => \AfricaGates\Services\FundAllocation::rows(),
             ],
@@ -69,8 +67,6 @@ class SettingsController
                     'showing'  => $a !== null,
                     'ended'    => $text !== '' && $a === null,
                     'bad_link' => $url !== '' && \AfricaGates\Services\SiteNotice::safeUrl($url) === null,
-                    'popup'    => \AfricaGates\Services\SiteNotice::popup($v) !== null,
-                    'bad_image'=> trim((string) ($v['announce_image'] ?? '')) !== '' && \AfricaGates\Services\SiteNotice::safeUrl((string) $v['announce_image']) === null,
                 ];
             })($this->settings->all()),
             'mail_config'    => (static function (): array {
@@ -247,6 +243,7 @@ class SettingsController
             'visits_on'         => \AfricaGates\Services\VisitTracker::enabled(),
             'enquiry_limits'    => \AfricaGates\Services\Business\Enquiries::limits(),
             'press_ai_per_day'  => \AfricaGates\Services\Business\PressWriter::perDay(),
+            'annc_welcome_days' => \AfricaGates\Services\Announcements\PersonalMoments::welcomeDays(),
             'views_min'         => \AfricaGates\Services\PageViews::showMin(), 'views_secs' => \AfricaGates\Services\PageViews::ENGAGED_SECONDS,
             'visits_days_value' => \AfricaGates\Services\VisitTracker::keepDays(),
             'visits_mode'       => \AfricaGates\Services\CookiePrefs::mode(),
@@ -600,14 +597,8 @@ class SettingsController
         $adminId = (int)$_SESSION['admin_id'];
 
         // Core site settings + email sender identity (gates_settings table)
-        // The pop-up card's switch posts nothing when unticked, so it is read only when the
-        // Public site card itself was submitted (its banner field is always posted).
-        if (array_key_exists('announce_text', $b)) {
-            $this->settings->set('announce_popup', !empty($b['announce_popup']) ? '1' : '0', $adminId);
-        }
+        // The pop-up card that lived here was retired (27 Nov 2026): /admin/announcements.
         foreach (['announce_text','announce_url','announce_cta','site_title','contact_email',
-                  // The pop-up card (Services\SiteNotice::popup); clamped there, on the way out.
-                  'announce_title','announce_body','announce_image','announce_image_alt','announce_art',
                   'mail_from_name','mail_from_address','mail_reply_to','admin_alert_email',
                   // The postal address every bulk mail's footer prints. It was .env only,
                   // read by six senders, on a host with no shell. See MailConfig::postal().
@@ -1325,7 +1316,11 @@ class SettingsController
             $this->settings->set(\AfricaGates\Services\Business\Enquiries::SETTING_PER_NOMINEE, (string) $nom, $adminId);
             $press = max(1, min(20, (int) ($b[\AfricaGates\Services\Business\PressWriter::SETTING_PER_DAY] ?? \AfricaGates\Services\Business\PressWriter::DEFAULT_PER_DAY)));
             $this->settings->set(\AfricaGates\Services\Business\PressWriter::SETTING_PER_DAY, (string) $press, $adminId);
-            $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom, 'press_ai_per_day' => $press]);
+            // "Welcome back" on the pop-up: at most once every N days (PersonalMoments::welcomeDays).
+            $welcome = max(1, min(90, (int) ($b[\AfricaGates\Services\Announcements\PersonalMoments::SETTING_WELCOME_DAYS] ?? \AfricaGates\Services\Announcements\PersonalMoments::DEFAULT_WELCOME_DAYS)));
+            $this->settings->set(\AfricaGates\Services\Announcements\PersonalMoments::SETTING_WELCOME_DAYS, (string) $welcome, $adminId);
+            $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom, 'press_ai_per_day' => $press,
+                'annc_welcome_days' => $welcome]);
         }
 
         if (array_key_exists('nomination_settings', $b)) {

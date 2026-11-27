@@ -26,9 +26,11 @@ use Illuminate\Support\Carbon;
  *     ({@see NEVER}). The browser half adds: never while a form on the page is being filled in.
  *  2. AT MOST ONE A VISIT. A visit is VisitTracker's: it ends after thirty idle minutes. Once a
  *     card has been drawn in a visit, no other is, whatever else qualifies.
- *  3. THE MOST PERSONAL FIRST. Something about YOU (PersonalMoments — signed in), then a card
- *     staff aimed at somebody like you, then one for everybody, then the settings pop-up the
- *     site has always had. Within a tier, staff priority, then the oldest.
+ *  3. WHAT MATTERS MOST FIRST. A real moment about YOU (PersonalMoments — signed in), then a
+ *     card staff aimed at somebody like you, then the season's greeting (by name, or without one
+ *     for a visitor not signed in), then "welcome back" (at most once every few days, the lowest
+ *     personal moment), then a card for everybody. Within a tier, staff priority, then the oldest.
+ *     The settings pop-up that came before all of this is retired (owner, 27 Nov 2026).
  *  4. REMEMBERED, NOT REPEATED. A key is remembered on the member's account
  *     (`gates_announcement_seen`), or in the visitor's session; a closed card is never drawn
  *     to that person again, "once" means once, "daily" once a day, "visit" up to its cap.
@@ -75,10 +77,13 @@ final class Picker
         $today = $now->copy()->setTimezone(DisplayTime::zone())->toDateString();
         $memory = $uid > 0 ? self::memory($uid) : [];
 
-        $cands = $uid > 0 ? PersonalMoments::forUser($uid, $now) : [];
-        foreach (self::staff($now, $path, $uid, $v) as $c) $cands[] = $c;
-        $legacy = SiteNotice::popup($settings);
-        if ($legacy !== null) $cands[] = $legacy + ['key' => 'legacy:' . $legacy['id'], 'stat' => 'legacy:' . $legacy['id'], 'frequency' => 'once', 'legacy' => true];
+        // The order IS the rule: a real moment about you; a card staff aimed at you; the
+        // season's greeting (by name if signed in, without one if not); welcome back, at most
+        // once every few days; then a card for everybody.
+        [$targeted, $general] = self::staff($now, $path, $uid, $v);
+        $cands = array_merge($uid > 0 ? PersonalMoments::forUser($uid, $now) : [], $targeted,
+            array_values(array_filter([PersonalMoments::season($uid, $now), $uid > 0 ? PersonalMoments::welcome($uid, $now) : null])),
+            $general);
 
         foreach ($cands as $c) {
             if (!self::allowed($c, $memory, $today)) continue;
@@ -146,10 +151,10 @@ final class Picker
         return ['start' => $start, 'shown' => (int) ($s['shown'] ?? -1), 'visits' => $visits, 'pages' => $pages];
     }
 
-    /** Live staff cards this visitor is in the audience for, targeted before general. @return list<array> */
+    /** Live staff cards this visitor is in the audience for: [targeted, general]. @return array{0:list<array>, 1:list<array>} */
     private static function staff(Carbon $now, string $path, int $uid, array $v): array
     {
-        if (!Announcements::ready()) return [];
+        if (!Announcements::ready()) return [[], []];
         $at = $now->toDateTimeString();
         try {
             $rows = DB::table('gates_announcements')->where('status', 'live')
@@ -158,7 +163,7 @@ final class Picker
                 ->where(fn ($q) => $q->whereNull('max_shows')->orWhereColumn('drawn', '<', 'max_shows'))
                 ->orderByDesc('priority')->orderBy('id')->get()->all();
         } catch (\Throwable) {
-            return [];
+            return [[], []];
         }
         $who = null;
         $targeted = []; $general = [];
@@ -170,7 +175,7 @@ final class Picker
             $c = Announcements::card($r) + ['frequency' => (string) $r->frequency, 'cap' => (int) $r->person_cap, 'row_id' => (int) $r->id];
             if ($r->audience === 'everyone') $general[] = $c; else $targeted[] = $c;
         }
-        return array_merge($targeted, $general);
+        return [$targeted, $general];
     }
 
     /** @param array{voter:bool, nominee:bool, mobiliser:bool} $who */
@@ -237,6 +242,8 @@ final class Picker
         if (!empty($m['closed'])) return false;
         return match ((string) ($c['frequency'] ?? 'once')) {
             'daily' => (string) ($m['day'] ?? '') !== $today,
+            // "At most once every N days" (welcome back): N days since the last time it showed.
+            'days'  => (string) ($m['day'] ?? '') === '' || Carbon::parse((string) $m['day'])->addDays(max(1, (int) ($c['days'] ?? 7)))->toDateString() <= $today,
             'visit' => (int) ($m['n'] ?? 0) < (int) ($c['cap'] ?? 3),
             default => (int) ($m['n'] ?? 0) < 1,
         };
@@ -253,7 +260,6 @@ final class Picker
         $_SESSION[self::S]['stat'][(string) $c['id']] = (string) $c['stat'];
         $_SESSION[self::S]['drawn'] = array_slice($_SESSION[self::S]['drawn'], -10, null, true);
         $_SESSION[self::S]['stat'] = array_slice($_SESSION[self::S]['stat'], -10, null, true);
-        if (!empty($c['legacy'])) SiteNotice::hide((string) $c['id']);   // the settings card: once per message, as it always was
         if ($uid < 1 || !SchemaHas::table('gates_announcement_seen')) return;
         try {
             DB::table('gates_announcement_seen')->insertOrIgnore(['user_id' => $uid, 'ann_key' => $key, 'shows' => 0, 'created_at' => $now->toDateTimeString()]);

@@ -53,6 +53,55 @@ final class Announcements
         return SchemaHas::table('gates_announcements') && SchemaHas::table('gates_announcement_stats');
     }
 
+    /** The retired settings pop-up's fields, read once by {@see adoptLegacyPopup()} and nowhere else. */
+    public const LEGACY_KEYS = ['on' => 'announce_popup', 'title' => 'announce_title', 'body' => 'announce_body',
+                                'image' => 'announce_image', 'alt' => 'announce_image_alt', 'art' => 'announce_art'];
+
+    /** Marks the adoption done, so a re-run of the migration adopts nothing twice. */
+    public const LEGACY_ADOPTED = 'announce_popup_adopted';
+
+    /**
+     * THE RETIRED SETTINGS POP-UP, ADOPTED ONCE AS A PAUSED CARD (owner, 27 Nov 2026).
+     *
+     * Where the old card was switched on with a title — a message somebody meant to run — it
+     * becomes a card here, PAUSED, so staff choose to run it rather than it changing how it
+     * behaves under them. Its link and button words are the banner's (as they were). The
+     * switch is turned off and a marker set, so this happens once. Returns the new id, or 0.
+     */
+    public static function adoptLegacyPopup(): int
+    {
+        if (!self::ready()) return 0;
+        try {
+            $s = DB::table('gates_settings')->whereIn('key_name', array_merge(array_values(self::LEGACY_KEYS), [self::LEGACY_ADOPTED],
+                    array_values(SiteNotice::KEYS)))->pluck('value', 'key_name')->map(fn ($v) => (string) $v)->all();
+        } catch (\Throwable) {
+            return 0;
+        }
+        if (($s[self::LEGACY_ADOPTED] ?? '') === '1') return 0;
+        $id = 0;
+        $title = trim((string) ($s[self::LEGACY_KEYS['title']] ?? ''));
+        if (trim((string) ($s[self::LEGACY_KEYS['on']] ?? '')) === '1' && $title !== '') {
+            $a = SiteNotice::announcement($s);
+            $body = trim(preg_replace('/\s+/u', ' ', (string) ($s[self::LEGACY_KEYS['body']] ?? '')) ?? '');
+            $image = SiteNotice::safeUrl((string) ($s[self::LEGACY_KEYS['image']] ?? ''));
+            $alt = trim((string) ($s[self::LEGACY_KEYS['alt']] ?? ''));
+            $now = Carbon::now()->toDateTimeString();
+            $id = (int) DB::table('gates_announcements')->insertGetId([
+                'title' => mb_substr($title, 0, self::MAX_TITLE), 'line' => mb_substr($body, 0, self::MAX_LINE),
+                'art' => isset(SiteNotice::artChoices()[(string) ($s[self::LEGACY_KEYS['art']] ?? '')]) ? (string) $s[self::LEGACY_KEYS['art']] : null,
+                // A picture with no description cannot be kept as one: the art takes its place.
+                'image' => $image !== null && $alt !== '' ? $image : null, 'image_alt' => $image !== null && $alt !== '' ? mb_substr($alt, 0, 200) : null,
+                'action_label' => $a !== null && $a['url'] !== null ? mb_substr($a['cta'], 0, 40) : '', 'action_url' => $a['url'] ?? null,
+                'audience' => 'everyone', 'frequency' => 'once', 'priority' => 0, 'person_cap' => 3,
+                'status' => 'paused', 'created_at' => $now, 'updated_at' => $now,
+            ]);
+        }
+        foreach ([self::LEGACY_KEYS['on'] => '0', self::LEGACY_ADOPTED => '1'] as $k => $v) {
+            DB::table('gates_settings')->updateOrInsert(['key_name' => $k], ['value' => $v]);
+        }
+        return $id;
+    }
+
     /** The key a row is counted and remembered under. */
     public static function key(int $id): string
     {
@@ -126,7 +175,7 @@ final class Announcements
         return DB::table('gates_announcements')->where('id', $id)->update(['status' => $status, 'updated_at' => Carbon::now()->toDateTimeString()]) > 0;
     }
 
-    /** The row as the card draws it — the same shape SiteNotice::popup() returns. */
+    /** The row as the card draws it (partials/announce-card.twig). */
     public static function card(object $r): array
     {
         $art = $r->image ? null : SiteNotice::art((string) ($r->art ?? ''));

@@ -163,13 +163,13 @@ final class AnnouncementsTest extends TestCase
         $this->staff(['title' => 'Hello', 'frequency' => 'daily']);
         DB::table('gates_award_cycles')->where('id', self::Y)->update(['status' => 'judging']);   // nothing personal but the welcome
         $t = Carbon::now();
-        // The welcome comes first; take it, then the next visit's card is the staff one.
+        // The weekly welcome comes before a card for everybody; then the staff one.
         $this->assertStringStartsWith('Good ', Picker::pick('/awards', false, null, $t)['title']);
         $c = Picker::pick('/awards', false, null, $this->later($t));
         $this->assertSame('Hello', $c['title']);
         Picker::closed($c['id']);
         $_SESSION = ['user_id' => $uid];   // a new browser, the same account
-        // Two days on: a new day's welcome, and then nothing — never the card that was closed.
+        // Two days on: never the card that was closed.
         $later = $t->copy()->addDays(2);
         for ($i = 0; $i < 3; $i++) {
             $again = Picker::pick('/awards', false, null, $later->addMinutes(40));
@@ -188,16 +188,61 @@ final class AnnouncementsTest extends TestCase
         $this->assertSame('For returning', Picker::pick('/vote/other-award', false, null, $this->later($t, 93))['title'] ?? null, 'an award\'s card on another award\'s page');
     }
 
-    public function test_the_old_settings_pop_up_is_the_last_choice_and_still_once_per_message(): void
+    private function holiday(string $slug, string $country = ''): void
     {
-        foreach (['announce_text' => 'Voting is extended', 'announce_url' => '/vote', 'announce_popup' => '1', 'announce_title' => 'Extended'] as $k => $v) {
-            DB::table('gates_settings')->insert(['key_name' => $k, 'value' => $v]);
-        }
-        $this->staff(['title' => 'Staff card']);
+        DB::table('gates_holidays')->insert(['slug' => $slug, 'starts_on' => date('Y-m-d', strtotime('-1 day')), 'ends_on' => date('Y-m-d', strtotime('+1 day')),
+            'country_code' => $country !== '' ? $country : null, 'active' => 1, 'created_at' => date('Y-m-d H:i:s')]);
+        \AfricaGates\Services\HolidayTheme::forget();
+    }
+
+    public function test_welcome_back_is_the_lowest_personal_card_and_at_most_once_a_week(): void
+    {
+        $uid = $this->member();
+        $this->vote('bisi@example.com');
+        for ($i = 0; $i < 11; $i++) $this->vote("w$i@example.com");          // a real moment: her vote helped reach 10
+        $this->staff(['title' => 'For members', 'audience' => 'members', 'frequency' => 'once']);
+        $this->staff(['title' => 'For everyone', 'frequency' => 'visit', 'person_cap' => 9]);
+        $t = Carbon::parse('2026-11-27 07:30:00');
+        $order = [];
+        for ($k = 0; $k < 4; $k++) $order[] = Picker::pick('/awards', false, null, $t->copy()->addMinutes(40 * $k))['title'] ?? null;
+        $this->assertSame(['Your vote helped Ada Obi reach 10 supporters', 'For members', 'Good morning, Bisi', 'For everyone'], $order,
+            'welcome back took the slot from a real moment or a card aimed at her');
+
+        // Seven days by default: not again on day six, again on day seven.
+        $seen = static fn (Carbon $at) => array_filter([Picker::pick('/awards', false, null, $at)['title'] ?? null], fn ($x) => str_starts_with((string) $x, 'Good '));
+        $this->assertSame([], $seen($t->copy()->addDays(6)), 'welcome back within the week');
+        $this->assertCount(1, $seen($t->copy()->addDays(7)));
+
+        // The setting decides, with a floor.
+        DB::table('gates_settings')->insert(['key_name' => PersonalMoments::SETTING_WELCOME_DAYS, 'value' => '0']);
+        $this->assertSame(1, PersonalMoments::welcomeDays(), 'a 0 in settings');
+        DB::table('gates_settings')->where('key_name', PersonalMoments::SETTING_WELCOME_DAYS)->update(['value' => '30']);
+        $this->assertSame(30, PersonalMoments::welcomeDays());
+        unset($uid);
+    }
+
+    public function test_the_season_reaches_visitors_who_are_not_signed_in_without_a_name_below_aimed_cards(): void
+    {
+        $this->holiday('christmas');
+        $this->holiday('independence-ng', 'NG');                             // country-scoped: unknown for a visitor
+        $this->staff(['title' => 'For first-timers', 'audience' => 'first', 'frequency' => 'once']);
+        $this->staff(['title' => 'For everyone', 'frequency' => 'visit', 'person_cap' => 9]);
         $t = Carbon::now();
-        $this->assertSame('Staff card', Picker::pick('/awards', false, null, $t)['title']);
-        $this->assertSame('Extended', Picker::pick('/awards', false, null, $this->later($t))['title']);
-        $this->assertNull(Picker::pick('/awards', false, null, $this->later($t, 62)), 'the settings card shown twice');
+        $this->assertSame('For first-timers', Picker::pick('/awards', false, null, $t)['title'], 'the season above a card aimed at them');
+        $second = Picker::pick('/awards', false, null, $this->later($t, 40));
+        $this->assertSame('Merry Christmas', $second['title'], 'the season did not reach a visitor, or carried a name');
+        $this->assertStringContainsString('xmas-tree', (string) $second['art']);
+        $this->assertSame('For everyone', Picker::pick('/awards', false, null, $this->later($t, 80))['title'], 'the greeting twice to one visitor');
+        $_SESSION = [];
+        $this->assertNull(Picker::pick('/account/login', false), 'a greeting on a sign-in page');
+
+        // Signed in: by name, the member's own greeting.
+        $_SESSION = [];
+        $this->member('Bisi Ade', 'bisi2@example.com');
+        DB::table('gates_award_cycles')->where('id', self::Y)->update(['status' => 'judging']);
+        // A first visit for them too, so the card aimed at first-timers still comes first; the season follows, by name.
+        $this->assertSame('For first-timers', Picker::pick('/awards', false, null, $t)['title'] ?? null);
+        $this->assertSame('Merry Christmas, Bisi', Picker::pick('/awards', false, null, $this->later($t, 40))['title'] ?? null);
     }
 
     // ── personal moments ─────────────────────────────────────────────────────────
@@ -211,11 +256,13 @@ final class AnnouncementsTest extends TestCase
         $rid = (int) DB::table('gates_vote_recruits')->insertGetId(['code' => 'joyjoy12', 'email_hash' => VoteService::voterHash('bisi@example.com'), 'nominee_id' => self::N, 'created_at' => date('Y-m-d H:i:s')]);
         foreach (['p0', 'p1', 'p2'] as $p) DB::table('gates_vote_recruit_credits')->insert(['recruit_id' => $rid, 'voter_hash' => VoteService::voterHash("$p@example.com"), 'vote_ref' => 'x', 'created_at' => date('Y-m-d H:i:s')]);
 
-        $m = PersonalMoments::forUser($uid, Carbon::parse('2026-11-27 07:30:00'));   // 08:30 in Lagos
+        $at = Carbon::parse('2026-11-27 07:30:00');   // 08:30 in Lagos
+        $m = PersonalMoments::forUser($uid, $at);
         $titles = array_column($m, 'title');
         $this->assertContains('You brought 3 people to vote', $titles);
         $this->assertContains('Your vote helped Ada Obi reach 10 supporters', $titles, 'not the threshold the public count passed');
-        $this->assertSame('Good morning, Bisi', end($titles), 'the welcome is not last, or not by Lagos time and name');
+        $m[] = PersonalMoments::welcome($uid, $at);
+        $this->assertSame('Good morning, Bisi', end($m)['title'], 'not by Lagos time and name');
         foreach ($m as $c) {
             $this->assertDoesNotMatchRegularExpression('/₦|naira|pay|paid|buy|bought|donat|money|points/i', $c['title'] . ' ' . implode(' ', $c['paras']) . ' ' . $c['cta'],
                 'a feel-good card about money: ' . $c['title']);

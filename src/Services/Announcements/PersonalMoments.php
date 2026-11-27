@@ -30,9 +30,10 @@ use Illuminate\Support\Carbon;
  *   · you brought N people to vote — SupporterRecord::brought(), the VoteRecruit count;
  *   · your vote helped X reach N supporters — N is a supporter threshold the public count
  *     (VoterReach, printed on the ballot) has passed, never a figure in between;
- *   · a seasonal greeting — HolidayTheme, on the days staff typed at /admin/campaigns/greetings
- *     (the dates are typed, never computed, and a member who turned greetings off gets none);
- *   · welcome back, by name and the time of day in Lagos.
+ *
+ * and, below a card staff aimed at the visitor, {@see season()} (HolidayTheme's typed dates — by
+ * name for a member, without one for anybody else) and {@see welcome()} (by name and Lagos time,
+ * at most once every few days, the lowest of all).
  *
  * Never a number nobody recorded, never guilt, never a nudge to pay: no moment here is about
  * money, and none asks for any. Birthdays are not here because no account holds a birthday.
@@ -123,22 +124,63 @@ final class PersonalMoments
             }
         }
 
-        // ── the season, on the days staff set ──
-        $h = HolidayTheme::forMember($userId);
-        if ($h !== null) {
-            $year = (int) $now->copy()->setTimezone(DisplayTime::zone())->format('Y');
-            $slug = (string) ($h['slug'] ?? '');
-            $out[] = self::card('season', 'pm:season:' . $year . ':' . $slug, (string) ($h['greeting'] ?? ''), (string) ($h['line'] ?? ''),
-                ($h['href'] ?? '') !== '' ? (string) $h['href'] : null, (string) ($h['cta'] ?? ''), $slug === 'christmas' ? 'xmas-tree' : 'gift-bold');
-        }
+        return array_values(array_filter($out, static fn ($c) => trim($c['title']) !== ''));
+    }
 
-        // ── welcome back, once a day ──
+    /** How many days apart "welcome back" may be, at most — the one reader of the setting. */
+    public const SETTING_WELCOME_DAYS = 'annc_welcome_days';
+    public const DEFAULT_WELCOME_DAYS = 7;
+
+    public static function welcomeDays(): int
+    {
+        try {
+            $v = trim((string) (DB::table('gates_settings')->where('key_name', self::SETTING_WELCOME_DAYS)->value('value') ?? ''));
+        } catch (\Throwable) {
+            return self::DEFAULT_WELCOME_DAYS;
+        }
+        return $v !== '' && ctype_digit($v) ? max(1, min(90, (int) $v)) : self::DEFAULT_WELCOME_DAYS;
+    }
+
+    /**
+     * The season's greeting, on the days staff typed (HolidayTheme): by name for a member who
+     * has not turned greetings off, and — for anybody not signed in — the same greeting with no
+     * name, to everyone, once per greeting. Below a card staff aimed at the visitor (Picker).
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function season(int $userId, ?Carbon $now = null): ?array
+    {
+        $now ??= Carbon::now();
+        $year = (int) $now->copy()->setTimezone(DisplayTime::zone())->format('Y');
+        $h = $userId > 0 ? HolidayTheme::forMember($userId) : HolidayTheme::forEveryone($now);
+        if ($h === null || trim((string) ($h['greeting'] ?? '')) === '') return null;
+        $slug = (string) ($h['slug'] ?? '');
+        return self::card('season', 'pm:season:' . $year . ':' . $slug, (string) $h['greeting'], (string) ($h['line'] ?? ''),
+            ($h['href'] ?? '') !== '' ? (string) $h['href'] : null, (string) ($h['cta'] ?? ''), $slug === 'christmas' ? 'xmas-tree' : 'gift-bold');
+    }
+
+    /**
+     * "Good morning, Bisi" — the lowest of the personal moments (owner, 27 Nov 2026): at most once
+     * every {@see welcomeDays()} days per member, and below every real moment and every card
+     * staff aimed at them, so it never takes the one card a visit from something that matters.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function welcome(int $userId, ?Carbon $now = null): ?array
+    {
+        $now ??= Carbon::now();
+        try {
+            $name = (string) (DB::table('gates_users')->where('id', $userId)->where('status', 'active')->value('name') ?? '');
+        } catch (\Throwable) {
+            return null;
+        }
+        if ($userId < 1 || $name === '') return null;
+        $first = HolidayTheme::firstName($name);
         $local = $now->copy()->setTimezone(DisplayTime::zone());
         $part = (int) $local->format('G') < 12 ? 'Good morning' : ((int) $local->format('G') < 17 ? 'Good afternoon' : 'Good evening');
-        $out[] = self::card('welcome', 'pm:welcome:' . $local->toDateString(), $part . ($first !== '' ? ', ' . $first : ''),
-            'Welcome back to Africa GATES. It is good to see you.', '/awards', 'See what is open', 'thumbs-up');
-
-        return array_values(array_filter($out, static fn ($c) => trim($c['title']) !== ''));
+        return ['frequency' => 'days', 'days' => self::welcomeDays()]
+            + self::card('welcome', 'pm:welcome', $part . ($first !== '' ? ', ' . $first : ''),
+                'Welcome back to Africa GATES. It is good to see you.', '/awards', 'See what is open', 'thumbs-up');
     }
 
     /**
