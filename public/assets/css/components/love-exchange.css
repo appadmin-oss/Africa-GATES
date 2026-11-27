@@ -295,7 +295,7 @@
   }
 }
 @keyframes lx-lift{ from{ border-top-left-radius:50% 160px; border-top-right-radius:50% 160px } }
-@keyframes lx-in{ from{ opacity:0; transform:translateY(50px) scale(.96); filter:blur(6px) } to{ opacity:1; transform:none; filter:none } }
+@keyframes lx-in{ from{ opacity:0; transform:translateY(40px) } to{ opacity:1; transform:none } }
 @keyframes lx-par{ from{ translate:0 80px } to{ translate:0 -80px } }
 @keyframes lx-par2{ from{ translate:0 -60px } to{ translate:0 60px } }
 @keyframes lx-open{ from{ -webkit-mask-size:22%; mask-size:22% } to{ -webkit-mask-size:100%; mask-size:100% } }

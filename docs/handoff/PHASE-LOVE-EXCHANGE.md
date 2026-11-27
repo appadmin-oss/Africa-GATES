@@ -30,7 +30,7 @@ How it works is four beats, shown on the page as four giant words:
 
 ---
 
-## 1. What to insert (five files plus this doc)
+## 1. What to insert (six files plus the two handoff docs)
 
 | Path | Status | What it is |
 |---|---|---|
@@ -38,6 +38,7 @@ How it works is four beats, shown on the page as four giant words:
 | `public/assets/css/components/love-exchange.css` | **new** | The page's only stylesheet. CSS only, with no script. |
 | `public/assets/img/love-exchange/rosebush.webp` | **new** (125 KB, 1600×1000) | The rose-bush texture that fills the word "love." in the closing section. It's an illustration drawn for this page, not a photo. |
 | `src/routes.php` | **modified** (+11 lines) | `GET /love-exchange`, inserted in the public group just above `/legal`. |
+| `templates/partials/site-notice.twig` | **modified** (+5 lines) | A page may set `{% set own_announcement = true %}`. The operator's announcement banner then steps aside on that page, so a reader never sees two announcements stacked (owner). Planned-work notices are unaffected. Love Exchange sets it, because its pilot row is the page's announcement. |
 | `templates/partials/site-footer.twig` | **modified** (+1 line) | "Love Exchange" in the footer's **Initiative** column, after Volunteer. `PublicIaTest` requires every public page to be linked from a template. Initiative is used rather than Explore because Awards and Explore mirror the header's two panels page for page (`SiteHeaderTest`). |
 | `docs/handoff/PHASE-LOVE-EXCHANGE.md` | **new** | This document. |
 
@@ -84,7 +85,7 @@ All copy goes through `|trans`. Class prefix: `lx-`.
 | # | Section | Background (token) | What's in it | Motion |
 |---|---|---|---|---|
 | — | Shell chrome | — | Site header (desktop); **brand app bar** on phones (`app_bar: {variant:'root', brand:true}`), the same logo · search · avatar bar Home uses, with no large-title row; site notices from `Services\SiteNotice`; footer; tab bar; Gee | Shell's own |
-| 0 | Pilot notice `.lx-notices` | `gold-wash-2` | The site's own `ag-notice ag-notice--announce` row: megaphone · "Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu" · "Find a station →" (anchors to `#lx-stations`). **Not dismissible** (it's page content, not the operator's banner). | **Phones (<600): one line, the sentence runs as a marquee** (18 s loop, faded edges). The text is doubled for the loop, and the second copy is `aria-hidden`. Tablet and desktop: static. |
+| 0 | Pilot notice `.lx-notices` | `gold-wash-2` | The site's own `ag-notice ag-notice--announce` row: megaphone · "Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu" · "Find a station →" (anchors to `#lx-stations`). **Not dismissible** (it's page content, not the operator's banner). **It's the only announcement on the page**: `own_announcement` hides the operator's banner here. | **Phones (<600): one line, the sentence runs as a marquee** (18 s loop, faded edges). The text is doubled for the loop, and the second copy is `aria-hidden`. Tablet and desktop: static. |
 | 1 | Hero `.lx-hero` | `gold-wash-2` | `<h1>` "Love [photo in a **heart**] is meant / to [photo in a **flower**] *circulate.*" (circulate in green). Lead: "Give what you have. Receive what you need." Buttons: **I want to give** (green) · **I need help** (outline). Decorative flower + clover shapes and four sparks. | The rows rise in, the inline photos pop in and slowly zoom, the shapes spin, the sparks twinkle |
 | 2 | Steps `.lx-steps` | Ask `gold` · Check `green-deep` (gold word) · Give `green-light` · Thank `gold-wash-2` (`live` word + beating heart) | Four giant words, each its own colour block with one line beside or under it. **No numbers** (owner). | **The blocks stick and the next slides up over it** (`position:sticky`, with `top` = minus the curve height, so a stuck block's curved top tucks off-screen and never shows the ground in its corners) |
 | 3 | "Most love was never money." `.lx-sec--mint` | `green-wash` | An oversized **heart-masked photo** (teacher). Gift chips: An hour · A skill · A uniform · A visit · A word of courage · A shared pot. The line "Money can be a gift too…". | The heart mask opens and the photo zooms out on scroll; the chips bob (on phones the chips sit in a row under the heart instead) |

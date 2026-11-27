@@ -110,6 +110,10 @@ final class AdminNavTest extends TestCase
         // because each entry carries file paths and stack frames; who else reads those is the
         // owner's call.
         '/admin/errors'             => null,
+        // New 27 Nov 2026: the Love Stations' queue (Love Exchange). On `volunteers` (superadmin +
+        // admin) because it holds the names and phone numbers of people asking for help, which
+        // is that section's reason; the stations are run by volunteers.
+        '/admin/love-exchange'      => 'volunteers',
     ];
 
     private const ROLES = ['superadmin', 'admin', 'editor', 'moderator', 'viewer'];

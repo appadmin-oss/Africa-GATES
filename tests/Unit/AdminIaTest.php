@@ -425,7 +425,8 @@ final class AdminIaTest extends TestCase
     {
         // Words that are capitalised because they are names or initialisms, not because
         // somebody Title Cased a phrase.
-        $proper = ['AI', 'GATES', 'Africa'];
+        // 'Exchange': "Love Exchange" is the initiative's name, a proper noun like Africa GATES.
+        $proper = ['AI', 'GATES', 'Africa', 'Exchange'];
 
         $shouty = [];
         foreach ($this->railAndChildren() as $item) {

@@ -1,0 +1,43 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  The page behind both links in the Exchange waiting-list mails. GET shows one button; only the
+  POST confirms or stops, because mail scanners fetch every link in a message.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Exchange'|trans, back: '/love-exchange/exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a> · {{ 'Exchange waiting list'|trans }}</p>
+    {% if not answer %}
+      <h1 class="lxf__h1">{{ 'This link does not work'|trans }}</h1>
+      <p class="lxf__lede">{{ 'It may have been copied only in part. You can join again from the Exchange page.'|trans }}</p>
+    {% elseif answer.action == 'stop' %}
+      <h1 class="lxf__h1">{{ answer.stopped ? 'You are off the list'|trans : 'Stop the Exchange email?'|trans }}</h1>
+      <p class="lxf__lede">{{ answer.stopped ? 'We will not email you when exchanges open.'|trans : 'We would email you once, when exchanges open. Stop that here.'|trans }}</p>
+    {% else %}
+      <h1 class="lxf__h1">{{ answer.confirmed and not answer.stopped ? 'You are on the list'|trans : 'Join the Exchange waiting list?'|trans }}</h1>
+      <p class="lxf__lede">
+        {% if answer.confirmed and not answer.stopped %}
+          {{ opening.state == 'soon' ? 'We will email you once, %when%.'|trans({'%when%': opening.phrase}) : 'We will email you once, when exchanges open.'|trans }}
+        {% else %}
+          {{ 'Press the button to confirm this is your address.'|trans }}
+        {% endif %}
+      </p>
+    {% endif %}
+  </header>
+
+  {% if answer and not done and ((answer.action == 'stop' and not answer.stopped) or (answer.action == 'confirm' and (not answer.confirmed or answer.stopped))) %}
+    <form class="lxf__form" method="post" action="/love-exchange/exchange/{{ answer.token }}/{{ answer.action }}">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <button type="submit" class="ag-btn {{ answer.action == 'stop' ? 'ag-btn--secondary' : 'ag-btn--primary' }} lxf__go">{{ answer.action == 'stop' ? 'Stop the email'|trans : 'Yes, tell me'|trans }}</button>
+    </form>
+  {% endif %}
+
+  <p class="lxf__meta"><a href="/love-exchange/exchange">{{ 'Back to Exchange'|trans }}</a></p>
+</div>
+{% endblock %}

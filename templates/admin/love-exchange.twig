@@ -1,0 +1,124 @@
+{% extends "admin/layout.twig" %}
+{#
+  LOVE EXCHANGE — the Love Stations' queue (Services\LoveExchange). Check a request in person
+  and publish it (a larger one needs a second, DIFFERENT coordinator), accept one neighbour's
+  offer, record the hand-over at the station. Closing is not here on purpose: only the person
+  who asked closes a need, from their private link. Every control is a form that posts; every
+  write is audited by the controller. Names and numbers on this page are private to the station.
+#}
+{% import 'admin/partials/kit.twig' as kit %}
+{% block topbar_sub %}Requests to check in person, offers to accept, hand-overs at the station. Only the person who asked closes a need.{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/console/volunteers.css') }}">{% endblock %}
+
+{% block content %}
+<div class="cn-toolbar">
+  <div class="cn-fchips" role="group" aria-label="Love Exchange" data-tabs="love-exchange">
+    {% for k, l in tabs %}
+      <a class="cn-fchip{{ tab == k ? ' is-on' }}" href="/admin/love-exchange?tab={{ k }}"{% if tab == k %} aria-current="page"{% endif %}>
+        <span class="cn-fchip__k">{{ l }}</span>{% if counts[k] is defined and counts[k] > 0 %}<span class="cn-fchip__v">{{ counts[k] }}</span>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% if flash_ok %}<p class="vl-ok" role="status">{{ flash_ok }}</p>{% endif %}
+{% if flash_error %}<div class="cn-error" role="alert"><span class="cn-error__t">That didn’t go through</span><span class="cn-error__m">{{ flash_error }}</span></div>{% endif %}
+
+{% if not ready %}
+  <div class="cn-card vl-sec">{{ kit.empty('The Love Exchange tables are not here yet', 'Apply the latest database update (2027_06_10_love_exchange) and come back.', 'users') }}</div>
+{% elseif rows is empty %}
+  <div class="cn-card vl-sec">{{ kit.empty(
+    tab == 'check' ? 'Nothing waiting to be checked' : (tab == 'open' ? 'No open needs' : (tab == 'handed' ? 'Nothing waiting for a thank-you' : 'Nothing closed yet')),
+    tab == 'check' ? 'A request appears here when somebody asks at /love-exchange/ask.' : 'Needs move here as they go through the stations.', 'users') }}</div>
+{% else %}
+  {% for n in rows %}
+    <section class="cn-card vl-sec" aria-label="{{ n.ref }}">
+      <h2 class="vl-h">{{ n.summary }}</h2>
+      <dl class="cn-facts">
+        <div><dt>Reference</dt><dd>{{ n.ref }}</dd></div>
+        <div><dt>Station</dt><dd>{{ n.station }}</dd></div>
+        <div><dt>Kind</dt><dd>{{ n.kind_label }}{% if n.larger %} · larger need, two checks{% endif %}</dd></div>
+        <div><dt>Status</dt><dd>{{ n.status_words }}</dd></div>
+        <div><dt>Asked by</dt><dd>{{ n.name }} · {{ n.phone }}{% if n.email %} · {{ n.email }}{% endif %}</dd></div>
+        <div><dt>Asked</dt><dd>{{ n.created_at|date('j M Y, H:i') }}</dd></div>
+        {% if n.detail %}<div><dt>Details</dt><dd>{{ n.detail }}</dd></div>{% endif %}
+        {% if n.decline_reason %}<div><dt>Declined because</dt><dd>{{ n.decline_reason }}</dd></div>{% endif %}
+        {% if n.thank_note %}<div><dt>Their thank-you</dt><dd>{{ n.thank_note }}</dd></div>{% endif %}
+      </dl>
+
+      {% if n.offers %}
+        <table class="cn-table">
+          <thead><tr><th scope="col">Offer</th><th scope="col">From</th><th scope="col">What</th><th scope="col">State</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
+          <tbody>
+            {% for o in n.offers %}
+              <tr>
+                <td>{{ o.ref }}</td>
+                <td>{{ o.name }} · {{ o.phone }}{% if o.email %} · {{ o.email }}{% endif %}</td>
+                <td>{{ o.what }}</td>
+                <td>{{ o.status|replace({'_': ' '}) }}</td>
+                <td>
+                  {% if o.status == 'offered' and n.status == 'checked' %}
+                    <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                      <input type="hidden" name="do" value="accept"><input type="hidden" name="id" value="{{ o.id }}"><button class="cn-btn cn-btn--sm cn-btn--primary" type="submit">Accept this offer</button></form>
+                  {% elseif o.status == 'accepted' and n.status == 'matched' %}
+                    <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                      <input type="hidden" name="do" value="release"><input type="hidden" name="id" value="{{ o.id }}"><button class="cn-btn cn-btn--sm" type="submit">It fell through — reopen</button></form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% elseif n.status == 'checked' %}
+        <p class="vl-help">No offers yet. It is listed at /love-exchange/needs.</p>
+      {% endif %}
+
+      <div class="vl-acts">
+        {% if n.status == 'submitted' %}
+          <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="check"><input type="hidden" name="id" value="{{ n.id }}">
+            {% if not n.larger %}<label class="vl-check"><input type="checkbox" name="larger" value="1"> Larger need — a second coordinator checks it too</label>{% endif %}
+            <p><button class="cn-btn cn-btn--primary" type="submit">I met them and checked it</button></p></form>
+        {% elseif n.status == 'first_checked' %}
+          {% if n.first_check_by == me %}
+            <p class="vl-help">You checked this. A larger need waits for a second coordinator.</p>
+          {% else %}
+            <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+              <input type="hidden" name="do" value="check"><input type="hidden" name="id" value="{{ n.id }}"><button class="cn-btn cn-btn--primary" type="submit">Second check — publish it</button></form>
+          {% endif %}
+        {% elseif n.status == 'matched' %}
+          <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="handover"><input type="hidden" name="id" value="{{ n.id }}"><button class="cn-btn cn-btn--primary" type="submit">Handed over at the station</button></form>
+        {% elseif n.status == 'handed_over' %}
+          <p class="vl-help">Waiting for {{ n.name }} to say it arrived. Only they can close it.</p>
+        {% endif %}
+        {% if n.status in ['submitted', 'first_checked', 'checked'] %}
+          <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="decline"><input type="hidden" name="id" value="{{ n.id }}">
+            <label class="sr-only" for="lxd{{ n.id }}">Why not</label><input class="vl-in" id="lxd{{ n.id }}" name="reason" placeholder="Why not — they read this" required>
+            <button class="cn-btn" type="submit">Decline</button></form>
+        {% endif %}
+      </div>
+    </section>
+  {% endfor %}
+{% endif %}
+
+{# When "I exchange" opens. A SETTING (lx_exchange_opens_at), never a date in code: the public
+   page's countdown, its calendar file and the one launch mail to the waiting list all read it.
+   The maintenance run sends that mail on the first tick after this moment. #}
+<section class="cn-card vl-sec" aria-labelledby="lxOpens">
+  <h2 class="vl-h" id="lxOpens">When exchanges open</h2>
+  <p class="vl-help">
+    {% if opening.state == 'open' %}Open since {{ opening.opens_words }}.
+    {% elseif opening.state == 'soon' %}Opens {{ opening.phrase }} — {{ opening.opens_words }}. The public page counts down to it.
+    {% else %}Not set. The public page says the date is not announced yet.{% endif %}
+  </p>
+  <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+    <input type="hidden" name="do" value="opens"><input type="hidden" name="id" value="0">
+    <label for="lxOpensAt">Opens at ({{ zone_abbr }})</label>
+    <input class="vl-in" id="lxOpensAt" type="datetime-local" name="opens_at" value="{{ opens_input }}" step="1">
+    <p class="vl-help">Leave it empty to take the date down. Everybody waiting is emailed once, on the first maintenance run after this moment.</p>
+    <p><button class="cn-btn cn-btn--primary" type="submit">Save the opening time</button></p></form>
+  <p class="vl-help">Waiting list: {{ waitlist.waiting }} confirmed and waiting · {{ waitlist.unconfirmed }} not confirmed yet · {{ waitlist.told }} told · {{ waitlist.stopped }} stopped.</p>
+</section>
+
+{% endblock %}

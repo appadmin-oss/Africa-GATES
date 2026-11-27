@@ -824,6 +824,10 @@ return [
     JudgesController::class       => fn(ContainerInterface $c)=>new JudgesController($c->get(Twig::class), $c->get(JudgeService::class)),
     UserAccountService::class     => fn()=>new UserAccountService(),
     \AfricaGates\Controllers\LeadController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\LeadController($c->get(Twig::class), $c->get(UserAccountService::class), $c->get(\AfricaGates\Admin\Services\AuditService::class)),
+    // Explicit, not autowired: PHP-DI fills an optional `= null` parameter with its DEFAULT, so
+    // an autowired Love Exchange controller had no mailer (no private link was ever emailed) and
+    // no account reader (a signed-in member was a guest to the Exchange waiting list).
+    \AfricaGates\Controllers\LoveExchangeController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\LoveExchangeController($c->get(Twig::class), $c->get(\AfricaGates\Services\RateLimitService::class), $c->get(OtpService::class), $c->get(UserAccountService::class)),
     \AfricaGates\Controllers\VolunteerController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\VolunteerController($c->get(Twig::class), $c->get(UserAccountService::class), $c->get(OtpService::class)),
     \AfricaGates\Controllers\NomineeProfileController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\NomineeProfileController($c->get(Twig::class), $c->get(UserAccountService::class)),
     \AfricaGates\Controllers\AccountSwitchController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\AccountSwitchController($c->get(Twig::class), $c->get(UserAccountService::class), $c->get(RateLimitService::class)),

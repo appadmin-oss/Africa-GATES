@@ -1960,6 +1960,7 @@ return function(App $app) {
             // second registration is dead code that reads as live.
             '/result'          => '/results',
             '/hall'            => '/winners',
+            '/lovex'           => '/love-exchange',
             '/hall-of-fame'    => '/winners',
             '/past-winners'    => '/winners',
             '/rank'            => '/leaderboard',
@@ -2726,14 +2727,32 @@ return function(App $app) {
 
         // Love Exchange: give what you have, receive what you need. A need is checked at a
         // Love Station near the person and closed only by their thank-you. Pilot: Alimosho,
-        // Lagos. The page is static content until the stations go live (no reads, no forms).
+        // Lagos. The one read is the Exchange door's opening phrase (ExchangeLaunch, a setting).
         $g->get('/love-exchange', function($req,$res) use ($tv){
             return $tv($req)->render($res, 'pages/love-exchange.twig', [
                 'page_title' => 'Love Exchange — Africa GATES',
                 'meta_description' => 'Give what you have. Receive what you need. Every need is checked by a Love Station near the person, starting in Alimosho, Lagos.',
                 'gates_page' => 'love-exchange',
+                'exchange_opening' => \AfricaGates\Services\ExchangeLaunch::countdown(),
             ]);
         });
+        // The flows behind the page's doors (Controllers\LoveExchangeController; every rule is
+        // Services\LoveExchange's). Refs and tokens are constrained, so a mistyped one is a 404
+        // here rather than a lookup. The private link is a 48-hex token (only its hash is stored).
+        $g->get('/love-exchange/needs',  \AfricaGates\Controllers\LoveExchangeController::class . ':needs');
+        $g->get('/love-exchange/needs/{ref:LX-[2-9A-HJ-NP-Z]{6}}',  \AfricaGates\Controllers\LoveExchangeController::class . ':need');
+        $g->post('/love-exchange/needs/{ref:LX-[2-9A-HJ-NP-Z]{6}}', \AfricaGates\Controllers\LoveExchangeController::class . ':offer');
+        $g->get('/love-exchange/ask',       \AfricaGates\Controllers\LoveExchangeController::class . ':askForm');
+        $g->post('/love-exchange/ask',      \AfricaGates\Controllers\LoveExchangeController::class . ':ask');
+        $g->get('/love-exchange/mine/{token:[a-f0-9]{48}}',           \AfricaGates\Controllers\LoveExchangeController::class . ':mine');
+        $g->post('/love-exchange/mine/{token:[a-f0-9]{48}}/thank',    \AfricaGates\Controllers\LoveExchangeController::class . ':thank');
+        $g->post('/love-exchange/mine/{token:[a-f0-9]{48}}/withdraw', \AfricaGates\Controllers\LoveExchangeController::class . ':withdraw');
+        $g->get('/love-exchange/exchange',  \AfricaGates\Controllers\LoveExchangeController::class . ':exchange');
+        $g->post('/love-exchange/exchange', \AfricaGates\Controllers\LoveExchangeController::class . ':exchangeJoin');
+        // The two links in the waiting-list mails: GET shows a button, POST acts (mail scanners).
+        $g->map(['GET', 'POST'], '/love-exchange/exchange/{token:[a-f0-9]{32}}/{action:confirm|stop}',
+                \AfricaGates\Controllers\LoveExchangeController::class . ':exchangeAnswer');
+        $g->get('/love-exchange/exchange/opening.ics', \AfricaGates\Controllers\LoveExchangeController::class . ':exchangeIcs');
 
         // The legal directory: every document, grouped by who it is for, each with the one
         // question it answers (LegalService::directory()). Before it there was no page that
@@ -4953,6 +4972,9 @@ return function(App $app) {
         // `volunteers` section in Permissions: superadmin and admin (owner, 31 Oct 2026).
         $a->get('/volunteers',  \AfricaGates\Admin\Controllers\VolunteersController::class.':index');
         $a->post('/volunteers', \AfricaGates\Admin\Controllers\VolunteersController::class.':act');
+        // The Love Stations' queue: check, accept an offer, record the hand-over (never close).
+        $a->get('/love-exchange',  \AfricaGates\Admin\Controllers\LoveExchangeController::class.':index');
+        $a->post('/love-exchange', \AfricaGates\Admin\Controllers\LoveExchangeController::class.':act');
         // Where staff decide what leads and volunteers asked for (§2.6). Mapped to `finance`.
         $a->get('/requests',  \AfricaGates\Admin\Controllers\RequestsController::class.':index');
         $a->post('/requests', \AfricaGates\Admin\Controllers\RequestsController::class.':act');

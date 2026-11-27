@@ -1,0 +1,66 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /love-exchange/mine/{token} — the person who asked, and only them: how it is going, the
+  station's reason if it was not taken on, and the two things only they can do — say thank you
+  when it arrived (that alone closes it), or withdraw it. Not indexed, no referrer.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Your request'|trans, back: '/love-exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker">{{ 'Your request'|trans }} · <span class="lxf__ref">{{ need.ref }}</span></p>
+    <h1 class="lxf__h1">{{ need.summary }}</h1>
+    <p class="lxf__lede">{{ kind_label|trans }} · {{ station }} {{ 'Love Station'|trans }}</p>
+  </header>
+
+  {% if flash %}<p class="{{ flash.ok ? 'lxf__ok' : 'lxf__warn' }}" role="status">{{ flash.msg|trans }}</p>{% endif %}
+
+  <section class="lxf__card" aria-labelledby="lxfNow">
+    <h2 id="lxfNow" class="lxf__h2">{{ status_words|trans }}</h2>
+    {% if need.status == 'declined' %}
+      <p class="lxf__p">{{ 'Your station said:'|trans }} “{{ need.decline_reason }}”</p>
+      <p class="lxf__p">{{ 'You can talk to them at the station, or'|trans }} <a href="/love-exchange/ask">{{ 'ask again'|trans }}</a>.</p>
+    {% elseif need.status == 'withdrawn' %}
+      <p class="lxf__p">{{ 'You withdrew this request.'|trans }} <a href="/love-exchange/ask">{{ 'Ask for something else'|trans }}</a></p>
+    {% else %}
+      <ol class="lxf__steps">
+        <li{% if step >= 0 %} data-done{% endif %}>{{ 'Asked'|trans }}</li>
+        <li{% if step >= 2 %} data-done{% endif %}>{{ 'Checked in person'|trans }}{% if need.larger %} · {{ 'by two coordinators'|trans }}{% endif %}</li>
+        <li{% if step >= 3 %} data-done{% endif %}>{{ 'A neighbour is giving'|trans }}</li>
+        <li{% if step >= 4 %} data-done{% endif %}>{{ 'Handed over at the station'|trans }}</li>
+        <li{% if step >= 5 %} data-done{% endif %}>{{ 'Closed with your thank-you'|trans }}</li>
+      </ol>
+    {% endif %}
+  </section>
+
+  {% if can_thank %}
+    <section class="lxf__card" aria-labelledby="lxfThank">
+      <h2 id="lxfThank" class="lxf__h2">{{ 'Did it arrive?'|trans }}</h2>
+      <p class="lxf__p">{{ 'Only you can close this. Your thank-you goes to the neighbour who gave.'|trans }}</p>
+      <form class="lxf__form" method="post" action="/love-exchange/mine/{{ token }}/thank">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <label class="ag-label" for="lxfNote">{{ 'A word of thanks (optional — the giver and the public may read it)'|trans }}</label>
+        <textarea class="ag-field" id="lxfNote" name="note" maxlength="500"></textarea>
+        <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'It arrived — thank you'|trans }}</button>
+      </form>
+    </section>
+  {% elseif need.status == 'closed' %}
+    <p class="lxf__ok">{{ 'You closed this with your thank-you.'|trans }}{% if need.thank_note %} “{{ need.thank_note }}”{% endif %}</p>
+  {% endif %}
+
+  {% if can_withdraw %}
+    <section class="lxf__card" aria-labelledby="lxfStop">
+      <h2 id="lxfStop" class="lxf__h2">{{ 'No longer need it?'|trans }}</h2>
+      <form class="lxf__form" method="post" action="/love-exchange/mine/{{ token }}/withdraw">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <button type="submit" class="ag-btn ag-btn--secondary">{{ 'Withdraw my request'|trans }}</button>
+      </form>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

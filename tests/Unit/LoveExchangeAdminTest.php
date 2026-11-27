@@ -1,0 +1,123 @@
+<?php
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use AfricaGates\Admin\Controllers\LoveExchangeController;
+use AfricaGates\Admin\Services\AuditService;
+use AfricaGates\Services\LoveExchange;
+use DI\ContainerBuilder;
+use Illuminate\Database\Capsule\Manager as DB;
+use Psr\Http\Message\ResponseInterface;
+use Slim\Psr7\Factory\ResponseFactory;
+use Slim\Psr7\Factory\ServerRequestFactory;
+use Slim\Views\Twig;
+use Tests\TestCase;
+
+/**
+ * The Love Stations' queue in the console, rendered with the app's own Twig and driven through
+ * its own controller: every tab draws with needs in every state, every action posts, is
+ * audited, and refuses what the rules refuse — a second check by the first checker, a
+ * viewer changing anything.
+ */
+final class LoveExchangeAdminTest extends TestCase
+{
+    private LoveExchangeController $c;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $builder = new ContainerBuilder();
+        $builder->addDefinitions(dirname(__DIR__, 2) . '/config/container.php');
+        $container = $builder->build();
+        $this->c = new LoveExchangeController($container->get(Twig::class), $container->get(AuditService::class));
+        $_SESSION = ['admin_id' => 7, 'admin_role' => 'superadmin', 'admin_name' => 'Coordinator'];
+    }
+
+    private function page(string $tab): string
+    {
+        $req = (new ServerRequestFactory())->createServerRequest('GET', '/admin/love-exchange?tab=' . $tab)->withQueryParams(['tab' => $tab]);
+        $res = $this->c->index($req, (new ResponseFactory())->createResponse());
+        $this->assertSame(200, $res->getStatusCode());
+        return (string) $res->getBody();
+    }
+
+    /** @param array<string,string> $body */
+    private function act(array $body): ResponseInterface
+    {
+        $req = (new ServerRequestFactory())->createServerRequest('POST', '/admin/love-exchange')->withParsedBody($body);
+        return $this->c->act($req, (new ResponseFactory())->createResponse());
+    }
+
+    private function ask(string $summary, string $kind = 'item'): array
+    {
+        return LoveExchange::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'mosan')->value('id'),
+            'kind' => $kind, 'summary' => $summary, 'name' => 'Funke Adeyemi', 'phone' => '0806 111 2222', 'agree' => '1']);
+    }
+
+    public function test_the_queue_draws_every_tab_empty_and_full(): void
+    {
+        foreach (array_keys(LoveExchangeController::TABS) as $tab) $this->page($tab);
+
+        $a = $this->ask('Help painting a classroom wall', 'time');
+        $b = $this->ask('Rent support this month', 'money');
+        $check = $this->page('check');
+        $this->assertStringContainsString('Help painting a classroom wall', $check);
+        $this->assertStringContainsString('Funke Adeyemi · 08061112222', $check, 'the station sees who asked');
+        $this->assertStringContainsString('larger need, two checks', $check);
+        $this->assertStringContainsString('I met them and checked it', $check);
+    }
+
+    public function test_coordinators_check_accept_and_hand_over_and_each_write_is_audited(): void
+    {
+        $r = $this->ask('A wheelchair ramp for the front step');
+        $id = (int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id');
+
+        $res = $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
+        $this->assertSame(303, $res->getStatusCode());
+        $this->assertSame('/admin/love-exchange?tab=check', $res->getHeaderLine('Location'));
+        $this->assertSame('checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+
+        $o = LoveExchange::offer($r['ref'], ['name' => 'Emeka', 'phone' => '0802 333 4444', 'what' => 'Timber and an afternoon', 'agree' => '1']);
+        $offerId = (int) DB::table('gates_lx_offers')->where('ref', $o['ref'])->value('id');
+        $open = $this->page('open');
+        $this->assertStringContainsString('Accept this offer', $open);
+        $this->assertStringContainsString('Emeka · 08023334444', $open);
+
+        $this->act(['do' => 'accept', 'id' => (string) $offerId, 'tab' => 'open']);
+        $this->assertStringContainsString('Handed over at the station', $this->page('open'));
+        $this->act(['do' => 'handover', 'id' => (string) $id, 'tab' => 'open']);
+        $handed = $this->page('handed');
+        $this->assertStringContainsString('Waiting for Funke Adeyemi to say it arrived', $handed);
+        $this->assertDoesNotMatchRegularExpression('/name="do" value="(close|thank)"/', $handed, 'there is no staff control that closes a need');
+
+        $actions = DB::table('gates_audit_log')->where('action', 'like', 'love_exchange.%')->orderBy('id')->pluck('action')->all();
+        $this->assertSame(['love_exchange.check', 'love_exchange.accept', 'love_exchange.handover'], $actions);
+    }
+
+    public function test_the_first_checker_cannot_give_a_larger_need_its_second_check(): void
+    {
+        $r = $this->ask('School fees for one term', 'money');
+        $id = (int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id');
+        $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
+        $this->assertStringContainsString('You checked this. A larger need waits for a second coordinator.', $this->page('check'));
+
+        $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
+        $this->assertSame('first_checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+
+        $_SESSION['admin_id'] = 9;
+        $this->assertStringContainsString('Second check — publish it', $this->page('check'));
+        $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
+        $this->assertSame('checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+    }
+
+    public function test_a_viewer_can_look_but_not_change_anything(): void
+    {
+        $r = $this->ask('A ride to the clinic on Tuesday', 'time');
+        $id = (int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id');
+        $_SESSION['admin_role'] = 'viewer';
+        $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
+        $this->assertSame('submitted', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+        $this->assertStringContainsString('Your role can look here but not change anything.', $this->page('check'));
+    }
+}

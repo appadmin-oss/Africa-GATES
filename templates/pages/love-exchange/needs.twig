@@ -1,0 +1,56 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /love-exchange/needs — "I give". Needs a Love Station has checked in person, newest first.
+  The public sees the station, the kind of help and the person's own one-line summary: never a
+  name, never an address (LoveExchange::openNeeds selects public fields only).
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'What is needed'|trans, back: '/love-exchange'} %}
+{% set lxf_base = '/love-exchange/needs' %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'What is needed'|trans }}</h1>
+    <p class="lxf__lede">{{ 'Every need here was checked in person by a Love Station near the person. Offer what fits; the hand-over happens at the station.'|trans }}</p>
+  </header>
+
+  <nav aria-label="{{ 'Filter by station'|trans }}">
+    <ul class="lxf__filters" role="list">
+      <li><a href="{{ lxf_base }}{% if kind %}?kind={{ kind|url_encode }}{% endif %}"{% if not station %} aria-current="true"{% endif %}>{{ 'All stations'|trans }}</a></li>
+      {% for s in stations %}
+        <li><a href="{{ lxf_base }}?station={{ s.slug|url_encode }}{% if kind %}&amp;kind={{ kind|url_encode }}{% endif %}"{% if station == s.slug %} aria-current="true"{% endif %}>{{ s.name }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  <nav aria-label="{{ 'Filter by kind of help'|trans }}">
+    <ul class="lxf__filters" role="list">
+      <li><a href="{{ lxf_base }}{% if station %}?station={{ station|url_encode }}{% endif %}"{% if not kind %} aria-current="true"{% endif %}>{{ 'Any help'|trans }}</a></li>
+      {% for k, label in kinds %}
+        <li><a href="{{ lxf_base }}?kind={{ k|url_encode }}{% if station %}&amp;station={{ station|url_encode }}{% endif %}"{% if kind == k %} aria-current="true"{% endif %}>{{ label|trans }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+
+  {% if needs %}
+    <ul class="lxf__list" role="list">
+      {% for n in needs %}
+        <li><a class="lxf__need" href="/love-exchange/needs/{{ n.ref|url_encode }}">
+          <span class="lxf__need-t">{{ n.summary }}</span>
+          <span class="lxf__need-m">{{ (kinds[n.kind] ?? n.kind)|trans }} · {{ n.station }}, {{ n.area }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="lxf__empty">
+      {% if station or kind %}{{ 'Nothing checked matches that yet.'|trans }} <a href="{{ lxf_base }}">{{ 'See every need'|trans }}</a>{% else %}{{ 'No needs are waiting right now. Every one here has been checked in person first, so this list grows as the stations meet people.'|trans }}{% endif %}
+    </p>
+  {% endif %}
+
+  <p class="lxf__meta">{{ 'Need help yourself?'|trans }} <a href="/love-exchange/ask">{{ 'Ask privately'|trans }}</a></p>
+</div>
+{% endblock %}

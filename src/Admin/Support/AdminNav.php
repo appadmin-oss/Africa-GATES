@@ -194,6 +194,8 @@ final class AdminNav
              'children' => [
                  // People › Volunteers in the v7 handoff (§4.1): applications, roles, tasks, hours.
                  ['page' => 'volunteers', 'label' => 'Volunteers', 'href' => '/admin/volunteers'],
+                 // The Love Stations' queue (Love Exchange): requests to check, offers, hand-overs.
+                 ['page' => 'love-exchange', 'label' => 'Love Exchange', 'href' => '/admin/love-exchange'],
                  // Requests from event leads and volunteers (§2.6), decided by finance or an admin.
                  ['page' => 'requests', 'label' => 'Requests', 'href' => '/admin/requests'],
              ]],

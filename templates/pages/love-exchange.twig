@@ -25,6 +25,9 @@
 #}
 
 {% set colour_tier = '2' %}
+{# This page has its own announcement row, so the operator's banner steps aside here
+   (partials/site-notice.twig). Planned work still shows above it. #}
+{% set own_announcement = true %}
 {% set lx_url = site_url ~ '/love-exchange' %}
 {% set lx_share_text = ('Love Exchange: give what you have, receive what you need.'|trans) ~ ' ' ~ lx_url %}
 {% set app_bar = {variant: 'root', title: 'Love Exchange'|trans, brand: true} %}
@@ -100,8 +103,8 @@
       </h1>
       <p class="lx-lead">{{ 'Give what you have. Receive what you need.'|trans }}</p>
       <div class="lx-ctas">
-        <a class="lx-btn lx-btn--go" href="#lx-ways">{{ 'I want to give'|trans }}</a>
-        <a class="lx-btn lx-btn--line" href="#lx-ways">{{ 'I need help'|trans }}</a>
+        <a class="lx-btn lx-btn--go" href="/love-exchange/needs">{{ 'I want to give'|trans }}</a>
+        <a class="lx-btn lx-btn--line" href="/love-exchange/ask">{{ 'I need help'|trans }}</a>
       </div>
     </div>
   </section>
@@ -194,14 +197,14 @@
     <div class="lx-in">
       <h2 class="lx-big lx-rv" id="lx-ways-h">{{ 'Give what you have. Receive what you need.'|trans }}</h2>
       <ul class="lx-ways" role="list">
-        <li class="lx-rv"><a class="lx-way lx-way--give" href="#">
+        <li class="lx-rv"><a class="lx-way lx-way--give" href="/love-exchange/needs">
           <span class="lx-way__t">{{ 'I give'|trans }}</span>
           <span class="lx-way__d">{{ 'Time, a skill or something you own, for a need already checked.'|trans }}</span>
           <span class="lx-way__go">{{ 'See what’s needed'|trans }} →</span>
           {{ m.shape(SH.flower, 'lx-way__s') }}
           <span class="lx-way__ic lx-m-cookie is-live">{{ m.heart(HEART24, 28) }}</span>
         </a></li>
-        <li class="lx-rv"><a class="lx-way lx-way--ask" href="#">
+        <li class="lx-rv"><a class="lx-way lx-way--ask" href="/love-exchange/ask">
           <span class="lx-way__t">{{ 'I need help'|trans }}</span>
           <span class="lx-way__d">{{ 'Ask privately. We tell you what to bring before you start.'|trans }}</span>
           <span class="lx-way__go">{{ 'Start a request'|trans }} →</span>
@@ -215,11 +218,13 @@
           {{ m.shape(SH.sunny, 'lx-way__s') }}
           <span class="lx-way__ic lx-m-clover">{{ m.ico(I.people, 26) }}</span>
         </a></li>
-        <li class="lx-rv"><a class="lx-way lx-way--ex" href="#">
-          <span class="lx-soon">{{ 'Coming soon'|trans }}</span>
+        <li class="lx-rv"><a class="lx-way lx-way--ex" href="/love-exchange/exchange">
+          {# The chip reads the SETTING through ExchangeLaunch::countdown(): "Opens in 4 days",
+             "Opens tomorrow at 09:00", "Open now" — or "Coming soon" while no date is set. #}
+          <span class="lx-soon">{% if exchange_opening.state == 'open' %}{{ 'Open now'|trans }}{% elseif exchange_opening.state == 'soon' %}{{ 'Opens %when%'|trans({'%when%': exchange_opening.phrase}) }}{% else %}{{ 'Coming soon'|trans }}{% endif %}</span>
           <span class="lx-way__t">{{ 'I exchange'|trans }}</span>
           <span class="lx-way__d">{{ 'Trade what you have for what you need.'|trans }}</span>
-          <span class="lx-way__go">{{ 'Tell me when it opens'|trans }} →</span>
+          <span class="lx-way__go">{{ exchange_opening.state == 'open' ? 'Start exchanging'|trans : 'Tell me when it opens'|trans }} →</span>
           {{ m.shape(SH.burst, 'lx-way__s is-r') }}
           <span class="lx-way__ic lx-m-sunny">{{ m.ico(I.swap, 26) }}</span>
         </a></li>
@@ -266,8 +271,8 @@
       <h2 class="lx-end lx-rv" id="lx-end-h"><span>{{ 'Transcend'|trans }}</span> <span>{{ 'into'|trans }} <span class="lx-rose">{{ 'love.'|trans }}</span></span></h2>
       <p class="lx-sub lx-rv">{{ 'Give what you have. Receive what you need.'|trans }}</p>
       <div class="lx-ctas lx-rv">
-        <a class="lx-btn lx-btn--go" href="#lx-ways">{{ 'I want to give'|trans }}</a>
-        <a class="lx-btn lx-btn--white" href="#lx-ways">{{ 'I need help'|trans }}</a>
+        <a class="lx-btn lx-btn--go" href="/love-exchange/needs">{{ 'I want to give'|trans }}</a>
+        <a class="lx-btn lx-btn--white" href="/love-exchange/ask">{{ 'I need help'|trans }}</a>
       </div>
     </div>
   </section>

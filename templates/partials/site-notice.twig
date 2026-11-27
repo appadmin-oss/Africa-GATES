@@ -16,7 +16,11 @@
   planned work that moves or begins shows again.
 #}
 {% set _notices = site_notices(request_path|default('/'), flow_page|default(false)) %}
-{% set _rows = _notices|filter(n => n.kind != 'popup') %}
+{# A page that carries its own announcement (Love Exchange's pilot row) sets
+   `own_announcement`, and the operator's banner steps aside there so a reader never meets
+   two announcements stacked. Planned work still shows: it is about the site, not news. #}
+{% set _own_ann = own_announcement|default(false) %}
+{% set _rows = _notices|filter(n => n.kind != 'popup' and not (_own_ann and n.kind == 'announce')) %}
 {% set _pop = _notices|filter(n => n.kind == 'popup')|first %}
 {% if _rows %}
 <div class="ag-notices">
