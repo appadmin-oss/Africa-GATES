@@ -1,0 +1,322 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  ══════════════════════════════════════════════════════════════════════════════
+  LOVE EXCHANGE — /love-exchange
+  ══════════════════════════════════════════════════════════════════════════════
+
+  A part of Africa GATES with a composition of its own: give what you have, receive
+  what you need, with every need checked by a Love Station near the person and closed
+  only by their thank-you. The pilot opens in Alimosho, Lagos (seven stations).
+
+  Owner's direction for this page (27 Nov 2026, design canvas "Love Exchange"):
+  the energy of full-bleed colour blocks that rise as you scroll, big drop-in type,
+  motion everywhere — made Africa GATES's own: Material-style shapes (flower, clover,
+  cookie, sunny, burst) instead of borrowed stickers, oversized heart masks on real
+  photos, a little red on hearts only, sparkle, and NOT about money (money is one gift
+  among many, always receipted). The four steps carry no numbers and slide up over
+  each other. The phone bar is the brand bar (logo, search, avatar), as on Home.
+
+  CSS only — this page ships no script, so site-nav may swap it freely.
+  Colour: two families as fields (green, gold); live is drawn only as hearts and
+  sparks (its documented use), never as an area. Type: display sizes are fixed per
+  breakpoint (600 / 1024), small text on the ladder, nothing in capitals or mono.
+  The examples on this page are illustrative until a Love Station verifies a real need.
+#}
+
+{% set colour_tier = '2' %}
+{# This page has its own announcement row, so the operator's banner steps aside here
+   (partials/site-notice.twig). Planned work still shows above it. #}
+{% set own_announcement = true %}
+{% set lx_url = site_url ~ '/love-exchange' %}
+{% set lx_share_text = ('Love Exchange: give what you have, receive what you need.'|trans) ~ ' ' ~ lx_url %}
+{% set app_bar = {variant: 'root', title: 'Love Exchange'|trans, brand: true} %}
+
+{% block head_styles %}
+  <link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange.css') }}">
+{% endblock %}
+
+{# Shapes and icons, at template scope (a set inside a block is invisible to the others). #}
+{% set SH = {
+  cookie: 'M98.0 50.0L97.4 52.5L95.9 54.8L93.9 57.0L92.1 59.0L91.1 61.0L91.0 63.3L91.5 65.9L92.1 68.8L92.3 71.6L91.6 74.0L89.8 75.9L87.3 77.1L84.5 78.0L82.0 78.8L80.1 80.1L78.8 82.0L78.0 84.5L77.1 87.3L75.9 89.8L74.0 91.6L71.6 92.3L68.8 92.1L65.9 91.5L63.3 91.0L61.0 91.1L59.0 92.1L57.0 93.9L54.8 95.9L52.5 97.4L50.0 98.0L47.5 97.4L45.2 95.9L43.0 93.9L41.0 92.1L39.0 91.1L36.7 91.0L34.1 91.5L31.2 92.1L28.4 92.3L26.0 91.6L24.1 89.8L22.9 87.3L22.0 84.5L21.2 82.0L19.9 80.1L18.0 78.8L15.5 78.0L12.7 77.1L10.2 75.9L8.4 74.0L7.7 71.6L7.9 68.8L8.5 65.9L9.0 63.3L8.9 61.0L7.9 59.0L6.1 57.0L4.1 54.8L2.6 52.5L2.0 50.0L2.6 47.5L4.1 45.2L6.1 43.0L7.9 41.0L8.9 39.0L9.0 36.7L8.5 34.1L7.9 31.2L7.7 28.4L8.4 26.0L10.2 24.1L12.7 22.9L15.5 22.0L18.0 21.2L19.9 19.9L21.2 18.0L22.0 15.5L22.9 12.7L24.1 10.2L26.0 8.4L28.4 7.7L31.2 7.9L34.1 8.5L36.7 9.0L39.0 8.9L41.0 7.9L43.0 6.1L45.2 4.1L47.5 2.6L50.0 2.0L52.5 2.6L54.8 4.1L57.0 6.1L59.0 7.9L61.0 8.9L63.3 9.0L65.9 8.5L68.8 7.9L71.6 7.7L74.0 8.4L75.9 10.2L77.1 12.7L78.0 15.5L78.8 18.0L80.1 19.9L82.0 21.2L84.5 22.0L87.3 22.9L89.8 24.1L91.6 26.0L92.3 28.4L92.1 31.2L91.5 34.1L91.0 36.7L91.1 39.0L92.1 41.0L93.9 43.0L95.9 45.2L97.4 47.5Z',
+  flower: 'M98.0 50.0L97.8 52.5L97.0 54.9L95.8 57.3L94.2 59.4L92.0 61.2L89.1 62.7L85.3 63.5L84.5 65.4L86.7 68.7L87.6 71.7L87.9 74.6L87.6 77.3L86.8 79.8L85.5 82.0L83.9 83.9L82.0 85.5L79.8 86.8L77.3 87.6L74.6 87.9L71.7 87.6L68.7 86.7L65.4 84.5L63.5 85.3L62.7 89.1L61.2 92.0L59.4 94.2L57.3 95.8L54.9 97.0L52.5 97.8L50.0 98.0L47.5 97.8L45.1 97.0L42.7 95.8L40.6 94.2L38.8 92.0L37.3 89.1L36.5 85.3L34.6 84.5L31.3 86.7L28.3 87.6L25.4 87.9L22.7 87.6L20.2 86.8L18.0 85.5L16.1 83.9L14.5 82.0L13.2 79.8L12.4 77.3L12.1 74.6L12.4 71.7L13.3 68.7L15.5 65.4L14.7 63.5L10.9 62.7L8.0 61.2L5.8 59.4L4.2 57.3L3.0 54.9L2.2 52.5L2.0 50.0L2.2 47.5L3.0 45.1L4.2 42.7L5.8 40.6L8.0 38.8L10.9 37.3L14.7 36.5L15.5 34.6L13.3 31.3L12.4 28.3L12.1 25.4L12.4 22.7L13.2 20.2L14.5 18.0L16.1 16.1L18.0 14.5L20.2 13.2L22.7 12.4L25.4 12.1L28.3 12.4L31.3 13.3L34.6 15.5L36.5 14.7L37.3 10.9L38.8 8.0L40.6 5.8L42.7 4.2L45.1 3.0L47.5 2.2L50.0 2.0L52.5 2.2L54.9 3.0L57.3 4.2L59.4 5.8L61.2 8.0L62.7 10.9L63.5 14.7L65.4 15.5L68.7 13.3L71.7 12.4L74.6 12.1L77.3 12.4L79.8 13.2L82.0 14.5L83.9 16.1L85.5 18.0L86.8 20.2L87.6 22.7L87.9 25.4L87.6 28.3L86.7 31.3L84.5 34.6L85.3 36.5L89.1 37.3L92.0 38.8L94.2 40.6L95.8 42.7L97.0 45.1L97.8 47.5Z',
+  clover: 'M77.8 50.0L81.5 51.7L83.9 53.6L85.7 55.7L87.3 57.9L88.5 60.3L89.3 62.8L89.9 65.3L90.2 67.9L90.1 70.4L89.8 73.0L89.1 75.4L88.2 77.8L87.0 80.0L85.6 82.1L83.9 83.9L82.1 85.6L80.0 87.0L77.8 88.2L75.4 89.1L73.0 89.8L70.4 90.1L67.9 90.2L65.3 89.9L62.8 89.3L60.3 88.5L57.9 87.3L55.7 85.7L53.6 83.9L51.7 81.5L50.0 77.8L48.3 81.5L46.4 83.9L44.3 85.7L42.1 87.3L39.7 88.5L37.2 89.3L34.7 89.9L32.1 90.2L29.6 90.1L27.0 89.8L24.6 89.1L22.2 88.2L20.0 87.0L17.9 85.6L16.1 83.9L14.4 82.1L13.0 80.0L11.8 77.8L10.9 75.4L10.2 73.0L9.9 70.4L9.8 67.9L10.1 65.3L10.7 62.8L11.5 60.3L12.7 57.9L14.3 55.7L16.1 53.6L18.5 51.7L22.2 50.0L18.5 48.3L16.1 46.4L14.3 44.3L12.7 42.1L11.5 39.7L10.7 37.2L10.1 34.7L9.8 32.1L9.9 29.6L10.2 27.0L10.9 24.6L11.8 22.2L13.0 20.0L14.4 17.9L16.1 16.1L17.9 14.4L20.0 13.0L22.2 11.8L24.6 10.9L27.0 10.2L29.6 9.9L32.1 9.8L34.7 10.1L37.2 10.7L39.7 11.5L42.1 12.7L44.3 14.3L46.4 16.1L48.3 18.5L50.0 22.2L51.7 18.5L53.6 16.1L55.7 14.3L57.9 12.7L60.3 11.5L62.8 10.7L65.3 10.1L67.9 9.8L70.4 9.9L73.0 10.2L75.4 10.9L77.8 11.8L80.0 13.0L82.1 14.4L83.9 16.1L85.6 17.9L87.0 20.0L88.2 22.2L89.1 24.6L89.8 27.0L90.1 29.6L90.2 32.1L89.9 34.7L89.3 37.2L88.5 39.7L87.3 42.1L85.7 44.3L83.9 46.4L81.5 48.3Z',
+  sunny:  'M98.0 50.0L97.6 52.5L96.3 54.9L94.5 57.0L92.3 59.0L90.1 60.7L88.2 62.4L86.8 64.1L86.0 66.0L85.8 68.2L86.0 70.8L86.3 73.5L86.4 76.5L86.2 79.3L85.4 81.9L83.9 83.9L81.9 85.4L79.3 86.2L76.5 86.4L73.5 86.3L70.8 86.0L68.2 85.8L66.0 86.0L64.1 86.8L62.4 88.2L60.7 90.1L59.0 92.3L57.0 94.5L54.9 96.3L52.5 97.6L50.0 98.0L47.5 97.6L45.1 96.3L43.0 94.5L41.0 92.3L39.3 90.1L37.6 88.2L35.9 86.8L34.0 86.0L31.8 85.8L29.2 86.0L26.5 86.3L23.5 86.4L20.7 86.2L18.1 85.4L16.1 83.9L14.6 81.9L13.8 79.3L13.6 76.5L13.7 73.5L14.0 70.8L14.2 68.2L14.0 66.0L13.2 64.1L11.8 62.4L9.9 60.7L7.7 59.0L5.5 57.0L3.7 54.9L2.4 52.5L2.0 50.0L2.4 47.5L3.7 45.1L5.5 43.0L7.7 41.0L9.9 39.3L11.8 37.6L13.2 35.9L14.0 34.0L14.2 31.8L14.0 29.2L13.7 26.5L13.6 23.5L13.8 20.7L14.6 18.1L16.1 16.1L18.1 14.6L20.7 13.8L23.5 13.6L26.5 13.7L29.2 14.0L31.8 14.2L34.0 14.0L35.9 13.2L37.6 11.8L39.3 9.9L41.0 7.7L43.0 5.5L45.1 3.7L47.5 2.4L50.0 2.0L52.5 2.4L54.9 3.7L57.0 5.5L59.0 7.7L60.7 9.9L62.4 11.8L64.1 13.2L66.0 14.0L68.2 14.2L70.8 14.0L73.5 13.7L76.5 13.6L79.3 13.8L81.9 14.6L83.9 16.1L85.4 18.1L86.2 20.7L86.4 23.5L86.3 26.5L86.0 29.2L85.8 31.8L86.0 34.0L86.8 35.9L88.2 37.6L90.1 39.3L92.3 41.0L94.5 43.0L96.3 45.1L97.6 47.5Z',
+  burst:  'M98.0 50.0L97.1 52.5L94.6 54.7L91.2 56.5L87.8 58.0L85.1 59.4L83.8 61.0L83.9 63.0L85.3 65.7L87.2 69.0L88.9 72.4L89.6 75.7L88.8 78.2L86.7 79.7L83.4 80.0L79.5 79.5L75.9 78.7L72.9 78.3L70.9 78.7L69.8 80.5L69.3 83.5L69.0 87.2L68.3 91.0L66.9 94.0L64.8 95.7L62.2 95.6L59.3 93.9L56.5 91.2L54.0 88.4L51.9 86.3L50.0 85.5L48.1 86.3L46.0 88.4L43.5 91.2L40.7 93.9L37.8 95.6L35.2 95.7L33.1 94.0L31.7 91.0L31.0 87.2L30.7 83.5L30.2 80.5L29.1 78.7L27.1 78.3L24.1 78.7L20.5 79.5L16.6 80.0L13.3 79.7L11.2 78.2L10.4 75.7L11.1 72.4L12.8 69.0L14.7 65.7L16.1 63.0L16.2 61.0L14.9 59.4L12.2 58.0L8.8 56.5L5.4 54.7L2.9 52.5L2.0 50.0L2.9 47.5L5.4 45.3L8.8 43.5L12.2 42.0L14.9 40.6L16.2 39.0L16.1 37.0L14.7 34.3L12.8 31.0L11.1 27.6L10.4 24.3L11.2 21.8L13.3 20.3L16.6 20.0L20.5 20.5L24.1 21.3L27.1 21.7L29.1 21.3L30.2 19.5L30.7 16.5L31.0 12.8L31.7 9.0L33.1 6.0L35.2 4.3L37.8 4.4L40.7 6.1L43.5 8.8L46.0 11.6L48.1 13.7L50.0 14.5L51.9 13.7L54.0 11.6L56.5 8.8L59.3 6.1L62.2 4.4L64.8 4.3L66.9 6.0L68.3 9.0L69.0 12.8L69.3 16.5L69.8 19.5L70.9 21.3L72.9 21.7L75.9 21.3L79.5 20.5L83.4 20.0L86.7 20.3L88.8 21.8L89.6 24.3L88.9 27.6L87.2 31.0L85.3 34.3L83.9 37.0L83.8 39.0L85.1 40.6L87.8 42.0L91.2 43.5L94.6 45.3L97.1 47.5Z',
+  heart:  'M50 92C22 74 3 56 3 33C3 16 15 5 30 5C40 5 46.5 11 50 18C53.5 11 60 5 70 5C85 5 97 16 97 33C97 56 78 74 50 92Z'
+} %}
+{% set I = {
+  clock:  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l3 2',
+  tool:   'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z',
+  shirt:  'M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c0 2-2 3-4 3S8 5 8 3Z',
+  home:   'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
+  word:   'M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z M8 7h6',
+  pot:    'M4 10h16v3a8 8 0 0 1-16 0v-3Z M8 6c0-1 1-2 1-3 M12 6c0-1 1-2 1-3 M16 6c0-1 1-2 1-3',
+  chat:   'M4 5h16v11H9l-5 4V5Z',
+  shield: 'M12 2.8l7.6 2.7v5.8c0 4.7-3.1 8.3-7.6 10-4.5-1.7-7.6-5.3-7.6-10V5.5L12 2.8Z M9 12l2 2 4-4',
+  lock:   'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  check:  'M5 12.5 10 17 19 7',
+  people: 'M16 11a4 4 0 1 0-8 0M3 21a9 9 0 0 1 18 0',
+  swap:   'M7 7h12l-3-3M17 17H5l3 3',
+  arrow:  'M5 12h14M13 6l6 6-6 6',
+  megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z M15.5 8.5a5 5 0 0 1 0 7'
+} %}
+{% set HEART24 = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z' %}
+{% set SPARK = 'M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z' %}
+
+{% macro ico(d, s, w) %}<svg width="{{ s|default(20) }}" height="{{ s|default(20) }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ w|default(2) }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ d }}"/></svg>{% endmacro %}
+{% macro heart(d, s) %}<svg width="{{ s|default(20) }}" height="{{ s|default(20) }}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="{{ d }}"/></svg>{% endmacro %}
+{# A decorative shape. Its colour is the class's `color`; it is never a field of its own. #}
+{% macro shape(d, cls) %}<span class="lx-shape {{ cls }}" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="{{ d }}" fill="currentColor"/></svg></span>{% endmacro %}
+{% macro spark(d, cls) %}<span class="lx-spark {{ cls }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ d }}" fill="currentColor"/></svg></span>{% endmacro %}
+{% import _self as m %}
+
+{% block content %}
+<div class="lx">
+
+  {# ── The pilot announcement: the site's own notice row. One line; on a phone the
+       sentence runs as a marquee (the copy is doubled for the loop and the second copy
+       is hidden from assistive tech). Not dismissible: it is this page's content, not a
+       site-wide banner (those come from Services\SiteNotice above this block). ── #}
+  <div class="ag-notices lx-notices">
+    <section class="ag-notice ag-notice--announce" aria-label="{{ 'Announcement'|trans }}">
+      <div class="ag-notice__row lx-notice__row">
+        <span class="ag-notice__mark" aria-hidden="true">{{ m.ico(I.megaphone, 16, 2.2) }}</span>
+        <p class="ag-notice__t lx-mq"><span class="lx-mq__track"><span>{{ 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans }}</span><span aria-hidden="true">{{ 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans }}</span></span></p>
+        <a class="ag-notice__cta" href="#lx-stations">{{ 'Find a station'|trans }}{{ m.ico(I.arrow, 14, 2.6) }}</a>
+      </div>
+    </section>
+  </div>
+
+  {# ── 1 · Hero: one line of type with real moments set into the words. ── #}
+  <section class="lx-hero" aria-labelledby="lx-h1">
+    {{ m.shape(SH.flower, 'lx-hero__s1 lx-par') }}
+    {{ m.shape(SH.clover, 'lx-hero__s2 lx-par lx-par--r is-r') }}
+    {{ m.spark(SPARK, 'lx-hero__k1 is-gold') }}
+    {{ m.spark(SPARK, 'lx-hero__k2 is-live') }}
+    {{ m.spark(SPARK, 'lx-hero__k3 is-green') }}
+    {{ m.spark(SPARK, 'lx-hero__k4 is-live') }}
+    <div class="lx-in">
+      <h1 class="lx-h1" id="lx-h1">
+        <span class="lx-h1__row">{{ 'Love'|trans }} <span class="lx-pic lx-m-heart"><img src="{{ asset('/assets/img/honour/nurse-480.webp') }}" alt="" width="480" height="480"></span><br class="lx-br"> {{ 'is meant'|trans }}</span>
+        <span class="lx-h1__row">{{ 'to'|trans }} <span class="lx-pic lx-pic--flower lx-m-flower"><img src="{{ asset('/assets/img/honour/teacher-480.webp') }}" alt="" width="480" height="480"></span><br class="lx-br"> <em>{{ 'circulate.'|trans }}</em></span>
+      </h1>
+      <p class="lx-lead">{{ 'Give what you have. Receive what you need.'|trans }}</p>
+      <div class="lx-ctas">
+        <a class="lx-btn lx-btn--go" href="/love-exchange/needs">{{ 'I want to give'|trans }}</a>
+        <a class="lx-btn lx-btn--line" href="/love-exchange/ask">{{ 'I need help'|trans }}</a>
+      </div>
+    </div>
+  </section>
+
+  {# ── 2 · How love moves: four giant words, each its own colour block. On scroll
+       each block sticks and the next slides up over it. No numbers (owner). ── #}
+  <div class="lx-steps">
+    <section class="lx-sec lx-step lx-step--ask" aria-labelledby="lx-s1">
+      <div class="lx-in lx-step__in">
+        <h2 class="lx-step__w" id="lx-s1">{{ 'Ask.'|trans }}</h2>
+        <p class="lx-step__l">{{ 'Say what you need, privately. Only your Love Station sees your name.'|trans }}</p>
+      </div>
+    </section>
+    <section class="lx-sec lx-step lx-step--check" aria-labelledby="lx-s2">
+      <div class="lx-in lx-step__in">
+        <h2 class="lx-step__w" id="lx-s2">{{ 'Check.'|trans }}</h2>
+        <p class="lx-step__l">{{ 'A coordinator who lives nearby meets you and checks it in person.'|trans }}</p>
+      </div>
+    </section>
+    <section class="lx-sec lx-step lx-step--give" aria-labelledby="lx-s3">
+      <div class="lx-in lx-step__in">
+        <h2 class="lx-step__w" id="lx-s3">{{ 'Give.'|trans }}</h2>
+        <p class="lx-step__l">{{ 'A neighbour gives what fits: time, a skill or something they have.'|trans }}</p>
+      </div>
+    </section>
+    <section class="lx-sec lx-step lx-step--thank" aria-labelledby="lx-s4">
+      <div class="lx-in lx-step__in">
+        <h2 class="lx-step__w" id="lx-s4">{{ 'Thank.'|trans }}<span class="lx-beat">{{ m.heart(HEART24, 64) }}</span></h2>
+        <p class="lx-step__l">{{ 'You say it arrived. Your thank-you closes the loop, and the next one begins.'|trans }}</p>
+      </div>
+    </section>
+  </div>
+
+  {# ── 3 · Most love was never money: an oversized heart around a real moment. ── #}
+  <section class="lx-sec lx-sec--mint" aria-labelledby="lx-love-h">
+    <div class="lx-in">
+      <div class="lx-head lx-head--c">
+        <h2 class="lx-big lx-rv" id="lx-love-h">{{ 'Most love was never money.'|trans }}<span class="lx-beat lx-big__heart">{{ m.heart(HEART24, 40) }}</span></h2>
+        <p class="lx-sub lx-rv">{{ 'Here every gift counts the same. An hour of your time weighs as much as a bag of rice.'|trans }}</p>
+      </div>
+      <div class="lx-bigheart">
+        <div class="lx-bigheart__m lx-m-heart"><img src="{{ asset('/assets/img/honour/teacher-960.webp') }}" alt="{{ 'A teacher helps two pupils with their schoolwork.'|trans }}" width="960" height="960" loading="lazy"></div>
+        {{ m.shape(SH.flower, 'lx-bigheart__s1 lx-par') }}
+        {{ m.shape(SH.clover, 'lx-bigheart__s2 lx-par lx-par--r is-r') }}
+        {{ m.spark(SPARK, 'lx-bigheart__k1 is-live') }}
+        {{ m.spark(SPARK, 'lx-bigheart__k2 is-gold') }}
+        {{ m.spark(SPARK, 'lx-bigheart__k3 is-live') }}
+        <ul class="lx-gifts" role="list" aria-label="{{ 'Kinds of gifts'|trans }}">
+          <li class="lx-gift lx-gift--1"><i class="lx-m-cookie">{{ m.ico(I.clock, 16) }}</i>{{ 'An hour'|trans }}</li>
+          <li class="lx-gift lx-gift--2"><i class="lx-m-flower">{{ m.ico(I.tool, 16) }}</i>{{ 'A skill'|trans }}</li>
+          <li class="lx-gift lx-gift--3"><i class="lx-m-clover">{{ m.ico(I.shirt, 16) }}</i>{{ 'A uniform'|trans }}</li>
+          <li class="lx-gift lx-gift--4"><i class="lx-m-sunny">{{ m.ico(I.home, 16) }}</i>{{ 'A visit'|trans }}</li>
+          <li class="lx-gift lx-gift--5"><i class="lx-m-burst">{{ m.ico(I.word, 16) }}</i>{{ 'A word of courage'|trans }}</li>
+          <li class="lx-gift lx-gift--6"><i class="lx-m-cookie">{{ m.ico(I.pot, 16) }}</i>{{ 'A shared pot'|trans }}</li>
+        </ul>
+      </div>
+      <p class="lx-equal lx-rv"><b>{{ 'Money can be a gift too'|trans }}</b>{{ ', when it is what someone needs. It always goes through a Love Station and is always receipted.'|trans }}</p>
+    </div>
+  </section>
+
+  {# ── 4 · Love Stations: checked by people who live there. ── #}
+  <section class="lx-sec lx-sec--green" id="lx-stations" aria-labelledby="lx-st-h">
+    <div class="lx-in lx-two">
+      <div>
+        <h2 class="lx-big lx-rv" id="lx-st-h">{{ 'Checked by people who live there.'|trans }}</h2>
+        <p class="lx-sub lx-rv">{{ 'Seven Love Stations across Alimosho. A coordinator at each one meets the person, checks the need and sees the help handed over.'|trans }}</p>
+        <ul class="lx-facts lx-rv" role="list">
+          <li class="lx-fact"><b>{{ 'Two people'|trans }}</b><span>{{ 'check larger requests'|trans }}</span></li>
+          <li class="lx-fact"><b>{{ 'Hand-overs'|trans }}</b><span>{{ 'happen at the station'|trans }}</span></li>
+          <li class="lx-fact"><b>{{ 'Coordinators'|trans }}</b><span>{{ 'named when the pilot opens'|trans }}</span></li>
+        </ul>
+      </div>
+      <div class="lx-cloud lx-rv">
+        <div class="lx-cloud__m lx-m-flower"><img src="{{ asset('/assets/img/honour/young-leader-960.webp') }}" alt="{{ 'A smiling young volunteer holding a clipboard.'|trans }}" width="960" height="960" loading="lazy"></div>
+        {{ m.shape(SH.sunny, 'lx-cloud__s1 lx-par') }}
+        <ul class="lx-stations" role="list" aria-label="{{ 'The seven Love Stations'|trans }}">
+          {% for s in [
+            {n: 'Ayobo', i: 'cookie'}, {n: 'Ijaiye', i: 'flower'}, {n: 'Egbeda', i: 'clover'},
+            {n: 'Mosan', i: 'sunny'}, {n: 'Idimu', i: 'burst'}, {n: 'Igando', i: 'cookie'}, {n: 'Ikotun', i: 'heart'}
+          ] %}
+            <li class="lx-st lx-st--{{ loop.index }}"><i class="lx-m-{{ s.i }}{{ s.i == 'heart' ? ' is-live' }}" aria-hidden="true"></i>{{ s.n }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {# ── 5 · Four ways in. ── #}
+  <section class="lx-sec lx-sec--cream" id="lx-ways" aria-labelledby="lx-ways-h">
+    <div class="lx-in">
+      <h2 class="lx-big lx-rv" id="lx-ways-h">{{ 'Give what you have. Receive what you need.'|trans }}</h2>
+      <ul class="lx-ways" role="list">
+        <li class="lx-rv"><a class="lx-way lx-way--give" href="/love-exchange/needs">
+          <span class="lx-way__t">{{ 'I give'|trans }}</span>
+          <span class="lx-way__d">{{ 'Time, a skill or something you own, for a need already checked.'|trans }}</span>
+          <span class="lx-way__go">{{ 'See what’s needed'|trans }} →</span>
+          {{ m.shape(SH.flower, 'lx-way__s') }}
+          <span class="lx-way__ic lx-m-cookie is-live">{{ m.heart(HEART24, 28) }}</span>
+        </a></li>
+        <li class="lx-rv"><a class="lx-way lx-way--ask" href="/love-exchange/ask">
+          <span class="lx-way__t">{{ 'I need help'|trans }}</span>
+          <span class="lx-way__d">{{ 'Ask privately. We tell you what to bring before you start.'|trans }}</span>
+          <span class="lx-way__go">{{ 'Start a request'|trans }} →</span>
+          {{ m.shape(SH.clover, 'lx-way__s is-r') }}
+          <span class="lx-way__ic lx-m-flower">{{ m.ico(I.chat, 26) }}</span>
+        </a></li>
+        <li class="lx-rv"><a class="lx-way lx-way--vol" href="/volunteer/apply">
+          <span class="lx-way__t">{{ 'I volunteer'|trans }}</span>
+          <span class="lx-way__d">{{ 'Check needs and see help handed over at a station near you.'|trans }}</span>
+          <span class="lx-way__go">{{ 'Join a station'|trans }} →</span>
+          {{ m.shape(SH.sunny, 'lx-way__s') }}
+          <span class="lx-way__ic lx-m-clover">{{ m.ico(I.people, 26) }}</span>
+        </a></li>
+        <li class="lx-rv"><a class="lx-way lx-way--ex" href="/love-exchange/exchange">
+          {# The chip reads the SETTING through ExchangeLaunch::countdown(): "Opens in 4 days",
+             "Opens tomorrow at 09:00", "Open now" — or "Coming soon" while no date is set. #}
+          <span class="lx-soon">{% if exchange_opening.state == 'open' %}{{ 'Open now'|trans }}{% elseif exchange_opening.state == 'soon' %}{{ 'Opens %when%'|trans({'%when%': exchange_opening.phrase}) }}{% else %}{{ 'Coming soon'|trans }}{% endif %}</span>
+          <span class="lx-way__t">{{ 'I exchange'|trans }}</span>
+          <span class="lx-way__d">{{ 'Trade what you have for what you need.'|trans }}</span>
+          <span class="lx-way__go">{{ exchange_opening.state == 'open' ? 'Start exchanging'|trans : 'Tell me when it opens'|trans }} →</span>
+          {{ m.shape(SH.burst, 'lx-way__s is-r') }}
+          <span class="lx-way__ic lx-m-sunny">{{ m.ico(I.swap, 26) }}</span>
+        </a></li>
+      </ul>
+    </div>
+  </section>
+
+  {# ── 6 · Promises. ── #}
+  <section class="lx-sec lx-sec--leaf" aria-labelledby="lx-tr-h">
+    <div class="lx-in">
+      <h2 class="lx-big lx-rv" id="lx-tr-h">{{ 'Every gift lands. Every name stays private.'|trans }}</h2>
+      <ul class="lx-trust" role="list">
+        <li class="lx-rv"><i class="lx-m-cookie" aria-hidden="true">{{ m.ico(I.lock, 22) }}</i><b>{{ 'Names stay private'|trans }}</b><span>{{ 'Others see an area and a need. Never a name, never an address.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-flower is-gold" aria-hidden="true">{{ m.ico(I.shield, 22) }}</i><b>{{ 'Every need is checked'|trans }}</b><span>{{ 'In person at a Love Station, with a second check for larger needs.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-clover" aria-hidden="true">{{ m.ico(I.home, 22) }}</i><b>{{ 'Safe hand-overs'|trans }}</b><span>{{ 'Gifts change hands at the station, not at anyone’s door. Money, when given, is receipted.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-heart is-live" aria-hidden="true">{{ m.ico(I.check, 22, 2.4) }}</i><b>{{ 'Closed only by them'|trans }}</b><span>{{ 'A need is met when the person who asked says so, and nobody else.'|trans }}</span></li>
+      </ul>
+    </div>
+  </section>
+
+  {# ── 6b · From the street: the #LoveInAlimosho campaign that came before (owner, 28 Nov 2026:
+       "these photos added … with subtle caption"). Real people, so plain photographs: no masks,
+       no shapes over faces. A swipe row on a phone, three across on a wide screen. ── #}
+  <section class="lx-sec lx-sec--mint" aria-labelledby="lx-street-h">
+    <div class="lx-in">
+      <h2 class="lx-big lx-rv" id="lx-street-h">{{ 'It started on these streets.'|trans }}</h2>
+      <p class="lx-sub lx-rv">{{ 'Before there was a page, there was #LoveInAlimosho.'|trans }}</p>
+    </div>
+    <ul class="lx-street lx-rv" role="list">
+      <li class="lx-rv"><figure>
+        <img src="{{ asset('/assets/img/love-exchange/street-love.webp') }}" width="900" height="1125" loading="lazy" decoding="async"
+             alt="{{ 'Three volunteers by the road holding a Love in Alimosho banner and red Provoke Someone To Love Today booklets.'|trans }}">
+        <figcaption>{{ 'Provoke Someone To Love Today, by the roadside.'|trans }}</figcaption>
+      </figure></li>
+      <li class="lx-rv"><figure>
+        <img src="{{ asset('/assets/img/love-exchange/street-banner.webp') }}" width="540" height="676" loading="lazy" decoding="async"
+             alt="{{ 'A red #LoveInAlimosho banner held up across the road.'|trans }}">
+        <figcaption>{{ '#LoveInAlimosho, across the road.'|trans }}</figcaption>
+      </figure></li>
+      <li class="lx-rv"><figure>
+        <img src="{{ asset('/assets/img/love-exchange/street-team.webp') }}" width="900" height="1125" loading="lazy" decoding="async"
+             alt="{{ 'A group of volunteers smiling with signs that read Love in Alimosho, In the heart of Alimosho and The kingdom of love is here.'|trans }}">
+        <figcaption>{{ 'The first volunteers, Alimosho.'|trans }}</figcaption>
+      </figure></li>
+    </ul>
+  </section>
+
+  {# ── 7 · Pass it on. ── #}
+  <section class="lx-sec lx-sec--white" aria-labelledby="lx-pass-h">
+    <div class="lx-in lx-pass">
+      <span class="lx-pass__heart lx-beat lx-rv">{{ m.heart(HEART24, 56) }}</span>
+      <h2 class="lx-big lx-rv" id="lx-pass-h">{{ 'Pass it on.'|trans }}</h2>
+      <p class="lx-sub lx-rv">{{ 'Invite one person. Every thank-you they lead to comes back to you.'|trans }}</p>
+      <div class="lx-ctas lx-rv">
+        <a class="lx-btn lx-btn--go" href="https://wa.me/?text={{ lx_share_text|url_encode }}" rel="noopener">{{ 'Invite on WhatsApp'|trans }}</a>
+        {# A real link to this page, so it works with no script (press and hold to copy);
+           the script below copies it on a click instead and says so. #}
+        <a class="lx-btn lx-btn--line" href="{{ lx_url }}" data-lx-copy data-done="{{ 'Link copied'|trans }}">{{ 'Copy your link'|trans }}</a>
+      </div>
+    </div>
+  </section>
+
+  {# ── 8 · Close: "love." filled with a rose bush. ── #}
+  <section class="lx-sec lx-sec--end" aria-labelledby="lx-end-h">
+    {{ m.shape(SH.flower, 'lx-end__s1 lx-par') }}
+    {{ m.spark(SPARK, 'lx-end__k1 is-white') }}
+    {{ m.spark(SPARK, 'lx-end__k2 is-live') }}
+    {{ m.spark(SPARK, 'lx-end__k3 is-white') }}
+    <span class="lx-end__h lx-beat">{{ m.heart(HEART24, 120) }}</span>
+    <div class="lx-in">
+      <h2 class="lx-end lx-rv" id="lx-end-h"><span>{{ 'Transcend'|trans }}</span> <span>{{ 'into'|trans }} <span class="lx-rose">{{ 'love.'|trans }}</span></span></h2>
+      <p class="lx-sub lx-rv">{{ 'Give what you have. Receive what you need.'|trans }}</p>
+      <div class="lx-ctas lx-rv">
+        <a class="lx-btn lx-btn--go" href="/love-exchange/needs">{{ 'I want to give'|trans }}</a>
+        <a class="lx-btn lx-btn--white" href="/love-exchange/ask">{{ 'I need help'|trans }}</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block foot_scripts %}
+{{ parent() }}
+{# Binds only its own link, so it is safe to run again on every in-place visit (SiteNavTest). #}
+<script nonce="{{ csp_nonce }}" data-nav="rerun">
+(function () {
+  var a = document.querySelector('[data-lx-copy]');
+  if (!a || !navigator.clipboard) return;
+  a.addEventListener('click', function (e) {
+    e.preventDefault();
+    navigator.clipboard.writeText(a.href).then(function () { a.textContent = a.getAttribute('data-done'); });
+  });
+})();
+</script>
+{% endblock %}

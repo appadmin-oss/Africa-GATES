@@ -1,0 +1,106 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /love-exchange/exchange — "I exchange". The opening moment is the SETTING lx_exchange_opens_at
+  (ExchangeLaunch::opensAt, set in Admin › Love Exchange), never a date in this file: unset, the
+  page says the date is not announced. The countdown is drawn on the server, so it is right with
+  no script at all; the script below only keeps the figures moving, and reloads once at zero so
+  the page the reader is looking at becomes the open one.
+
+  Waiting list (ExchangeLaunch): a signed-in member with a verified address joins in one press,
+  with that address; anybody else types an address and is on the list only once they press the
+  link in the confirmation mail. Every address on the list is proven either way.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Exchange'|trans, back: '/love-exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a> · {{ opening.state == 'open' ? 'Open now'|trans : 'Coming soon'|trans }}</p>
+    <h1 class="lxf__h1">{{ 'Trade what you have for what you need'|trans }}</h1>
+    {% if opening.state == 'open' %}
+      <p class="lxf__lede">{{ 'Exchanges are open. Bring what you can offer to your Love Station, and a coordinator matches you with a neighbour who has what you need.'|trans }}</p>
+    {% elseif opening.state == 'soon' %}
+      <p class="lxf__lede">{{ 'Bring what you can offer to your Love Station, and leave with what you need. Until it opens you can give, or ask for help.'|trans }}</p>
+    {% else %}
+      <p class="lxf__lede">{{ 'Exchanges open after the first Love Stations are running. Until then you can give, or ask for help.'|trans }}</p>
+    {% endif %}
+  </header>
+
+  {% if opening.state == 'soon' %}
+    <section class="lxf__card lxf__count" aria-labelledby="lxfWhen" data-lx-count data-opens="{{ opening.opens_iso }}" data-now="{{ now_iso }}">
+      <h2 id="lxfWhen" class="lxf__h2">{{ 'Exchanges open'|trans }} <span data-lx-phrase>{{ opening.phrase }}</span></h2>
+      <p class="lxf__p">{{ opening.opens_words }}</p>
+      <dl class="lxf__tiles" aria-hidden="true">
+        <div class="lxf__tile"><dt>{{ 'days'|trans }}</dt><dd data-lx-d>{{ opening.days }}</dd></div>
+        <div class="lxf__tile"><dt>{{ 'hours'|trans }}</dt><dd data-lx-h>{{ opening.hours }}</dd></div>
+        <div class="lxf__tile"><dt>{{ 'minutes'|trans }}</dt><dd data-lx-m>{{ opening.minutes }}</dd></div>
+      </dl>
+      <p class="lxf__meta"><a href="/love-exchange/exchange/opening.ics" rel="nofollow">{{ 'Add it to my calendar'|trans }}</a></p>
+    </section>
+  {% elseif opening.state == 'unscheduled' %}
+    <section class="lxf__card" aria-labelledby="lxfWhen">
+      <h2 id="lxfWhen" class="lxf__h2">{{ 'The opening date is not announced yet'|trans }}</h2>
+      <p class="lxf__p">{{ 'Join the list and we will email you once, the day it opens.'|trans }}</p>
+    </section>
+  {% endif %}
+
+  {% if opening.state != 'open' %}
+    {% if said %}
+      <p class="lxf__ok" role="status">{{ said|trans }}</p>
+    {% elseif member and member.on_list %}
+      <section class="lxf__card" aria-labelledby="lxfTell">
+        <h2 id="lxfTell" class="lxf__h2">{{ 'You are on the list'|trans }}</h2>
+        <p class="lxf__p">{{ 'We will email %email% once, when exchanges open.'|trans({'%email%': member.email}) }}</p>
+        <p class="lxf__meta"><a href="{{ member.stop }}" rel="nofollow">{{ 'Take me off the list'|trans }}</a></p>
+      </section>
+    {% else %}
+      <section class="lxf__card" aria-labelledby="lxfTell">
+        <h2 id="lxfTell" class="lxf__h2">{{ 'Tell me when it opens'|trans }}</h2>
+        <form class="lxf__form" method="post" action="/love-exchange/exchange" novalidate data-ag-validate>
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          {% if member and member.verified %}
+            <p class="lxf__p">{{ 'We will email %email%, the address on your account, once when exchanges open.'|trans({'%email%': member.email}) }}</p>
+          {% else %}
+            <label class="ag-label" for="lxfMail">{{ 'Email address'|trans }}</label>
+            <span class="ag-field"{% if email_error %} data-invalid{% endif %}><input id="lxfMail" type="email" name="email" required maxlength="190" inputmode="email" autocomplete="email" enterkeyhint="send" value="{{ old ?: (member ? member.email : '') }}"{% if email_error %} aria-invalid="true" aria-describedby="lxfMailErr"{% else %} aria-describedby="lxfMailHint"{% endif %}></span>
+            {% if email_error %}<p class="ag-err" id="lxfMailErr" role="alert">{{ email_error|trans }}</p>
+            {% else %}<p class="lxf__meta" id="lxfMailHint">{{ 'We send one link to confirm it is you. You are on the list once you press it.'|trans }}</p>{% endif %}
+          {% endif %}
+          <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'Tell me'|trans }}</button>
+        </form>
+      </section>
+    {% endif %}
+  {% endif %}
+
+  <p class="lxf__meta"><a href="/love-exchange/needs">{{ 'See what is needed'|trans }}</a> · <a href="/love-exchange/ask">{{ 'Ask for help'|trans }}</a></p>
+</div>
+{% endblock %}
+
+{% block foot_scripts %}
+{{ parent() }}
+{# Moves the figures every 20 seconds against the SERVER's clock (data-now), so a phone whose
+   clock is wrong still counts to the right moment. Binds nothing outside its own card and its
+   interval goes through agPage, so it is safe to run again on every in-place visit. #}
+<script nonce="{{ csp_nonce }}" data-nav="rerun">
+(function () {
+  var c = document.querySelector('[data-lx-count]');
+  if (!c || !window.agPage) return;
+  var opens = Date.parse(c.getAttribute('data-opens')), skew = Date.parse(c.getAttribute('data-now')) - Date.now();
+  if (isNaN(opens) || isNaN(skew)) return;
+  var d = c.querySelector('[data-lx-d]'), h = c.querySelector('[data-lx-h]'), m = c.querySelector('[data-lx-m]');
+  function tick() {
+    var left = Math.floor((opens - (Date.now() + skew)) / 1000);
+    if (left <= 0) { location.reload(); return; }
+    d.textContent = Math.floor(left / 86400);
+    h.textContent = Math.floor(left % 86400 / 3600);
+    m.textContent = Math.floor(left % 3600 / 60);
+  }
+  tick();
+  agPage.every(tick, 20000);
+})();
+</script>
+{% endblock %}

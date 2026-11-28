@@ -1,0 +1,88 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /love-exchange/ask — "I need help". PRIVATE: only the person's Love Station reads their name,
+  phone, email and details. The public sees only the station, the kind of help and the short
+  description, and only after a coordinator has checked it in person (LoveExchange::ask).
+  The form says this before anybody types, because "we will keep it private" is a promise
+  somebody decides on.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Ask for help'|trans, back: '/love-exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'Ask for help, privately'|trans }}</h1>
+    <p class="lxf__lede">{{ 'Only your Love Station sees your name and number. A coordinator who lives near you will call, meet you and check your need in person. Then neighbours can offer, and the hand-over happens at the station.'|trans }}</p>
+  </header>
+
+  <section class="lxf__card" aria-labelledby="lxfAsk">
+    <h2 id="lxfAsk" class="lxf__h2">{{ 'What do you need?'|trans }}</h2>
+    {% if errors.form is defined %}<p class="ag-err" role="alert">{{ errors.form|trans }}</p>{% endif %}
+    <form class="lxf__form" method="post" action="/love-exchange/ask" novalidate data-ag-validate>
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfStation">{{ 'Your nearest Love Station'|trans }}</label>
+        <span class="ag-field"{% if errors.station_id is defined %} data-invalid{% endif %}><select id="lxfStation" name="station_id" required{% if errors.station_id is defined %} aria-invalid="true" aria-describedby="lxfStationErr"{% endif %}>
+          <option value="">{{ 'Choose a station'|trans }}</option>
+          {% for s in stations %}<option value="{{ s.id }}"{% if old.station_id|default('') == s.id %} selected{% endif %}>{{ s.name }} — {{ s.area }}</option>{% endfor %}
+        </select></span>
+        {% if errors.station_id is defined %}<p class="ag-err" id="lxfStationErr" role="alert">{{ errors.station_id|trans }}</p>{% endif %}
+      </div>
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfKind">{{ 'What kind of help'|trans }}</label>
+        <span class="ag-field"{% if errors.kind is defined %} data-invalid{% endif %}><select id="lxfKind" name="kind" required aria-describedby="lxfKindHint{% if errors.kind is defined %} lxfKindErr{% endif %}"{% if errors.kind is defined %} aria-invalid="true"{% endif %}>
+          <option value="">{{ 'Choose one'|trans }}</option>
+          {% for k, label in kinds %}<option value="{{ k }}"{% if old.kind|default('') == k %} selected{% endif %}>{{ label|trans }}</option>{% endfor %}
+        </select></span>
+        <p class="ag-hint" id="lxfKindHint">{{ 'Money is checked by two coordinators and always goes through the station, with a receipt.'|trans }}</p>
+        {% if errors.kind is defined %}<p class="ag-err" id="lxfKindErr" role="alert">{{ errors.kind|trans }}</p>{% endif %}
+      </div>
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfSummary">{{ 'In a few words — this is what neighbours will see'|trans }}</label>
+        <span class="ag-field"{% if errors.summary is defined %} data-invalid{% endif %}><input id="lxfSummary" name="summary" required minlength="8" maxlength="160" value="{{ old.summary|default('') }}" aria-describedby="lxfSummaryHint{% if errors.summary is defined %} lxfSummaryErr{% endif %}"{% if errors.summary is defined %} aria-invalid="true"{% endif %}></span>
+        <p class="ag-hint" id="lxfSummaryHint">{{ 'Like “School uniform for a 9-year-old”. No names or numbers here.'|trans }}</p>
+        {% if errors.summary is defined %}<p class="ag-err" id="lxfSummaryErr" role="alert">{{ errors.summary|trans }}</p>{% endif %}
+      </div>
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfDetail">{{ 'Anything your station should know (optional, private)'|trans }}</label>
+        <textarea class="ag-field" id="lxfDetail" name="detail" maxlength="2000"{% if errors.detail is defined %} aria-invalid="true" aria-describedby="lxfDetailErr" data-invalid{% endif %}>{{ old.detail|default('') }}</textarea>
+        {% if errors.detail is defined %}<p class="ag-err" id="lxfDetailErr" role="alert">{{ errors.detail|trans }}</p>{% endif %}
+      </div>
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfName">{{ 'Your name'|trans }}</label>
+        <span class="ag-field"{% if errors.name is defined %} data-invalid{% endif %}><input id="lxfName" name="name" required maxlength="120" autocomplete="name" value="{{ old.name|default('') }}"{% if errors.name is defined %} aria-invalid="true" aria-describedby="lxfNameErr"{% endif %}></span>
+        {% if errors.name is defined %}<p class="ag-err" id="lxfNameErr" role="alert">{{ errors.name|trans }}</p>{% endif %}
+      </div>
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfPhone">{{ 'Phone number'|trans }}</label>
+        <span class="ag-field"{% if errors.phone is defined %} data-invalid{% endif %}><input id="lxfPhone" name="phone" type="tel" required maxlength="40" inputmode="tel" autocomplete="tel" value="{{ old.phone|default('') }}" aria-describedby="lxfPhoneHint{% if errors.phone is defined %} lxfPhoneErr{% endif %}"{% if errors.phone is defined %} aria-invalid="true"{% endif %}></span>
+        <p class="ag-hint" id="lxfPhoneHint">{{ 'Your station calls you on this to arrange to meet.'|trans }}</p>
+        {% if errors.phone is defined %}<p class="ag-err" id="lxfPhoneErr" role="alert">{{ errors.phone|trans }}</p>{% endif %}
+      </div>
+
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfEmail">{{ 'Email (optional)'|trans }}</label>
+        <span class="ag-field"{% if errors.email is defined %} data-invalid{% endif %}><input id="lxfEmail" name="email" type="email" maxlength="190" inputmode="email" autocomplete="email" value="{{ old.email|default('') }}" aria-describedby="lxfEmailHint{% if errors.email is defined %} lxfEmailErr{% endif %}"{% if errors.email is defined %} aria-invalid="true"{% endif %}></span>
+        <p class="ag-hint" id="lxfEmailHint">{{ 'We email you your private link to follow it. Without one, save the link on the next page.'|trans }}</p>
+        {% if errors.email is defined %}<p class="ag-err" id="lxfEmailErr" role="alert">{{ errors.email|trans }}</p>{% endif %}
+      </div>
+
+      <label class="lxf__check"><input type="checkbox" name="agree" value="1"{% if old.agree|default('') %} checked{% endif %}{% if errors.agree is defined %} aria-invalid="true" aria-describedby="lxfAgreeErr"{% endif %}> <span>{{ 'My Love Station may contact me about this request.'|trans }}</span></label>
+      {% if errors.agree is defined %}<p class="ag-err" id="lxfAgreeErr" role="alert">{{ errors.agree|trans }}</p>{% endif %}
+
+      <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'Send my request'|trans }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

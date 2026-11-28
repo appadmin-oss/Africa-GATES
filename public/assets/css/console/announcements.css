@@ -1,0 +1,18 @@
+/* /admin/announcements (AnnouncementsAdminController): the list, the form, the preview frame and
+   the counts. Console tokens only, the console's own type ladder. */
+.an{ display:flex; flex-direction:column; gap:18px; max-width:1040px }
+.an-lead{ margin:0; max-width:72ch; font-size:var(--cn-fs-14); line-height:1.6; color:var(--cn-ink-2) }
+.an-card{ padding:18px 20px; border-radius:var(--cn-r-12); border:1px solid var(--cn-line-card); background:var(--cn-surface); display:flex; flex-direction:column; gap:12px }
+.an-card__h{ margin:0; font-size:var(--cn-fs-17); font-weight:600 }
+.an-t{ width:100%; border-collapse:collapse; font-size:var(--cn-fs-14) }
+.an-t th{ text-align:start; font-size:var(--cn-fs-13); font-weight:600; color:var(--cn-ink-2); padding:8px 10px; border-bottom:1px solid var(--cn-line-card) }
+.an-t td{ padding:10px; border-top:1px solid var(--cn-line-row); vertical-align:middle; line-height:1.5 }
+.an-t .an-n{ text-align:end; font-variant-numeric:tabular-nums }
+.an-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px }
+.an-f{ display:flex; flex-direction:column; gap:5px; font-size:var(--cn-fs-13); font-weight:600; color:var(--cn-ink) }
+.an-f input, .an-f select, .an-f textarea{ min-height:40px; padding:8px 10px; border:1px solid var(--cn-line-strong); border-radius:var(--cn-r-10); background:var(--cn-surface); color:var(--cn-ink); font:inherit; font-size:var(--cn-fs-14); font-weight:400 }
+.an-hint{ margin:0; font-size:var(--cn-fs-13); font-weight:400; line-height:1.5; color:var(--cn-ink-2) }
+.an-row{ display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.an-row form{ margin:0 }
+.an-frame{ width:100%; max-width:420px; height:640px; border:1px solid var(--cn-line-card); border-radius:var(--cn-r-12); background:var(--cn-ground) }
+.an-state{ display:inline-flex; padding:2px 10px; border-radius:var(--cn-r-pill); border:1px solid var(--cn-line-strong); font-size:var(--cn-fs-13); font-weight:600 }

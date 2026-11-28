@@ -1,0 +1,70 @@
+{% extends 'layout/shell.twig' %}
+{#
+  `/vote/{programme}/{id-name}/press` — a nominee's press kit (BusinessController::press,
+  Services\Business\PressKit): the facts, a photograph, the badge with its embed code, and a
+  press release.
+
+  Every fact is read from a record and every word of standing comes from the SEALED result
+  (Recognitions), so what a journalist copies from here is what the platform announced. The
+  release is a template filled from those facts and holds no figure that is not one of them
+  (PressKit::numbersNotInFacts, PressKitTest). No vote count: a tally moves, a printed article
+  does not. Linked from the nominee's vote page, beside the share kit.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Press kit'|trans, sub: n.name, back: vote_url} %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}">{% endblock %}
+{% block content %}
+<div class="pk">
+  <header class="pk__head">
+    <h1 class="pk__h1">{{ '%n%: press kit'|trans({'%n%': n.name}) }}</h1>
+    <p class="pk__lede">{{ 'Everything a journalist, a blogger or your own team needs to write about %n%. Free to use, with a link back to the vote page.'|trans({'%n%': n.name}) }}</p>
+  </header>
+
+  <section class="pk-card" aria-labelledby="pk-facts">
+    <h2 class="pk-card__t" id="pk-facts">{{ 'The facts'|trans }}</h2>
+    <dl class="pk-facts">
+      {% for f in facts %}<div><dt>{{ f.label|trans }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}
+    </dl>
+    <p class="pk-hint">{{ 'Read from the Africa GATES record. A standing other than “Nominated” appears only once a result has been announced.'|trans }}</p>
+  </section>
+
+  {% if photo %}
+  <section class="pk-card" aria-labelledby="pk-photo">
+    <h2 class="pk-card__t" id="pk-photo">{{ 'Photograph'|trans }}</h2>
+    <img class="pk-photo" src="{{ photo }}" alt="{{ 'Portrait of %n%'|trans({'%n%': n.name}) }}" loading="lazy">
+    <a class="pk-link" href="{{ photo }}" download>{{ 'Download the photograph'|trans }}</a>
+  </section>
+  {% endif %}
+
+  <section class="pk-card" aria-labelledby="pk-badge">
+    <h2 class="pk-card__t" id="pk-badge">{{ 'Badge for your website'|trans }}</h2>
+    <img class="pk-badge" src="{{ badge_url }}" alt="{{ standing.word|trans }} · {{ n.category }}" width="{{ constant('AfricaGates\\Services\\Business\\PressKit::BADGE_W') }}" height="{{ constant('AfricaGates\\Services\\Business\\PressKit::BADGE_H') }}">
+    <label class="pk-f" for="pk-embed"><span class="pk-l">{{ 'Copy this into your website. It links to the vote page.'|trans }}</span>
+      <textarea class="pk-code" id="pk-embed" readonly rows="4" spellcheck="false">{{ embed }}</textarea></label>
+    <p class="pk-hint">{{ 'The badge updates itself: it says “Winner”, “Runner-up” or “Finalist” only once that result is announced.'|trans }}</p>
+  </section>
+
+  <section class="pk-card" aria-labelledby="pk-release">
+    <h2 class="pk-card__t" id="pk-release">{{ 'Press release'|trans }}</h2>
+    <p class="pk-hint">{{ writer.ai ? 'Written with AI from the facts above, and checked: it states no figure and no award the record does not hold.'|trans : 'Written from the facts above.'|trans }}</p>
+    <div class="pk-release">
+      <p class="pk-release__h">{{ release.headline }}</p>
+      {% for para in release.paragraphs %}<p>{{ para }}</p>{% endfor %}
+    </div>
+    <label class="pk-f" for="pk-text"><span class="pk-l">{{ 'The same release as plain text, to copy'|trans }}</span>
+      <textarea class="pk-copy" id="pk-text" readonly rows="10">{{ release.text }}</textarea></label>
+  </section>
+
+  <section class="pk-card" aria-labelledby="pk-posts">
+    <h2 class="pk-card__t" id="pk-posts">{{ 'Ready-to-post messages'|trans }}</h2>
+    {% for k, text in writer.posts %}
+      <label class="pk-f" for="pk-post-{{ k }}"><span class="pk-l">{{ {whatsapp: 'WhatsApp', instagram: 'Instagram', x: 'X'}[k]|default(k) }}</span>
+        <textarea class="pk-copy" id="pk-post-{{ k }}" readonly rows="4">{{ text }}</textarea></label>
+      {% if k == 'whatsapp' %}<a class="pk-link" href="https://wa.me/?text={{ text|url_encode }}" rel="noopener">{{ 'Send on WhatsApp'|trans }}</a>{% endif %}
+      {% if k == 'x' %}<a class="pk-link" href="https://x.com/intent/post?text={{ text|url_encode }}" rel="noopener">{{ 'Post on X'|trans }}</a>{% endif %}
+    {% endfor %}
+  </section>
+
+  <a class="pk-back" href="{{ vote_url }}">{{ 'Back to %n%’s page'|trans({'%n%': n.name}) }}</a>
+</div>
+{% endblock %}

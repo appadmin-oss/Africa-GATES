@@ -1,0 +1,45 @@
+{% extends "admin/layout.twig" %}
+{% block topbar_title %}Announcements{% endblock %}
+{#
+  /admin/announcements — the cards staff write for the one pop-up (Services\Announcements), and
+  the personal moments the site writes itself (PersonalMoments), with their counts. The counts
+  are per card per day, from visitors who allow measurement; nobody is recorded.
+#}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/console/announcements.css') }}">{% endblock %}
+{% block content %}
+<div class="an">
+  <p class="an-lead">One card at most a visit, chosen for each person: something about them first (a vote that helped, people they brought, somebody they backed being announced, their own moment as a nominee, a greeting), then a card you aimed at people like them, then one for everybody. Never on a ballot, a payment, a sign-in or a form being filled in. <a href="/admin/campaigns/greetings">Seasonal greeting dates</a> are set there.</p>
+  {% if not ready %}
+    <section class="an-card"><h2 class="an-card__h">Not set up yet</h2><p class="an-hint">Run the latest setup step (/__setup/migrate) to add the announcements tables.</p></section>
+  {% else %}
+  <div class="an-row"><a class="ad-btn ad-btn--primary" href="/admin/announcements/new">New announcement</a></div>
+  <section class="an-card" aria-labelledby="anList">
+    <h2 class="an-card__h" id="anList">Your announcements</h2>
+    {% if rows|length %}
+    <table class="an-t">
+      <thead><tr><th scope="col">Headline</th><th scope="col">For</th><th scope="col">State</th><th scope="col" class="an-n">Shown</th><th scope="col" class="an-n">Pressed</th><th scope="col" class="an-n">Closed</th></tr></thead>
+      <tbody>
+        {% for r in rows %}{% set t = totals['a:' ~ r.id]|default({shown: 0, pressed: 0, closed: 0}) %}
+        <tr><td><a href="/admin/announcements/{{ r.id }}">{{ r.title }}</a></td><td>{{ audiences[r.audience]|default(r.audience) }}</td>
+          <td><span class="an-state">{{ statuses[r.status]|default(r.status) }}</span></td>
+          <td class="an-n">{{ t.shown|number_format }}</td><td class="an-n">{{ t.pressed|number_format }}</td><td class="an-n">{{ t.closed|number_format }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="an-hint">None yet.</p>{% endif %}
+  </section>
+  <section class="an-card" aria-labelledby="anPersonal">
+    <h2 class="an-card__h" id="anPersonal">Moments the site writes itself</h2>
+    <p class="an-hint">Generated from the record for signed-in members, each shown once to each person. Counted by kind, never by person.</p>
+    <table class="an-t">
+      <thead><tr><th scope="col">Moment</th><th scope="col" class="an-n">Shown</th><th scope="col" class="an-n">Pressed</th><th scope="col" class="an-n">Closed</th></tr></thead>
+      <tbody>
+        {% for k, label in personal %}{% set t = totals[k]|default({shown: 0, pressed: 0, closed: 0}) %}
+        <tr><td>{{ label }}</td><td class="an-n">{{ t.shown|number_format }}</td><td class="an-n">{{ t.pressed|number_format }}</td><td class="an-n">{{ t.closed|number_format }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

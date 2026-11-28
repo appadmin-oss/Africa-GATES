@@ -1,0 +1,37 @@
+{#
+  "Work with me" (Services\Business\Enquiries): a visitor's message, mailed to the nominee or the
+  profile's owner. Their own email and phone are never on this page; the visitor leaves theirs.
+
+  `company_site` is the honeypot: off-screen, out of the tab order, labelled for a screen reader
+  as a field to leave empty. A submission that fills it is thanked and dropped.
+
+  Vars: action, first, state (BusinessController::takeState: {ok} or {ok:false,error,field,old}).
+  A plain form that posts, one per page and inside no other form.
+#}
+{% set _old = state.old|default({}) %}
+{% set _bad = state and not state.ok ? state.field|default('') : '' %}
+<section class="bq" id="enquire" aria-labelledby="bq-h">
+  <h2 class="bq__t" id="bq-h">{{ 'Work with %first%'|trans({'%first%': first}) }}</h2>
+  <p class="bq__p">{{ 'Send %first% a message about working together. It goes to them privately; we never show their email or phone, and they answer you directly.'|trans({'%first%': first}) }}</p>
+  {% if state and state.ok %}
+    <p class="bq-ok" role="status">{{ 'Sent. %first% has your message and will answer you directly.'|trans({'%first%': first}) }}</p>
+  {% else %}
+    {% if state %}<p class="bq-err" role="alert">{{ state.error }}</p>{% endif %}
+    <form class="bq-form" method="post" action="{{ action }}">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <div class="bq-hp" aria-hidden="true"><label for="bq-site">{{ 'Leave this empty'|trans }}</label><input id="bq-site" type="text" name="company_site" tabindex="-1" autocomplete="off"></div>
+      <label class="bq-f" for="bq-name"><span class="bq-l">{{ 'Your name'|trans }}</span>
+        <input class="bq-in" id="bq-name" name="name" required maxlength="120" autocomplete="name" value="{{ _old.name|default('') }}"{{ _bad == 'name' ? ' aria-invalid="true"' }}></label>
+      <div class="bq-two">
+        <label class="bq-f" for="bq-email"><span class="bq-l">{{ 'Your email'|trans }}</span>
+          <input class="bq-in" id="bq-email" type="email" name="email" maxlength="191" autocomplete="email" inputmode="email" spellcheck="false" value="{{ _old.email|default('') }}"{{ _bad == 'email' ? ' aria-invalid="true"' }}></label>
+        <label class="bq-f" for="bq-phone"><span class="bq-l">{{ 'Or your phone'|trans }}</span>
+          <input class="bq-in" id="bq-phone" type="tel" name="phone" maxlength="40" autocomplete="tel" inputmode="tel" value="{{ _old.phone|default('') }}"{{ _bad == 'phone' ? ' aria-invalid="true"' }}></label>
+      </div>
+      <p class="bq-hint">{{ 'An email or a phone number, so they can answer you.'|trans }}</p>
+      <label class="bq-f" for="bq-msg"><span class="bq-l">{{ 'Your message'|trans }}</span>
+        <textarea class="bq-in bq-in--area" id="bq-msg" name="message" required minlength="{{ constant('AfricaGates\\Services\\Business\\Enquiries::MIN_MESSAGE') }}" maxlength="{{ constant('AfricaGates\\Services\\Business\\Enquiries::MAX_MESSAGE') }}" rows="5"{{ _bad == 'message' ? ' aria-invalid="true"' }}>{{ _old.message|default('') }}</textarea></label>
+      <button class="bq-go" type="submit">{{ 'Send to %first%'|trans({'%first%': first}) }}</button>
+    </form>
+  {% endif %}
+</section>

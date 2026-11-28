@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Announcement preview</title>
+{#- The public card on the public palette and stylesheets, drawn open and inert (no data-annc,
+    so no script binds it and nothing is remembered). For the frame on the edit page. -#}
+<style nonce="{{ csp_nonce }}">{{ ag_accents()|raw }}</style>
+<link rel="stylesheet" href="{{ asset('/assets/css/fonts.css') }}">
+<link rel="stylesheet" href="{{ asset('/assets/css/tokens.css') }}">
+<link rel="stylesheet" href="{{ asset('/assets/css/shell.css') }}">
+<link rel="stylesheet" href="{{ asset('/assets/css/components.css') }}">
+<link rel="stylesheet" href="{{ asset('/assets/css/components/notice.css') }}">
+</head>
+<body>
+{% include 'partials/announce-card.twig' with {_pop: _pop, preview: true} %}
+</body>
+</html>

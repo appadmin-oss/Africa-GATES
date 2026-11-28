@@ -1,0 +1,65 @@
+{% extends 'layout/shell.twig' %}
+{#
+  `/winners/businesses` — the winners' marketplace (BusinessController::marketplace,
+  Services\Business\Marketplace). Winners, runners-up and finalists of ANNOUNCED awards only —
+  the sealed record (Recognitions), never a live figure — each with their business and a way to
+  work with them (the enquiry form on their own page). Paged and filtered in SQL; indexed once it
+  has something to show, noindex on filtered and later pages. The filter is a plain GET form.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Winners’ marketplace'|trans, back: '/winners'} %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}">{% endblock %}
+{% block content %}
+<div class="bd">
+  <header class="bd__head">
+    <h1 class="bd__h1">{{ 'Work with the winners'|trans }}</h1>
+    <p class="bd__lede">{{ 'Winners, runners-up and finalists of Africa GATES Awards, with the businesses they run. Only results that have been announced are here, as they were announced.'|trans }}</p>
+  </header>
+
+  {% if d.any %}
+  <form class="bd-filter bd-filter--four" method="get" action="/winners/businesses" role="search" aria-label="{{ 'Filter the winners'|trans }}">
+    <label class="bq-f" for="mk-prog"><span class="bq-l">{{ 'Award'|trans }}</span>
+      <select class="bq-in" id="mk-prog" name="programme"><option value="">{{ 'Every award'|trans }}</option>
+        {% for slug, title in d.programmes %}<option value="{{ slug }}"{{ f.programme == slug ? ' selected' }}>{{ title }}</option>{% endfor %}</select></label>
+    <label class="bq-f" for="mk-year"><span class="bq-l">{{ 'Year'|trans }}</span>
+      <select class="bq-in" id="mk-year" name="year"><option value="">{{ 'Every year'|trans }}</option>
+        {% for y in d.years %}<option value="{{ y }}"{{ f.year == y ? ' selected' }}>{{ y }}</option>{% endfor %}</select></label>
+    <label class="bq-f" for="mk-sector"><span class="bq-l">{{ 'Sector'|trans }}</span>
+      <select class="bq-in" id="mk-sector" name="sector"><option value="">{{ 'Every sector'|trans }}</option>
+        {% for k, label in d.sectors %}<option value="{{ k }}"{{ f.sector == k ? ' selected' }}>{{ label|trans }}</option>{% endfor %}</select></label>
+    <label class="bq-f" for="mk-country"><span class="bq-l">{{ 'Country'|trans }}</span>
+      <select class="bq-in" id="mk-country" name="country"><option value="">{{ 'Every country'|trans }}</option>
+        {% for cc, name in d.countries %}<option value="{{ cc }}"{{ f.country == cc ? ' selected' }}>{{ name }}</option>{% endfor %}</select></label>
+    <button class="bq-go" type="submit">{{ 'Show'|trans }}</button>
+  </form>
+  <p class="bd__count" role="status">{{ d.total == 1 ? '1 winner or finalist'|trans : '%n% winners and finalists'|trans({'%n%': d.total|number_format}) }}</p>
+  {% endif %}
+
+  {% if d.items|length %}
+    <ul class="bd-list">
+      {% for it in d.items %}
+        <li class="bd-card">
+          <span class="bd-card__m">{{ it.standing|trans }} · {{ it.category }} · {{ it.award }}</span>
+          <a class="bd-card__t" href="{{ it.url }}">{{ it.business.name }}</a>
+          {% if it.business.tagline %}<span class="bd-card__l">{{ it.business.tagline }}</span>{% endif %}
+          <span class="bd-card__m">{{ it.business.sector_label|trans }}{% if it.business.place %} · {{ it.business.place }}{% endif %}</span>
+          <span class="bd-card__who">{{ it.name }}</span>
+          <a class="bz-more" href="{{ it.enquire }}">{{ 'Work with %n%'|trans({'%n%': it.name}) }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% if d.pages > 1 %}
+      <nav aria-label="{{ 'Pages'|trans }}"><ul class="bd-pages">
+        {% for p in d.window %}
+          <li>{% if p == d.page %}<span aria-current="page">{{ p }}</span>{% else %}<a href="/winners/businesses?{{ f|merge({page: p})|filter(v => v)|url_encode }}">{{ p }}</a>{% endif %}</li>
+        {% endfor %}
+      </ul></nav>
+    {% endif %}
+  {% elseif d.any %}
+    <p class="bd-empty">{{ 'Nobody matches that. Try every award, year, sector or country.'|trans }}</p>
+  {% else %}
+    <p class="bd-empty">{{ 'No winner or finalist of an announced award has added their business yet.'|trans }}</p>
+  {% endif %}
+  <a class="pk-back" href="/businesses">{{ 'Every nominee’s business'|trans }}</a>
+</div>
+{% endblock %}
