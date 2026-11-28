@@ -29,6 +29,9 @@ use Tests\TestCase;
  */
 final class AnnouncementsTest extends TestCase
 {
+    /** A visitor who has answered the cookie notice ("essential only"), so it is not asking. */
+    private const ANSWERED = ['ag_consent' => '{"v":1,"preferences":false,"analytics":false,"marketing":false}'];
+
     private const P = 92, Y = 9201, C = 9211, N = 9221;
 
     protected function setUp(): void
@@ -84,7 +87,11 @@ final class AnnouncementsTest extends TestCase
         $a = $this->staff(['title' => 'First']);
         $b = $this->staff(['title' => 'Second']);
         $t = Carbon::now();
-        $this->assertSame('First', Picker::pick('/awards', false, null, $t)['title']);
+        $first = Picker::pick('/awards', false, null, $t);
+        $this->assertSame('First', $first['title']);
+        $this->assertSame('First', Picker::pick('/discover', false, null, $t->copy()->addMinute())['title'] ?? null,
+            'never a SECOND card in one visit — only the first again, while it has not been seen');
+        Picker::shown($first['id']);
         $this->assertNull(Picker::pick('/discover', false, null, $t->copy()->addMinutes(2)), 'a second card in one visit');
         $this->assertSame('Second', Picker::pick('/discover', false, null, $this->later($t, 40))['title'], 'the next visit did not get the next card');
 
@@ -333,8 +340,9 @@ final class AnnouncementsTest extends TestCase
         $this->assertStringContainsString('Merry Christmas', ChromeRender::html('/admin/announcements', $s));
         $this->assertStringContainsString('src="/admin/announcements/' . $id . '/preview"', ChromeRender::html('/admin/announcements/' . $id, $s));
         $p = ChromeRender::html('/admin/announcements/' . $id . '/preview', $s);
-        $this->assertStringContainsString('class="ag-annc"', $p);
-        $this->assertStringContainsString('xmas-tree', $p);
+        $this->assertStringContainsString('class="ag-popup ag-popup--card', $p);
+        $this->assertStringContainsString('xmas-tree', $p, 'the illustration staff chose is theirs, not replaced by the 3D set');
+        $this->assertStringContainsString('data-annc-preview open', $p, 'the preview is drawn open, in the frame');
         $this->assertStringNotContainsString('data-annc-id', $p, 'the preview would be bound and spend memory');
         $this->assertTrue(\AfricaGates\Admin\Support\Permissions::canOpen('editor', '/admin/announcements'));
         $this->assertFalse(\AfricaGates\Admin\Support\Permissions::canOpen('moderator', '/admin/announcements'), 'a gate wider than content');
@@ -342,18 +350,58 @@ final class AnnouncementsTest extends TestCase
 
     // ── the dialog ───────────────────────────────────────────────────────────────
 
+    public function test_no_card_while_the_cookie_notice_is_asking_and_the_visits_card_is_not_spent_there(): void
+    {
+        // It happened: the card opened OVER the notice on a visitor's first page, two overlays
+        // at once — and, drawn behind it, it spent the visit's one card where nobody read it.
+        $this->staff(['title' => 'Hello there']);
+        $first = ChromeRender::html('/awards');
+        $this->assertStringContainsString('ag-consent', $first, 'the notice is asking on this page');
+        $this->assertStringNotContainsString('data-annc-id', $first, 'a card stacked on the cookie notice');
+        $this->assertStringContainsString('Hello there', ChromeRender::html('/privacy', [], self::ANSWERED),
+            'once they have answered, the next page still gets the card: none was spent behind the notice');
+    }
+
+    public function test_a_card_left_before_it_opened_is_still_owed_and_seen_means_shown(): void
+    {
+        $this->staff(['title' => 'Hello there']);
+        $first = \AfricaGates\Services\Announcements\Picker::pick('/awards', false);
+        $this->assertNotNull($first);
+        $again = \AfricaGates\Services\Announcements\Picker::pick('/privacy', false);
+        $this->assertSame($first['id'], $again['id'] ?? null, 'left before its delay, it was never seen: the next page owes it');
+        $this->assertSame(\AfricaGates\Services\Announcements\Picker::DELAY, $again['delay']);
+        $this->assertSame(1, (int) DB::table('gates_announcements')->value('drawn'), 'owed is not drawn again against the cap');
+
+        \AfricaGates\Services\Announcements\Picker::shown($first['id']);   // announce.js opened it
+        $this->assertNull(\AfricaGates\Services\Announcements\Picker::pick('/about', false), 'shown: the visit has had its card');
+
+        // Owed only while it is still a card they would be given: staff pausing it ends that.
+        $_SESSION = [];
+        $id = (int) DB::table('gates_announcements')->value('id');
+        DB::table('gates_announcements')->update(['drawn' => 0]);
+        $this->assertNotNull(\AfricaGates\Services\Announcements\Picker::pick('/awards', false));
+        \AfricaGates\Services\Announcements\Announcements::setStatus($id, 'paused');
+        $this->assertNull(\AfricaGates\Services\Announcements\Picker::pick('/privacy', false), 'a paused card was still owed');
+    }
+
     public function test_the_card_is_a_labelled_dialog_hidden_until_its_shell_script_shows_it(): void
     {
         $this->staff(['title' => 'Hello there', 'later_label' => 'Not now']);
-        $html = ChromeRender::html('/awards');
-        $this->assertMatchesRegularExpression('~<div class="ag-annc-layer" role="dialog" aria-modal="true" aria-labelledby="ag-annc-h"[^>]*data-annc data-annc-id="m[a-f0-9]{12}" data-annc-delay="\d+" hidden>~', $html);
+        $html = ChromeRender::html('/awards', [], self::ANSWERED);
+        // A real <dialog>, drawn CLOSED (no `open`): announce.js opens it with showModal(), which
+        // makes the page inert — the old div only looked modal (docs/handoff/PHASE-POPUP-CARDS.md).
+        $this->assertMatchesRegularExpression('~<dialog class="ag-popup ag-popup--card ag-popup--green ag-popup--k-staff"\s+aria-labelledby="ag-popup-h"[^>]*data-annc data-annc-id="m[a-f0-9]{12}" data-annc-delay="\d+" closedby="any">~', $html);
+        $this->assertDoesNotMatchRegularExpression('~<dialog[^>]*data-annc [^>]*\bopen\b~', $html, 'drawn open, it would show before its delay and with no script');
+        $this->assertStringContainsString('<h2 class="ag-popup__h" id="ag-popup-h" tabindex="-1">Hello there</h2>', $html, 'focus lands on the headline, so it is read first');
+        $this->assertStringContainsString('/assets/img/popup/megaphone.webp', $html, 'no picture chosen: the owner\'s megaphone');
         $this->assertStringContainsString('aria-label="Close the announcement"', $html);
         $this->assertStringContainsString('data-annc-later>Not now</button>', $html);
         $this->assertMatchesRegularExpression('~announce\.js[^"]*" data-nav="shell"~', $html);
         $js = ChromeRender::source('public/assets/js/announce.js');
         $this->assertStringContainsString("document.addEventListener('ag:load'", $js);
         $this->assertStringContainsString("document.addEventListener('ag:unload'", $js);
-        $this->assertStringContainsString("e.key === 'Escape'", $js);
+        $this->assertStringContainsString('dlg.showModal()', $js);
+        $this->assertStringContainsString("addEventListener('cancel'", $js, 'Esc must animate the close, not vanish');
         $this->assertStringContainsString("'ag-annc-closed'", $js);
         $this->assertContains('ag-annc-closed', array_column(\AfricaGates\Support\CookieRegistry::storage(), 'key'), 'a storage key nobody declared');
     }

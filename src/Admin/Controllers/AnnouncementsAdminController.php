@@ -65,7 +65,7 @@ final class AnnouncementsAdminController
     {
         $r = DB::table('gates_announcements')->where('id', (int) ($args['id'] ?? 0))->first();
         if (!$r) throw new \Slim\Exception\HttpNotFoundException($req);
-        return $this->view->render($res, 'admin/announcements/preview.twig', ['_pop' => Announcements::card($r)])
+        return $this->view->render($res, 'admin/announcements/preview.twig', ['_pop' => \AfricaGates\Services\Announcements\CardLook::dress(Announcements::card($r))])
             ->withHeader('X-Robots-Tag', 'noindex');
     }
 

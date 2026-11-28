@@ -1892,6 +1892,9 @@ return function(App $app) {
         // per card per day; nobody is recorded. 204 either way, so a refusal says nothing.
         $g->post('/notice/event', function ($req, $res) {
             $b = (array) ($req->getParsedBody() ?? []);
+            // "shown" first clears the card this visit still owed — memory, not measurement,
+            // so whatever the visitor said about counting (Picker::shown).
+            if ((string) ($b['event'] ?? '') === 'shown') \AfricaGates\Services\Announcements\Picker::shown((string) ($b['id'] ?? ''));
             if (\AfricaGates\Services\CookiePrefs::allows($req, \AfricaGates\Services\CookiePrefs::ANALYTICS)) {
                 \AfricaGates\Services\Announcements\Picker::event((string) ($b['id'] ?? ''), (string) ($b['event'] ?? ''));
             }

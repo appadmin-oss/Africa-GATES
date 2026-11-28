@@ -1,28 +1,91 @@
 {#
-  The pop-up card itself (one markup for the site and for staff's preview at
-  /admin/announcements/{id}/preview, so what staff see is what visitors see). `preview` draws it
-  open and inert: no data-annc hook, so announce.js never binds it, and no memory is spent.
+  THE POP-UP CARD — one markup for the site and for staff's preview at
+  /admin/announcements/{id}/preview, so what staff see is what visitors see.
+
+  WHAT it says is Announcements\Picker's; HOW it looks is Announcements\CardLook's — the 27 Nov
+  design (docs/handoff/PHASE-POPUP-CARDS.md): `_pop.style` card | launch | sheet, `_pop.tone`
+  green | gold, `_pop.look` for the one beat the picture makes, `_pop.pic` the owner's 3D art
+  or the spark illustration, `_pop.meter` on "target reached".
+
+  A REAL MODAL. <dialog>, opened by announce.js with showModal() a few seconds after the page
+  settles: the page goes inert, focus lands on the HEADLINE (tabindex -1, so the card is read
+  from its first word and nobody is one Enter away from an action they did not hear), Esc and
+  a tap on the veil close it, focus goes back. Drawn closed; with no script there is no card.
+  The close is still a form posting /notice/hide, as it always was.
+
+  `preview` draws it open and inert in staff's frame: no data-annc hook, so announce.js never
+  binds it, and no memory is spent. Words are escaped; operator text is never HTML.
 #}
-<div class="ag-annc-layer" role="dialog" aria-modal="true" aria-labelledby="ag-annc-h"{% if _pop.paras|length %} aria-describedby="ag-annc-d"{% endif %}
-     {% if not preview %}data-annc data-annc-id="{{ _pop.id }}" data-annc-delay="{{ _pop.delay|default(2500) }}" hidden{% else %}data-annc-preview{% endif %}>
-<aside class="ag-annc">
-  {#- The app-promo header: the picture staff chose (with its alt text), or a built-in spark
-      illustration on the gradient, so the card is never just text. -#}
-  <div class="ag-annc__hero{{ _pop.image ? '' : ' is-art' }}">
-    {%- if _pop.image %}<img class="ag-annc__img" src="{{ _pop.image }}" alt="{{ _pop.alt }}" decoding="async">
-    {%- elseif _pop.art %}<img class="ag-annc__art" src="{{ _pop.art }}" alt="" width="240" height="160" decoding="async">{% endif -%}
+{% set _pk = _pop.look|default('staff') %}
+{% set _pic = _pop.pic|default(null) %}
+<dialog class="ag-popup ag-popup--{{ _pop.style|default('card') }} ag-popup--{{ _pop.tone|default('green') }} ag-popup--k-{{ _pk }}{{ preview ? ' ag-popup--preview' : '' }}"
+        aria-labelledby="ag-popup-h"{% if _pop.paras|length %} aria-describedby="ag-popup-d"{% endif %}
+        {% if not preview %}data-annc data-annc-id="{{ _pop.id }}" data-annc-delay="{{ _pop.delay|default(2500) }}" closedby="any"{% else %}data-annc-preview open{% endif %}>
+  <div class="ag-popup__card">
+    {% if _pop.style|default('card') == 'sheet' %}<span class="ag-popup__grab" aria-hidden="true"></span>{% endif %}
+
+    {% if _pop.style|default('card') == 'launch' %}
+      <div class="ag-popup__head">
+        <img class="ag-popup__photo" src="{{ _pop.image }}" alt="{{ _pop.alt }}" decoding="async">
+        <span class="ag-popup__sheen" aria-hidden="true"></span>
+      </div>
+    {% else %}
+      <div class="ag-popup__hero" aria-hidden="true">
+        <svg class="ag-popup__arch" viewBox="0 0 342 176" preserveAspectRatio="xMidYMax slice" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M71 176V96a100 100 0 0 1 200 0v80"/><path d="M101 176v-74a70 70 0 0 1 140 0v74"/><path d="M131 176v-66a40 40 0 0 1 80 0v66"/>
+        </svg>
+        <span class="ag-popup__glow"></span>
+        {% if _pk == 'moment' or _pk == 'target' %}<span class="ag-popup__ring"></span>{% endif %}
+        {% if _pk == 'season' %}
+          <svg class="ag-popup__lights" viewBox="0 0 342 60" fill="none">
+            <path class="ag-popup__wire" pathLength="1" d="M-4 14C60 46 120 50 171 34S280 6 346 26" stroke="currentColor" stroke-width="1.6"/>
+            {% for b in [[30,27,'g'],[78,40,'o'],[126,44,'g'],[171,34,'o'],[220,22,'g'],[268,16,'o'],[316,20,'g']] %}
+              <circle class="ag-popup__bulb ag-popup__bulb--{{ b[2] }}" style="--i:{{ loop.index0 }}" cx="{{ b[0] }}" cy="{{ b[1] + 7 }}" r="5"/>
+            {% endfor %}
+          </svg>
+        {% endif %}
+        {% if _pic %}
+          <img class="ag-popup__art{{ _pic[1] ? '' : ' is-spark' }}" src="{{ _pic[0] }}"{% if _pic[1] %} width="{{ _pic[1] }}" height="{{ _pic[2] }}"{% endif %} alt="" decoding="async">
+          <span class="ag-popup__shadow"></span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="ag-popup__panel">
+      {% if _pop.eyebrow|default('') %}<p class="ag-popup__eyebrow">{{ _pop.eyebrow }}</p>{% endif %}
+      <h2 class="ag-popup__h" id="ag-popup-h" tabindex="-1">{{ _pop.title }}</h2>
+      {% if _pop.paras|length %}
+        <div class="ag-popup__d" id="ag-popup-d">{% for p in _pop.paras %}<p class="ag-popup__p">{{ p }}</p>{% endfor %}</div>
+      {% endif %}
+
+      {% if _pop.meter|default(null) %}
+        {% set _m = _pop.meter %}
+        <div class="ag-popup__meter" data-annc-meter data-to="{{ _m.value }}" style="--p:{{ (_m.of > 0 ? (_m.value / _m.of * 100) : 0)|round(1) }}%">
+          <p class="ag-popup__count"><b data-annc-n>{{ _m.value|number_format }}</b> <span>{{ _m.label|trans }}</span></p>
+          <span class="ag-popup__bar" role="img" aria-label="{{ '%n% of %of% votes'|trans({'%n%': _m.value|number_format, '%of%': _m.of|number_format}) }}"><i></i></span>
+        </div>
+      {% endif %}
+
+      <div class="ag-popup__acts">
+        {% if _pop.url %}
+          <a class="ag-btn ag-btn--primary ag-btn--pill ag-popup__go" href="{{ _pop.url }}" data-annc-go>
+            {% if _pk == 'target' %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>{% endif %}
+            <span>{{ _pop.cta|trans }}</span>
+            {% if _pk != 'target' %}<svg class="ag-popup__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% endif %}
+          </a>
+          {% if _pop.later|default('') %}<button type="button" class="ag-popup__later" data-annc-later>{{ _pop.later|trans }}</button>{% endif %}
+        {% else %}
+          {# Nowhere to go (a greeting): one tonal button that closes it, never a fake link. #}
+          <button type="button" class="ag-btn ag-btn--pill ag-popup__thanks" data-annc-close>{{ (_pk == 'season' ? 'Thank you' : (_pop.later|default('') ?: 'Close'))|trans }}</button>
+        {% endif %}
+      </div>
+    </div>
   </div>
-  <div class="ag-annc__b">
-    <h2 class="ag-annc__h" id="ag-annc-h">{{ _pop.title }}</h2>
-    {% for p in _pop.paras %}<p class="ag-annc__p"{% if loop.first %} id="ag-annc-d"{% endif %}>{{ p }}</p>{% endfor %}
-    {% if _pop.url %}<a class="ag-btn ag-btn--primary ag-btn--pill ag-annc__go" href="{{ _pop.url }}" data-annc-go>{{ _pop.cta|trans }}</a>{% endif %}
-    {% if _pop.later|default('') %}<button type="button" class="ag-annc__later" data-annc-later>{{ _pop.later|trans }}</button>{% endif %}
-  </div>
-</aside>
-  <form class="ag-annc__x" method="post" action="/notice/hide">
+
+  <form class="ag-popup__x" method="post" action="/notice/hide">
     <input type="hidden" name="_token" value="{{ csrf_token|default('') }}">
     <input type="hidden" name="id" value="{{ _pop.id }}">
     <input type="hidden" name="back" value="{{ request_path|default('/') }}">
-    <button type="submit" class="ag-annc__close" data-annc-close aria-label="{{ 'Close the announcement'|trans }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="submit" class="ag-popup__close" data-annc-close aria-label="{{ (_pk == 'season' ? 'Close the greeting' : 'Close the announcement')|trans }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </form>
-</div>
+</dialog>

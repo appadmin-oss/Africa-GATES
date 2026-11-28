@@ -3,7 +3,27 @@
 Branch: `claude/eager-maxwell-o370th` (both repos). Push there only; no pull request unless the owner asks.
 Read `CLAUDE.md` first. This file is the open state, not the history (that is git and `docs/CODEBASE-INDEX.md`).
 
-## 1. OPEN — the owner's report, not yet investigated: "the pop-up is not active, look at the styles"
+## 1. RESOLVED 28 Nov 2026 — "the pop-up is not active, look at the styles"
+
+Three causes, all fixed on `claude/ai-assistance-judges-features-1ka4oz`:
+
+- **Hypothesis 1 was right, for a reason worth knowing.** `AssetBundle::url()` asked whether any source
+  was NEWER than the bundle. This site deploys by extracting a zip in the host's file manager, which
+  RESTORES each file's stored time — so a notice.css carrying the card's rules could arrive older than
+  the bundle built since the last deploy, and the old bundle (no card rules) was served for ever. The
+  manifest now records every source's exact time and size and any difference falls back
+  (`AssetBundleTest::test_a_source_extracted_from_a_zip_with_an_OLDER_time_still_falls_back`).
+- **The card opened OVER the cookie notice** on a first page, and was spent there. Picker draws nothing
+  while `CookiePrefs::current()['ask']`.
+- **Drawn was spent.** A card drawn on a page somebody left before its delay was gone for the visit.
+  It is now OWED to the next page until the browser reports it shown (`Picker::shown()`).
+
+The card is drawn with the 27 Nov design now (`Announcements\CardLook`, `partials/announce-card.twig`,
+a real `<dialog>`); the design's separate chooser (`PopupCard`) was not shipped — one chooser.
+
+The original notes follow, kept for the reasoning.
+
+### (original) the owner's report: "the pop-up is not active, look at the styles"
 
 The owner (27 Nov) says the announcement pop-up from `051f60ec` / `a69b82ab` does not appear on the live site, and
 points at the styles. Nothing has been changed for this yet. What is known, and where to start:

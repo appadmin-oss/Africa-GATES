@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace AfricaGates\Services\Announcements;
 
 use AfricaGates\Services\Business\Moments;
+use AfricaGates\Services\CommunityReturnPool;
 use AfricaGates\Services\HolidayTheme;
 use AfricaGates\Services\NomineeDetails;
 use AfricaGates\Services\NomineeMilestones;
@@ -60,6 +61,13 @@ final class PersonalMoments
         $first = HolidayTheme::firstName((string) $u->name);
         $email = trim((string) $u->email);
         $out = [];
+
+        // ── you are a nominee, and you reached the vote target ──
+        // Asked of CommunityReturnPool::standingIn(), the one answer every screen asks, so this
+        // card cannot say "reached" while the vote page says "to go". Its own key per nominee and
+        // edition: shown once, never again (the pop-up design's "target reached", 27 Nov 2026).
+        $target = self::target($userId, $first);
+        if ($target !== null) $out[] = $target;
 
         // ── you are a nominee, and something happened ──
         if (NomineeDetails::ready()) {
@@ -125,6 +133,35 @@ final class PersonalMoments
         }
 
         return array_values(array_filter($out, static fn ($c) => trim($c['title']) !== ''));
+    }
+
+    /**
+     * "Target reached, Adaeze!" with the count running up to the target: for a member whose
+     * nominee, in an edition with a vote target, has reached it. Null otherwise.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function target(int $userId, string $first = ''): ?array
+    {
+        if (!NomineeDetails::ready()) return null;
+        try {
+            foreach (NomineeDetails::forUser($userId) as $d) {
+                $nid = (int) ($d->nominee_id ?? 0);
+                if ($nid < 1) continue;
+                $cycle = (int) DB::table('gates_nominees as n')->join('gates_award_categories as c', 'c.id', '=', 'n.category_id')
+                    ->where('n.id', $nid)->whereIn('n.status', ['approved', 'winner', 'runner_up'])->value('c.cycle_id');
+                if ($cycle < 1 || !CommunityReturnPool::applies($cycle)) continue;
+                $st = CommunityReturnPool::standingIn(CommunityReturnPool::progress($cycle), $nid);
+                if ($st === null || !$st['reached']) continue;
+                return self::card('target', 'pm:target:' . $nid . ':' . $cycle, 'Target reached' . ($first !== '' ? ', ' . $first : '') . '!',
+                    'You reached the vote target, so you share in the target pool. Tell the people who got you here.',
+                    '/account/nomination/' . $nid . '#nm-moments', 'Share the news', 'target-bold')
+                    + ['meter' => ['label' => 'Votes counted', 'value' => min($st['votes'], $st['target']), 'of' => $st['target']]];
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+        return null;
     }
 
     /** How many days apart "welcome back" may be, at most — the one reader of the setting. */

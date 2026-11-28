@@ -23,7 +23,8 @@ use Illuminate\Support\Carbon;
  *
  *  1. NEVER WHERE SOMEBODY IS DOING SOMETHING. Not on a flow page (a ballot — SiteNotice's own
  *     flag), and not on sign-in, verification, payment, checkout, donation or nomination pages
- *     ({@see NEVER}). The browser half adds: never while a form on the page is being filled in.
+ *     ({@see NEVER}), and not while the cookie notice is asking — never two overlays at once.
+ *     The browser half adds: never while a form on the page is being filled in.
  *  2. AT MOST ONE A VISIT. A visit is VisitTracker's: it ends after thirty idle minutes. Once a
  *     card has been drawn in a visit, no other is, whatever else qualifies.
  *  3. WHAT MATTERS MOST FIRST. A real moment about YOU (PersonalMoments — signed in), then a
@@ -69,23 +70,38 @@ final class Picker
         $now ??= Carbon::now();
         $path = '/' . ltrim((string) (parse_url($path, PHP_URL_PATH) ?: '/'), '/');
         if ($flow || self::never($path)) return null;
+        // NEVER WHILE THE COOKIE NOTICE IS ASKING. Two overlays at once is the one stacking the
+        // pop-up design rules out (NN/g, "never stack"), and it happened: the card opened over
+        // the notice on a visitor's first page. Returning before visit() also keeps the visit's
+        // one card UNSPENT — drawn behind the notice it was charged and never seen, so the next
+        // page, where it could have been read, had nothing.
+        $consent = \AfricaGates\Services\CookiePrefs::current();
+        if (is_array($consent) && !empty($consent['ask'])) return null;
         $ahead = Speculative::is();
         $v = self::visit($now, !$ahead);
-        if ($v['shown'] === $v['start']) return null;   // one a visit
+        if ($v['shown'] === $v['start']) {               // one a visit…
+            // …but SHOWN, not drawn. A card drawn on a page somebody left before its delay was
+            // never seen; it is still OWED (the pop-up design, "seen means shown"), so the next
+            // page of the same visit draws the same card again — not re-chosen, not re-spent
+            // against any cap, not remembered twice. The browser's "shown" clears it (shown()).
+            // It must STILL be a card this person would be given: a greeting they have since
+            // dismissed ("not this year"), or a card staff paused, is not owed any more.
+            $owed = $_SESSION[self::S]['owed'] ?? null;
+            if (is_array($owed) && (int) ($owed['visit'] ?? 0) === $v['start'] && is_array($owed['card'] ?? null)) {
+                $uid = self::userId();
+                foreach (self::candidates($now, $path, $uid, $v) as $c) {
+                    if ((string) $c['key'] === (string) ($owed['card']['key'] ?? '')) return CardLook::dress($owed['card'] + ['delay' => self::DELAY]);
+                }
+                unset($_SESSION[self::S]['owed']);
+            }
+            return null;
+        }
 
         $uid = self::userId();
         $today = $now->copy()->setTimezone(DisplayTime::zone())->toDateString();
         $memory = $uid > 0 ? self::memory($uid) : [];
 
-        // The order IS the rule: a real moment about you; a card staff aimed at you; the
-        // season's greeting (by name if signed in, without one if not); welcome back, at most
-        // once every few days; then a card for everybody.
-        [$targeted, $general] = self::staff($now, $path, $uid, $v);
-        $cands = array_merge($uid > 0 ? PersonalMoments::forUser($uid, $now) : [], $targeted,
-            array_values(array_filter([PersonalMoments::season($uid, $now), $uid > 0 ? PersonalMoments::welcome($uid, $now) : null])),
-            $general);
-
-        foreach ($cands as $c) {
+        foreach (self::candidates($now, $path, $uid, $v) as $c) {
             if (!self::allowed($c, $memory, $today)) continue;
             if (!$ahead) {
                 if (isset($c['row_id']) && self::$beforeSpend !== null) (self::$beforeSpend)((int) $c['row_id']);
@@ -94,9 +110,41 @@ final class Picker
             }
             $c['delay'] = $v['visits'] <= 1 && $v['pages'] <= 1 ? self::DELAY_FIRST : self::DELAY;
             unset($c['row_id']);
-            return $c;
+            if (!$ahead) {
+                $owe = $c;
+                unset($owe['delay']);
+                $_SESSION[self::S]['owed'] = ['visit' => $v['start'], 'card' => $owe];
+            }
+            return CardLook::dress($c);
         }
         return null;
+    }
+
+    /**
+     * Every card this person could be given now, MOST IMPORTANT FIRST — the order IS the rule:
+     * a real moment about you; a card staff aimed at you; the season's greeting (by name if
+     * signed in, without one if not); welcome back, at most once every few days; then a card
+     * for everybody. Memory and caps are applied by the caller, not here.
+     *
+     * @return list<array<string,mixed>>
+     */
+    private static function candidates(Carbon $now, string $path, int $uid, array $v): array
+    {
+        [$targeted, $general] = self::staff($now, $path, $uid, $v);
+        return array_merge($uid > 0 ? PersonalMoments::forUser($uid, $now) : [], $targeted,
+            array_values(array_filter([PersonalMoments::season($uid, $now), $uid > 0 ? PersonalMoments::welcome($uid, $now) : null])),
+            $general);
+    }
+
+    /**
+     * The browser OPENED this card (announce.js, on show): it is no longer owed to this visit.
+     * Memory, not measurement, so it is kept whatever CookiePrefs says about counting; only a
+     * card drawn to this session can be cleared.
+     */
+    public static function shown(string $id): void
+    {
+        $owed = $_SESSION[self::S]['owed'] ?? null;
+        if (is_array($owed) && (string) ($owed['card']['id'] ?? '') === $id && $id !== '') unset($_SESSION[self::S]['owed']);
     }
 
     /** A card closed by this person: never again for them. */
@@ -104,6 +152,7 @@ final class Picker
     {
         $key = (string) ($_SESSION[self::S]['drawn'][$id] ?? '');
         if ($key === '') return;
+        self::shown($id);   // closed with no script still settles what the visit owed
         SiteNotice::hide($id);
         $uid = self::userId();
         if ($uid < 1 || !SchemaHas::table('gates_announcement_seen')) return;

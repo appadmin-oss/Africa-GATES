@@ -153,8 +153,8 @@ final class SiteNoticeTest extends TestCase
             'image' => '/assets/img/announce.gif', 'image_alt' => 'A gift box opening', 'action_label' => 'Vote now', 'action_url' => '/vote'], null, 1);
         \AfricaGates\Services\Announcements\Announcements::setStatus($r['id'], 'live');
         $_SESSION = [];
-        $html = ChromeRender::html('/privacy');
-        $this->assertStringContainsString('class="ag-annc"', $html);
+        $html = ChromeRender::html('/privacy', [], ['ag_consent' => '{"v":1,"preferences":false,"analytics":false,"marketing":false}']);
+        $this->assertStringContainsString('class="ag-popup ag-popup--launch ag-popup--gold', $html, 'a picture of their own makes it the launch card');
         $this->assertStringContainsString('Voting is extended to Friday', $html);
         $this->assertStringNotContainsString('<b>today</b>', $html, 'the message printed as HTML');
         $this->assertStringContainsString('src="/assets/img/announce.gif" alt="A gift box opening"', $html);

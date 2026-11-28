@@ -183,7 +183,7 @@ final class Announcements
             'kind' => 'popup', 'dismiss' => true, 'key' => self::key((int) $r->id), 'stat' => self::key((int) $r->id),
             'id' => 'm' . substr(sha1(self::key((int) $r->id) . '|' . $r->updated_at), 0, 12),
             'title' => (string) $r->title, 'paras' => (string) $r->line !== '' ? [(string) $r->line] : [],
-            'image' => $r->image ?: null, 'alt' => (string) ($r->image_alt ?? ''), 'art' => $art,
+            'image' => $r->image ?: null, 'alt' => (string) ($r->image_alt ?? ''), 'art' => $art, 'art_key' => (string) ($r->art ?? ''),
             'url' => $r->action_url ?: null, 'cta' => (string) $r->action_label, 'later' => (string) ($r->later_label ?? ''),
         ];
     }

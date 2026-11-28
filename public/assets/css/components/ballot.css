@@ -344,6 +344,6 @@ html.ag-rm .vn-goal--art > .vn-goal__art{ animation:none }
    same two selectors as css(): the device's dark scheme unless the reader chose otherwise,
    and the reader's own Dark. */
 @media (prefers-color-scheme:dark){
-  :root:where(:not(.ag-light):not(.ag-sepia)) :is(.vn-goal__art, .vp-goal-ed__art, .aw-pool__art, .ag-annc__art){ filter:brightness(.86) }
+  :root:where(:not(.ag-light):not(.ag-sepia)) :is(.vn-goal__art, .vp-goal-ed__art, .aw-pool__art, .ag-popup__art){ filter:brightness(.86) }
 }
-:root:where(.ag-dark) :is(.vn-goal__art, .vp-goal-ed__art, .aw-pool__art, .ag-annc__art){ filter:brightness(.86) }
+:root:where(.ag-dark) :is(.vn-goal__art, .vp-goal-ed__art, .aw-pool__art, .ag-popup__art){ filter:brightness(.86) }
