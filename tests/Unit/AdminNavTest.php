@@ -117,6 +117,10 @@ final class AdminNavTest extends TestCase
         // New 27 Nov 2026: the cards staff write for the one pop-up, under Content, on the
         // gate the posts and the media library already carry — nobody's access changes.
         '/admin/announcements'      => 'content',
+        // New 27 Nov 2026: the Love Stations' queue (Love Exchange). On `volunteers` (superadmin +
+        // admin) because it holds the names and phone numbers of people asking for help, which
+        // is that section's reason; the stations are run by volunteers.
+        '/admin/love-exchange'      => 'volunteers',
     ];
 
     private const ROLES = ['superadmin', 'admin', 'editor', 'moderator', 'viewer'];

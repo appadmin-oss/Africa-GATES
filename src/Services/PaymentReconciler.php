@@ -365,6 +365,10 @@ final class PaymentReconciler
                         "Order {$o->reference} was confirmed by reconciliation after a missed callback.\n"
                         . "By:    {$o->name} <{$o->email}>\n"
                         . 'Total: ₦' . number_format((int) $o->subtotal_naira));
+                } elseif (($r['state'] ?? '') === 'unpaid') {
+                    // Not paid yet — left at the checkout or still on its way. Nothing for a
+                    // person to look at; the expiry rules retire it in time.
+                    $row['note'] = 'not paid at the gateway yet';
                 } elseif (($r['state'] ?? '') !== 'already') {
                     $row['action'] = 'mismatch';
                     $row['note']   = (string) ($r['message'] ?? 'could not be confirmed');

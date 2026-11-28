@@ -67,7 +67,7 @@ final class ShopOrderService
     /**
      * Confirm one order against the gateway. Idempotent, and safe to call concurrently.
      *
-     * @return array{ok:bool, state:'confirmed'|'already'|'failed'|'mismatch', message:string}
+     * @return array{ok:bool, state:'confirmed'|'already'|'failed'|'unpaid'|'mismatch', message:string}
      */
     public static function confirm(
         string $reference,
@@ -224,7 +224,9 @@ final class ShopOrderService
             return ['ok' => true, 'state' => 'already', 'message' => 'This order was confirmed a moment ago.'];
         }
 
-        return ['ok' => false, 'state' => 'failed',
+        // No gateway shows it paid YET: left at the checkout, or still on its way. Not a
+        // decline — `failed` is kept for the gateway saying no (above).
+        return ['ok' => false, 'state' => 'unpaid',
                 'message' => 'The gateway does not show that payment as successful yet.'];
     }
 

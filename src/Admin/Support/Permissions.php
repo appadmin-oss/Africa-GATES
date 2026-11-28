@@ -150,6 +150,9 @@ final class Permissions
         // `payments` covers the triage screen and the gateway ledger under it.
         // volunteers — see the section's note in MATRIX (owner, 31 Oct 2026)
         'volunteers' => 'volunteers',
+        // Love Exchange's queue holds the names and phone numbers of people asking for help —
+        // the reason `volunteers` is admin-and-up, and the Love Stations are run by volunteers.
+        'love-exchange' => 'volunteers',
         'finance' => 'finance', 'refunds' => 'finance', 'vote-delivery' => 'finance',
         // Ads posted from the console (owner, 4 Nov 2026: "allow admin be able to post ads"):
         // a direct sale records income and the homepage is the platform speaking, so it sits

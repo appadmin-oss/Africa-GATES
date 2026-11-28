@@ -73,6 +73,7 @@ class ShopController
         'codegone'    => ['err',  'That discount code ran out before your order went through. Nothing was charged.'],
         'start'       => ['err',  'We could not start the payment. Nothing was charged — please try again.'],
         'failed'      => ['err',  'That payment did not complete, so nothing was charged.'],
+        'unpaid'      => ['wait', 'You did not finish paying, so nothing has been taken. If you did pay, your order will show as paid within a few minutes — there is no need to pay again.'],
         'mismatch'    => ['wait', 'Your payment arrived but the amount needs a person to check it. Keep your reference — we will be in touch, and nothing more will be taken.'],
     ];
 

@@ -73,6 +73,10 @@ final class DonationController
         'start'       => 'We could not start the checkout. No payment was taken — please try again.',
         'error'       => 'Something went wrong starting the checkout. No payment was taken.',
         'failed'      => 'That payment did not complete, so nothing was charged.',
+        // The gateway has no payment yet — the checkout was left, or a transfer is still on its
+        // way. Not a failure: worded as one, ordinary drop-off reads as the site being broken.
+        'unpaid'      => 'You did not finish paying, so nothing has been taken. If you did pay, '
+                       . 'it will show here within a few minutes — there is no need to pay again.',
         // A partner that stopped being able to receive money between the page rendering and
         // the form posting — suspended, or its settlement account detached. Said plainly,
         // because the alternative is a donor whose money silently went somewhere else.
@@ -868,7 +872,7 @@ final class DonationController
         if ($result === 'confirmed' || $result === 'already') {
             return $this->redirect($res, $this->base($req) . GivingUrl::success($reference));
         }
-        return $this->redirect($res, $this->base($req) . GivingUrl::refused('failed'));
+        return $this->redirect($res, $this->base($req) . GivingUrl::refused($result === 'unpaid' ? 'unpaid' : 'failed'));
     }
 
     /** GET /donate/success — read-only confirmation. */

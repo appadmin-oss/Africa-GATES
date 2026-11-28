@@ -479,7 +479,7 @@ final class ShopCheckoutController
         if ($result === 'mismatch') {
             return $this->redirect($res, $this->base($req) . '/shop?checkout=mismatch&ref=' . urlencode($reference));
         }
-        return $this->redirect($res, $this->base($req) . '/shop?checkout=failed');
+        return $this->redirect($res, $this->base($req) . '/shop?checkout=' . ($result === 'unpaid' ? 'unpaid' : 'failed'));
     }
 
     /** GET /shop/success — read-only confirmation. */

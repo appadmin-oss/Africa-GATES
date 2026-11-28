@@ -1,0 +1,17 @@
+{% extends 'layout/shell.twig' %}
+
+{# A need that is not public (not checked yet, declined, withdrawn) or a link that matches nothing. #}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Love Exchange'|trans, back: '/love-exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <h1 class="lxf__h1">{{ 'We could not find that'|trans }}</h1>
+    <p class="lxf__lede">{{ 'It may have been met already, or the link may be incomplete. If it was your private link, check you copied all of it.'|trans }}</p>
+  </header>
+  <a class="ag-btn ag-btn--primary lxf__go" href="/love-exchange/needs">{{ 'See what is needed'|trans }}</a>
+</div>
+{% endblock %}

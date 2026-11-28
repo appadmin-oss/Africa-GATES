@@ -1,0 +1,30 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /love-exchange/ask?sent=1 — shown ONCE after a request. The private link is the only key to the
+  request (only its hash is stored), so this page says plainly to keep it. Not indexed, and
+  sends no referrer.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Request sent'|trans, back: '/love-exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker">{{ 'Love Exchange'|trans }}</p>
+    <h1 class="lxf__h1">{{ 'Your request is with your Love Station'|trans }}</h1>
+    <p class="lxf__lede">{{ 'Reference'|trans }} <span class="lxf__ref">{{ ref }}</span>. {{ 'A coordinator will call you to meet and check it in person. Nobody else sees your name.'|trans }}</p>
+  </header>
+
+  <section class="lxf__card" aria-labelledby="lxfKeep">
+    <h2 id="lxfKeep" class="lxf__h2">{{ 'Keep your private link'|trans }}</h2>
+    <p class="lxf__p">{{ 'It shows how your request is going, and it is the only way to say thank you when help arrives — only your thank-you closes it.'|trans }}{% if mailed %} {{ 'We have also emailed it to you.'|trans }}{% endif %}</p>
+    {# The button goes by PATH, so it works on any host; the full address is the text to copy. #}
+    <a class="lxf__link-ref" href="{{ path }}">{{ link }}</a>
+    {% if not mailed %}<p class="lxf__warn">{{ 'We could not email it to you, so save or bookmark it now. This page will not show it again.'|trans }}</p>{% endif %}
+    <a class="ag-btn ag-btn--primary lxf__go" href="{{ path }}">{{ 'Open my request'|trans }}</a>
+  </section>
+</div>
+{% endblock %}
