@@ -1,0 +1,112 @@
+{#
+  THE ANNOUNCEMENT POP-UP — ONE CARD PER VISIT (Services\PopupCard; owner, 27 Nov 2026).
+  docs/handoff/PHASE-POPUP-CARDS.md · canvas page "Pop-ups" (Main, Moment, Season, Welcome,
+  Launch, Target, Spec).
+
+  `card` is PopupCard::forPage()'s view model, or null. Five kinds share one shape:
+
+    style card    the 342px card (372 on a wide screen): a hero with the 3D picture standing
+                  BEHIND the panel's top edge ("Santa treatment" — big, anchored, nothing
+                  stuck on), the panel, and a 44px ring close under the card.
+    style launch  the operator's pop-up with an image: a 480px card, the image as its header,
+                  the close inside the top corner.
+    style sheet   "target reached": a bottom sheet on a phone (a centred card from 600px),
+                  with the vote count running up to the target and the bar filling.
+
+  A REAL MODAL, NOT A FLOATING CARD. The 17 Nov card floated with no scrim; the 27 Nov design
+  is a modal with a veil, so it is built to the WAI-ARIA dialog pattern by the platform itself:
+  <dialog> + showModal() gives `aria-modal`, the inert page, focus inside and Esc. Initial
+  focus goes to the HEADLINE (tabindex -1), so a screen reader hears the card from its first
+  word and nobody is one Enter away from an action they did not read. Focus returns to where
+  it was on close (popup-card.js). `closedby="any"` lets a tap on the veil close it where the
+  browser supports it; popup-card.js does the same elsewhere.
+
+  CLOSED IN THE MARKUP. Nothing shows until popup-card.js opens it after `delay` ms — so with
+  no script there is no card and no card is charged (the visitor still has the slim banner).
+  Opening posts the hidden seen-form; "Not now", "Thank you" and the X are method="dialog"
+  buttons, which close it with no script and no request.
+
+  Words are the service's, already translated, printed escaped. Colours are tokens only.
+#}
+{% if card %}
+{% set _pk = card.kind %}
+<link rel="stylesheet" href="{{ asset('/assets/css/components/popup-card.css') }}">
+<dialog class="ag-popup ag-popup--{{ card.style }} ag-popup--{{ card.tone }} ag-popup--k-{{ _pk }}" data-ag-popup
+        data-delay="{{ card.delay }}" closedby="any"
+        aria-labelledby="ag-popup-h" aria-describedby="ag-popup-d">
+  <div class="ag-popup__card">
+
+    {% if card.style == 'sheet' %}<span class="ag-popup__grab" aria-hidden="true"></span>{% endif %}
+
+    {% if card.style == 'launch' %}
+      <div class="ag-popup__head">
+        <img class="ag-popup__photo" src="{{ card.art[0] }}" alt="{{ card.alt }}" decoding="async" loading="lazy">
+        <span class="ag-popup__sheen" aria-hidden="true"></span>
+      </div>
+    {% else %}
+      <div class="ag-popup__hero" aria-hidden="true">
+        <svg class="ag-popup__arch" viewBox="0 0 342 176" preserveAspectRatio="xMidYMax slice" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M71 176V96a100 100 0 0 1 200 0v80"/><path d="M101 176v-74a70 70 0 0 1 140 0v74"/><path d="M131 176v-66a40 40 0 0 1 80 0v66"/>
+        </svg>
+        <span class="ag-popup__glow"></span>
+        {% if _pk == 'moment' or _pk == 'target' %}<span class="ag-popup__ring"></span>{% endif %}
+        {% if _pk == 'season' %}
+          <svg class="ag-popup__lights" viewBox="0 0 342 60" fill="none">
+            <path class="ag-popup__wire" pathLength="1" d="M-4 14C60 46 120 50 171 34S280 6 346 26" stroke="currentColor" stroke-width="1.6"/>
+            {% for b in [[30,27,'g'],[78,40,'o'],[126,44,'g'],[171,34,'o'],[220,22,'g'],[268,16,'o'],[316,20,'g']] %}
+              <circle class="ag-popup__bulb ag-popup__bulb--{{ b[2] }}" style="--i:{{ loop.index0 }}" cx="{{ b[0] }}" cy="{{ b[1] + 7 }}" r="5"/>
+            {% endfor %}
+          </svg>
+        {% endif %}
+        {% if card.art %}
+          <img class="ag-popup__art" src="{{ card.art[0] }}" width="{{ card.art[1] }}" height="{{ card.art[2] }}" alt="" decoding="async">
+          <span class="ag-popup__shadow"></span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="ag-popup__panel">
+      {% if card.eyebrow %}<p class="ag-popup__eyebrow">{{ card.eyebrow }}</p>{% endif %}
+      <h2 class="ag-popup__h" id="ag-popup-h" tabindex="-1">{{ card.title }}</h2>
+      <div class="ag-popup__d" id="ag-popup-d">
+        {% for p in card.paras %}<p class="ag-popup__p">{{ p }}</p>{% endfor %}
+      </div>
+
+      {% if card.meter %}
+        {% set _m = card.meter %}
+        <div class="ag-popup__meter" data-ag-popup-meter data-to="{{ _m.value }}" style="--p:{{ (_m.of > 0 ? (_m.value / _m.of * 100) : 0)|round(1) }}%">
+          <p class="ag-popup__count"><b data-ag-popup-n>{{ _m.value|number_format }}</b> <span>{{ _m.label }}</span></p>
+          <span class="ag-popup__bar" role="img" aria-label="{{ '%n% of %of% votes'|trans({'%n%': _m.value|number_format, '%of%': _m.of|number_format}) }}"><i></i></span>
+        </div>
+      {% endif %}
+
+      <form class="ag-popup__acts" method="dialog">
+        {% if card.cta %}
+          <a class="ag-btn ag-btn--primary ag-btn--pill ag-popup__go" href="{{ card.cta.href }}" data-ag-popup-go>
+            {% if _pk == 'target' %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>{% endif %}
+            <span>{{ card.cta.label }}</span>
+            {% if _pk != 'target' %}<svg class="ag-popup__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>{% endif %}
+          </a>
+          <button class="ag-popup__later" value="later">{{ card.dismiss }}</button>
+        {% else %}
+          {# A greeting with nowhere to go: one tonal button that closes it, never a fake link. #}
+          <button class="ag-btn ag-btn--pill ag-popup__thanks" value="thanks">{{ card.dismiss }}</button>
+        {% endif %}
+      </form>
+    </div>
+  </div>
+
+  <form class="ag-popup__x" method="dialog">
+    <button class="ag-popup__close" value="close" aria-label="{{ _pk == 'season' ? 'Close the greeting'|trans : 'Close'|trans }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </form>
+
+  {# Posted by popup-card.js the moment the card opens: seen means SHOWN. #}
+  <form hidden data-ag-popup-seen method="post" action="/popup/seen">
+    <input type="hidden" name="_token" value="{{ csrf_token|default('') }}">
+    <input type="hidden" name="key" value="{{ card.key }}">
+  </form>
+</dialog>
+<script defer nonce="{{ csp_nonce }}" src="{{ asset('/assets/js/popup-card.js') }}" data-nav="rerun"></script>
+{% endif %}

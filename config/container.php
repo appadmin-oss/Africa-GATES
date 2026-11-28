@@ -533,6 +533,8 @@ return [
         ));
         // The notices above every public page: planned work and the operator's announcement.
         $twig->getEnvironment()->addFunction(new \Twig\TwigFunction('site_notices', [\AfricaGates\Services\SiteNotice::class, 'forPage']));
+        // One announcement pop-up card per visit, or null (Services\PopupCard; 27 Nov 2026).
+        $twig->getEnvironment()->addFunction(new \Twig\TwigFunction('popup_card', [\AfricaGates\Services\PopupCard::class, 'forPage']));
         $twig->getEnvironment()->addFunction(new \Twig\TwigFunction('cover_variant', [\AfricaGates\Support\CoverVariant::class, 'forRecord']));
         // The member account's section titles and ledes (pages/account/_frame.twig): read
         // from the one list the rail is built from.

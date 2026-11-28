@@ -1883,6 +1883,15 @@ return function(App $app) {
             if ($back === null || !str_starts_with($back, '/')) $back = '/';
             return $res->withHeader('Location', $back)->withStatus(303);
         });
+        // The announcement pop-up reports that it opened (Services\PopupCard; 27 Nov 2026):
+        // seen means SHOWN. popup-card.js posts it in the background asking for JSON; a bad
+        // key is refused (422), and nothing else about the card is trusted from the browser.
+        $g->post('/popup/seen', function ($req, $res) {
+            $b = (array) ($req->getParsedBody() ?? []);
+            $ok = \AfricaGates\Services\PopupCard::markSeen((string) ($b['key'] ?? ''));
+            $res->getBody()->write((string) json_encode(['ok' => $ok]));
+            return $res->withHeader('Content-Type', 'application/json')->withHeader('Cache-Control', 'no-store')->withStatus($ok ? 200 : 422);
+        });
         $g->post('/ads/hide',      \AfricaGates\Controllers\AdsController::class.':hide');
         $g->post('/ads/report',    \AfricaGates\Controllers\AdsController::class.':report');
         $g->get('/ads/go/{token:[0-9]+\.[a-z_]+\.[0-9]{8}\.[a-f0-9]{12}\.[a-f0-9]{32}}', \AfricaGates\Controllers\AdsController::class.':go');

@@ -81,15 +81,8 @@ final class SiteNotice
         if (!$flow) {
             $a = self::announcement($settings);
             if ($a !== null && !in_array($a['id'], $hidden, true)) $out[] = $a;
-            // The pop-up card, once per visitor per message. Its own id, so closing the card
-            // leaves the slim row as the reminder, and the row can still be hidden on its own.
-            $m = self::popup($settings);
-            if ($m !== null && !in_array($m['id'], $hidden, true)) {
-                $out[] = $m;
-                // ONCE: drawn now, so the next page does not draw it again. Never on a page
-                // fetched ahead of a click — a link hovered over is not a card seen.
-                if (!\AfricaGates\Support\Speculative::is()) self::hide($m['id']);
-            }
+            // The pop-up card is not a notice any more: Services\PopupCard decides it, with the
+            // nominee moments, the season and "welcome back", one card per visit (27 Nov 2026).
         }
         return $out;
     }
@@ -215,6 +208,12 @@ final class SiteNotice
         $list = self::hidden();
         if (!in_array($id, $list, true)) $list[] = $id;
         $_SESSION[self::SESSION] = array_slice($list, -20);
+    }
+
+    /** Whether this visitor closed this notice (or, before 27 Nov 2026, saw this pop-up). */
+    public static function wasHidden(string $id): bool
+    {
+        return in_array($id, self::hidden(), true);
     }
 
     /** @return list<string> */
