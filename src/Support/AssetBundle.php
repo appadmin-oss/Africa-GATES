@@ -118,8 +118,20 @@ final class AssetBundle
         $file = (string) ($manifest['file'] ?? '');
         if ($file === '' || !is_file($root . '/' . ltrim($file, '/'))) return null;
 
-        // Any source newer than the build → the bundle no longer represents the source.
-        if (self::newestSourceMtime($root) > (int) ($manifest['mtime'] ?? 0)) return null;
+        // Any source CHANGED since the build → the bundle no longer represents the source.
+        //
+        // "Changed", not "newer". This used to ask whether any source was newer than the
+        // build, which holds for an edit made on the server and fails for the way this site
+        // is actually deployed: a zip uploaded and extracted in the host's file manager.
+        // Extracting RESTORES each file's stored modified time, so a stylesheet that arrives
+        // with new rules can carry a time days older than the bundle built since the last
+        // deploy — and "newer?" says no, for ever. That is how the announcement pop-up
+        // shipped invisible ("the pop-up is not active, look at the styles", 27 Nov 2026):
+        // its rules were in notice.css on disk and in no bundle any visitor received. So the
+        // manifest records every source's exact time and size, and ANY difference, in either
+        // direction, falls back. A manifest from before this check carries no signature and
+        // falls back too, which is the safe direction.
+        if (($manifest['sig'] ?? '') !== self::signature($root)) return null;
 
         // And the ORDER is part of what it represents. A reorder edits no stylesheet, so
         // the mtime check above passes and the old cascade keeps being served — which is
@@ -213,6 +225,7 @@ final class AssetBundle
         $manifest = [
             'file'    => self::DIST_DIR . '/' . $name,
             'mtime'   => self::newestSourceMtime($root),
+            'sig'     => self::signature($root),
             'order'   => self::orderHash(),
             'sources' => count($parts),
             'raw'     => $raw,
@@ -266,6 +279,23 @@ final class AssetBundle
         if (!is_file($path)) return null;
         $json = json_decode((string) @file_get_contents($path), true);
         return is_array($json) ? $json : null;
+    }
+
+    /**
+     * Every source's path, modified time and size, as one comparable string: the same
+     * seventeen stat() calls the newest-mtime check made, compared for EQUALITY. A missing
+     * source is part of the signature too, so a file deleted or restored also falls back.
+     */
+    private static function signature(string $root): string
+    {
+        $parts = [];
+        foreach (self::STYLESHEETS as $rel) {
+            $abs = $root . '/' . $rel;
+            $t = @filemtime($abs);
+            $n = @filesize($abs);
+            $parts[] = $rel . ':' . ($t === false ? '-' : $t) . ':' . ($n === false ? '-' : $n);
+        }
+        return substr(hash('sha256', implode("\n", $parts)), 0, 16);
     }
 
     private static function newestSourceMtime(string $root): int

@@ -271,6 +271,41 @@ class AssetBundleTest extends TestCase
             . 'a developer loses an hour to CSS that "does not apply"');
     }
 
+    public function test_a_source_extracted_from_a_zip_with_an_OLDER_time_still_falls_back(): void
+    {
+        // How this site is deployed: a zip extracted in the host's file manager, which
+        // restores each file's stored time. The new notice.css arrives OLDER than the bundle
+        // built since the last deploy — and the pop-up's rules reached no visitor (27 Nov 2026).
+        $this->seedSources();
+        $this->assertTrue(AssetBundle::build($this->root)['ok']);
+        $this->assertNotNull(AssetBundle::url($this->root));
+
+        $edited = $this->root . '/assets/css/components.css';
+        file_put_contents($edited, ".nav{color:hotpink}.ag-annc{display:grid}\n");
+        touch($edited, time() - 86400 * 5);
+        clearstatcache();
+        $this->assertNull(AssetBundle::url($this->root), 'an older file with new rules must not be hidden by the old bundle');
+
+        // And the same time to the second, with different content, is still a change.
+        $this->assertTrue(AssetBundle::build($this->root)['ok']);
+        $t = filemtime($edited);
+        file_put_contents($edited, ".nav{color:hotpink}.ag-annc{display:grid;gap:8px}\n");
+        touch($edited, $t);
+        clearstatcache();
+        $this->assertNull(AssetBundle::url($this->root), 'same second, different size');
+    }
+
+    public function test_a_manifest_without_a_signature_is_not_trusted(): void
+    {
+        $this->seedSources();
+        $r = AssetBundle::build($this->root);
+        $path = $this->root . '/assets/dist/manifest.json';
+        $m = json_decode((string) file_get_contents($path), true);
+        unset($m['sig']);
+        file_put_contents($path, json_encode($m));
+        $this->assertNull(AssetBundle::url($this->root), 'every bundle built before this fix is rebuilt once');
+    }
+
     public function test_no_manifest_means_no_bundle(): void
     {
         $this->seedSources();
