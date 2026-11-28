@@ -6,7 +6,6 @@ namespace Tests\Unit;
 use AfricaGates\Admin\Services\ConsoleAlerts;
 use AfricaGates\Services\MaintenanceGate;
 use AfricaGates\Services\PlannedWork;
-use AfricaGates\Services\PopupCard;
 use AfricaGates\Services\SiteNotice;
 use AfricaGates\Services\StatusAlert;
 use AfricaGates\Support\PublicFault;
@@ -39,7 +38,6 @@ final class SiteNoticeTest extends TestCase
 
     protected function tearDown(): void
     {
-        unset($_SERVER['REQUEST_URI']);
         ChromeRender::$brandedErrors = false;
         parent::tearDown();
     }
@@ -114,7 +112,7 @@ final class SiteNoticeTest extends TestCase
         $this->assertSame([], SiteNotice::forPage('/status'), '/status states planned work itself');
     }
 
-    // ── the pop-up card (owner, 17 Nov 2026; one card per visit, 27 Nov 2026) ─
+    // ── the pop-up card (owner, 17 Nov 2026) ─────────────────────────────────
 
     public function test_the_pop_up_card_is_drawn_once_and_never_for_a_page_fetched_ahead(): void
     {
@@ -122,31 +120,22 @@ final class SiteNoticeTest extends TestCase
             'announce_popup' => '1', 'announce_title' => 'Voting is extended to Friday',
             'announce_body' => "You have three more days.\n\nTell one more person <b>today</b>.",
             'announce_image' => '/assets/img/announce.gif', 'announce_image_alt' => 'A gift box opening']);
-        // Not a notice any more: Services\PopupCard draws it (the slim row stays the reminder).
-        $this->assertSame(['announce'], array_column(SiteNotice::forPage('/privacy'), 'kind'));
-
         $_SESSION = [];
         $_SERVER['HTTP_SEC_PURPOSE'] = 'prefetch';
         try {
-            $this->assertNull(PopupCard::forPage('/privacy'), 'a page fetched ahead of a click drew the card');
+            $this->assertContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'));
+            $this->assertContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'), 'a page fetched ahead of a click spent the card');
         } finally {
             unset($_SERVER['HTTP_SEC_PURPOSE']);
         }
-        $card = PopupCard::forPage('/privacy');
-        $this->assertSame('launch', $card['kind'] ?? null, 'an operator pop-up with an image is the launch card');
-        $this->assertNotNull(PopupCard::forPage('/privacy'), 'drawn is not seen: only opening it spends it');
-        $this->assertTrue(PopupCard::markSeen($card['key']));
-        $this->assertNull(PopupCard::forPage('/privacy'), 'the card drawn twice to one visitor');
+        $this->assertContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'));
+        $this->assertSame(['announce'], array_column(SiteNotice::forPage('/privacy'), 'kind'), 'the card drawn twice to one visitor');
         $_SESSION = [];
-        $this->assertNull(PopupCard::forPage('/vote/x', true), 'a card over a ballot');
+        $this->assertNotContains('popup', array_column(SiteNotice::forPage('/vote/x', true), 'kind'), 'a card over a ballot');
 
         $_SESSION = [];
-        // The layout reads the path from REQUEST_URI (container.php `request_path`); another test may
-        // have left a sign-in or admin path there, where the card rightly never shows.
-        $_SERVER['REQUEST_URI'] = '/privacy';
-        $html = ChromeRender::html('/privacy', [], [\AfricaGates\Services\CookiePrefs::COOKIE => rawurlencode((string) json_encode(['v' => \AfricaGates\Services\CookiePrefs::VERSION, 'preferences' => false, 'analytics' => false, 'marketing' => false]))]);
-        $this->assertStringContainsString('class="ag-popup ag-popup--launch', $html);
-        $this->assertStringContainsString('closedby="any"', $html);
+        $html = ChromeRender::html('/privacy');
+        $this->assertStringContainsString('class="ag-annc"', $html);
         $this->assertStringContainsString('Voting is extended to Friday', $html);
         $this->assertStringContainsString('&lt;b&gt;today&lt;/b&gt;', $html, 'the message printed as HTML');
         $this->assertStringContainsString('src="/assets/img/announce.gif" alt="A gift box opening"', $html);

@@ -288,9 +288,8 @@
         {%- elseif announce_state.ended %}Not showing: its end time has passed. Clear the end time, or the text, to tidy up.
         {%- else %}Nothing is showing. Type a sentence to put it at the top of every public page.{% endif -%}
       </p>
-      {#- The pop-up card (SiteNotice::popup, drawn by Services\PopupCard since 27 Nov 2026): the
-          same announcement as a card, shown once to each visitor, first in the one-card-a-visit
-          order, and never on a ballot, a checkout, a sign-in screen or over the cookie notice. -#}
+      {#- The pop-up card (SiteNotice::popup): the same announcement, as a card with an image
+          or GIF, shown once to each visitor and never on a ballot or a checkout. -#}
       <div><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="announce_popup" value="1"{{ values.announce_popup|default('') == '1' ? ' checked' }}> Also show it as a pop-up card, once to each visitor</label></div>
       <div><label for="f-announce_title">Pop-up title</label><input type="text" name="announce_title" id="f-announce_title" maxlength="90" value="{{ values.announce_title|default('') }}" placeholder="Voting is extended to Friday"></div>
       <div><label for="f-announce_body">Pop-up message <small>a blank line starts a new paragraph</small></label><textarea name="announce_body" id="f-announce_body" rows="4" maxlength="600" placeholder="A few short lines: what changed, and what to do.">{{ values.announce_body|default('') }}</textarea></div>
@@ -300,7 +299,7 @@
       </div>
       <p style="margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--cn-soft)">
         {%- if announce_state.bad_image %}<strong style="color:var(--cn-ink)">The image is not shown:</strong> use a path on this site or an address starting <code>https://</code>. {% endif -%}
-        {%- if announce_state.popup %}The pop-up is on: each visitor sees it once, a few seconds into a visit, with the banner's link as its button. With an image it is the wide card with the image as its header; without one, the card with the megaphone. It comes before the nominee, season and welcome-back cards, which wait for a later visit.
+        {%- if announce_state.popup %}The pop-up is on: each visitor sees it once, over the first page they open, with the banner's link as its button.
         {%- elseif values.announce_popup|default('') == '1' %}The pop-up is switched on but not showing: it needs the banner text above and a title.
         {%- else %}The pop-up is off.{% endif -%}
       </p>
