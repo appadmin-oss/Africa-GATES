@@ -24,7 +24,11 @@
 .lx-m-sunny{ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M98.0%2050.0L97.6%2052.5L96.3%2054.9L94.5%2057.0L92.3%2059.0L90.1%2060.7L88.2%2062.4L86.8%2064.1L86.0%2066.0L85.8%2068.2L86.0%2070.8L86.3%2073.5L86.4%2076.5L86.2%2079.3L85.4%2081.9L83.9%2083.9L81.9%2085.4L79.3%2086.2L76.5%2086.4L73.5%2086.3L70.8%2086.0L68.2%2085.8L66.0%2086.0L64.1%2086.8L62.4%2088.2L60.7%2090.1L59.0%2092.3L57.0%2094.5L54.9%2096.3L52.5%2097.6L50.0%2098.0L47.5%2097.6L45.1%2096.3L43.0%2094.5L41.0%2092.3L39.3%2090.1L37.6%2088.2L35.9%2086.8L34.0%2086.0L31.8%2085.8L29.2%2086.0L26.5%2086.3L23.5%2086.4L20.7%2086.2L18.1%2085.4L16.1%2083.9L14.6%2081.9L13.8%2079.3L13.6%2076.5L13.7%2073.5L14.0%2070.8L14.2%2068.2L14.0%2066.0L13.2%2064.1L11.8%2062.4L9.9%2060.7L7.7%2059.0L5.5%2057.0L3.7%2054.9L2.4%2052.5L2.0%2050.0L2.4%2047.5L3.7%2045.1L5.5%2043.0L7.7%2041.0L9.9%2039.3L11.8%2037.6L13.2%2035.9L14.0%2034.0L14.2%2031.8L14.0%2029.2L13.7%2026.5L13.6%2023.5L13.8%2020.7L14.6%2018.1L16.1%2016.1L18.1%2014.6L20.7%2013.8L23.5%2013.6L26.5%2013.7L29.2%2014.0L31.8%2014.2L34.0%2014.0L35.9%2013.2L37.6%2011.8L39.3%209.9L41.0%207.7L43.0%205.5L45.1%203.7L47.5%202.4L50.0%202.0L52.5%202.4L54.9%203.7L57.0%205.5L59.0%207.7L60.7%209.9L62.4%2011.8L64.1%2013.2L66.0%2014.0L68.2%2014.2L70.8%2014.0L73.5%2013.7L76.5%2013.6L79.3%2013.8L81.9%2014.6L83.9%2016.1L85.4%2018.1L86.2%2020.7L86.4%2023.5L86.3%2026.5L86.0%2029.2L85.8%2031.8L86.0%2034.0L86.8%2035.9L88.2%2037.6L90.1%2039.3L92.3%2041.0L94.5%2043.0L96.3%2045.1L97.6%2047.5Z%27/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M98.0%2050.0L97.6%2052.5L96.3%2054.9L94.5%2057.0L92.3%2059.0L90.1%2060.7L88.2%2062.4L86.8%2064.1L86.0%2066.0L85.8%2068.2L86.0%2070.8L86.3%2073.5L86.4%2076.5L86.2%2079.3L85.4%2081.9L83.9%2083.9L81.9%2085.4L79.3%2086.2L76.5%2086.4L73.5%2086.3L70.8%2086.0L68.2%2085.8L66.0%2086.0L64.1%2086.8L62.4%2088.2L60.7%2090.1L59.0%2092.3L57.0%2094.5L54.9%2096.3L52.5%2097.6L50.0%2098.0L47.5%2097.6L45.1%2096.3L43.0%2094.5L41.0%2092.3L39.3%2090.1L37.6%2088.2L35.9%2086.8L34.0%2086.0L31.8%2085.8L29.2%2086.0L26.5%2086.3L23.5%2086.4L20.7%2086.2L18.1%2085.4L16.1%2083.9L14.6%2081.9L13.8%2079.3L13.6%2076.5L13.7%2073.5L14.0%2070.8L14.2%2068.2L14.0%2066.0L13.2%2064.1L11.8%2062.4L9.9%2060.7L7.7%2059.0L5.5%2057.0L3.7%2054.9L2.4%2052.5L2.0%2050.0L2.4%2047.5L3.7%2045.1L5.5%2043.0L7.7%2041.0L9.9%2039.3L11.8%2037.6L13.2%2035.9L14.0%2034.0L14.2%2031.8L14.0%2029.2L13.7%2026.5L13.6%2023.5L13.8%2020.7L14.6%2018.1L16.1%2016.1L18.1%2014.6L20.7%2013.8L23.5%2013.6L26.5%2013.7L29.2%2014.0L31.8%2014.2L34.0%2014.0L35.9%2013.2L37.6%2011.8L39.3%209.9L41.0%207.7L43.0%205.5L45.1%203.7L47.5%202.4L50.0%202.0L52.5%202.4L54.9%203.7L57.0%205.5L59.0%207.7L60.7%209.9L62.4%2011.8L64.1%2013.2L66.0%2014.0L68.2%2014.2L70.8%2014.0L73.5%2013.7L76.5%2013.6L79.3%2013.8L81.9%2014.6L83.9%2016.1L85.4%2018.1L86.2%2020.7L86.4%2023.5L86.3%2026.5L86.0%2029.2L85.8%2031.8L86.0%2034.0L86.8%2035.9L88.2%2037.6L90.1%2039.3L92.3%2041.0L94.5%2043.0L96.3%2045.1L97.6%2047.5Z%27/%3E%3C/svg%3E") center/contain no-repeat }
 .lx-m-burst{ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M98.0%2050.0L97.1%2052.5L94.6%2054.7L91.2%2056.5L87.8%2058.0L85.1%2059.4L83.8%2061.0L83.9%2063.0L85.3%2065.7L87.2%2069.0L88.9%2072.4L89.6%2075.7L88.8%2078.2L86.7%2079.7L83.4%2080.0L79.5%2079.5L75.9%2078.7L72.9%2078.3L70.9%2078.7L69.8%2080.5L69.3%2083.5L69.0%2087.2L68.3%2091.0L66.9%2094.0L64.8%2095.7L62.2%2095.6L59.3%2093.9L56.5%2091.2L54.0%2088.4L51.9%2086.3L50.0%2085.5L48.1%2086.3L46.0%2088.4L43.5%2091.2L40.7%2093.9L37.8%2095.6L35.2%2095.7L33.1%2094.0L31.7%2091.0L31.0%2087.2L30.7%2083.5L30.2%2080.5L29.1%2078.7L27.1%2078.3L24.1%2078.7L20.5%2079.5L16.6%2080.0L13.3%2079.7L11.2%2078.2L10.4%2075.7L11.1%2072.4L12.8%2069.0L14.7%2065.7L16.1%2063.0L16.2%2061.0L14.9%2059.4L12.2%2058.0L8.8%2056.5L5.4%2054.7L2.9%2052.5L2.0%2050.0L2.9%2047.5L5.4%2045.3L8.8%2043.5L12.2%2042.0L14.9%2040.6L16.2%2039.0L16.1%2037.0L14.7%2034.3L12.8%2031.0L11.1%2027.6L10.4%2024.3L11.2%2021.8L13.3%2020.3L16.6%2020.0L20.5%2020.5L24.1%2021.3L27.1%2021.7L29.1%2021.3L30.2%2019.5L30.7%2016.5L31.0%2012.8L31.7%209.0L33.1%206.0L35.2%204.3L37.8%204.4L40.7%206.1L43.5%208.8L46.0%2011.6L48.1%2013.7L50.0%2014.5L51.9%2013.7L54.0%2011.6L56.5%208.8L59.3%206.1L62.2%204.4L64.8%204.3L66.9%206.0L68.3%209.0L69.0%2012.8L69.3%2016.5L69.8%2019.5L70.9%2021.3L72.9%2021.7L75.9%2021.3L79.5%2020.5L83.4%2020.0L86.7%2020.3L88.8%2021.8L89.6%2024.3L88.9%2027.6L87.2%2031.0L85.3%2034.3L83.9%2037.0L83.8%2039.0L85.1%2040.6L87.8%2042.0L91.2%2043.5L94.6%2045.3L97.1%2047.5Z%27/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Cpath%20d%3D%27M98.0%2050.0L97.1%2052.5L94.6%2054.7L91.2%2056.5L87.8%2058.0L85.1%2059.4L83.8%2061.0L83.9%2063.0L85.3%2065.7L87.2%2069.0L88.9%2072.4L89.6%2075.7L88.8%2078.2L86.7%2079.7L83.4%2080.0L79.5%2079.5L75.9%2078.7L72.9%2078.3L70.9%2078.7L69.8%2080.5L69.3%2083.5L69.0%2087.2L68.3%2091.0L66.9%2094.0L64.8%2095.7L62.2%2095.6L59.3%2093.9L56.5%2091.2L54.0%2088.4L51.9%2086.3L50.0%2085.5L48.1%2086.3L46.0%2088.4L43.5%2091.2L40.7%2093.9L37.8%2095.6L35.2%2095.7L33.1%2094.0L31.7%2091.0L31.0%2087.2L30.7%2083.5L30.2%2080.5L29.1%2078.7L27.1%2078.3L24.1%2078.7L20.5%2079.5L16.6%2080.0L13.3%2079.7L11.2%2078.2L10.4%2075.7L11.1%2072.4L12.8%2069.0L14.7%2065.7L16.1%2063.0L16.2%2061.0L14.9%2059.4L12.2%2058.0L8.8%2056.5L5.4%2054.7L2.9%2052.5L2.0%2050.0L2.9%2047.5L5.4%2045.3L8.8%2043.5L12.2%2042.0L14.9%2040.6L16.2%2039.0L16.1%2037.0L14.7%2034.3L12.8%2031.0L11.1%2027.6L10.4%2024.3L11.2%2021.8L13.3%2020.3L16.6%2020.0L20.5%2020.5L24.1%2021.3L27.1%2021.7L29.1%2021.3L30.2%2019.5L30.7%2016.5L31.0%2012.8L31.7%209.0L33.1%206.0L35.2%204.3L37.8%204.4L40.7%206.1L43.5%208.8L46.0%2011.6L48.1%2013.7L50.0%2014.5L51.9%2013.7L54.0%2011.6L56.5%208.8L59.3%206.1L62.2%204.4L64.8%204.3L66.9%206.0L68.3%209.0L69.0%2012.8L69.3%2016.5L69.8%2019.5L70.9%2021.3L72.9%2021.7L75.9%2021.3L79.5%2020.5L83.4%2020.0L86.7%2020.3L88.8%2021.8L89.6%2024.3L88.9%2027.6L87.2%2031.0L85.3%2034.3L83.9%2037.0L83.8%2039.0L85.1%2040.6L87.8%2042.0L91.2%2043.5L94.6%2045.3L97.1%2047.5Z%27/%3E%3C/svg%3E") center/contain no-repeat }
 
-/* The page. overflow-x:clip (not hidden) so the steps can stick inside .ag-main. */
+/* The page. overflow-x:clip (not hidden) so the steps can stick inside .ag-main.
+   SCROLL EFFECTS NEED `clip`, NEVER `hidden`, ON ANY BOX THAT HOLDS ONE (28 Nov 2026): a box
+   with overflow:hidden is a scroll container, so a view() timeline inside it measures that
+   box (which never scrolls) instead of .ag-main, and the effect silently never plays. That
+   is what stopped the hero shapes' parallax and the big heart's zoom on the site. */
 .lx{ position:relative; overflow-x:clip; background:var(--ag-gold-wash-2); color:var(--ag-ink) }
 .lx-in{ position:relative; max-width:1180px; margin:0 auto; padding:0 20px }
 .lx img{ display:block }
@@ -75,7 +79,7 @@
 @keyframes lx-mq{ to{ transform:translateX(-50%) } }
 
 /* ── 1 · Hero ─────────────────────────────────────────────────────────────── */
-.lx-hero{ position:relative; overflow:hidden; padding:36px 0 110px }
+.lx-hero{ position:relative; overflow:clip; padding:36px 0 110px }
 .lx-h1{ margin:0; font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-52); line-height:1; letter-spacing:-.03em }
 .lx-h1__row{ display:block; animation:lx-up 1s var(--ag-ease-pop) both }
 .lx-h1__row + .lx-h1__row{ animation-delay:.12s }
@@ -115,7 +119,7 @@
 .lx-big__heart{ width:.5em; height:.5em; margin-left:.12em; vertical-align:.05em }
 .lx-big__heart svg{ width:100%; height:100% }
 .lx-bigheart{ position:relative; margin-top:28px }
-.lx-bigheart__m{ position:relative; width:100%; aspect-ratio:1 / .94; overflow:hidden; background:var(--ag-green-light); margin-bottom:16px }
+.lx-bigheart__m{ position:relative; width:100%; aspect-ratio:1 / .94; overflow:clip; background:var(--ag-green-light); margin-bottom:16px }
 .lx-bigheart__m img{ width:100%; height:100%; object-fit:cover; object-position:50% 35% }
 .lx-bigheart__s1, .lx-bigheart__s2, .lx-bigheart__k1, .lx-bigheart__k2, .lx-bigheart__k3{ display:none }
 .lx-bigheart__s1{ width:16%; aspect-ratio:1; right:4%; top:2%; color:var(--ag-gold); z-index:2 }
@@ -139,7 +143,7 @@
 .lx-fact b{ display:block; font-size:var(--ag-fs-17) }
 .lx-fact span{ color:var(--ag-green-edge) }
 .lx-cloud{ position:relative; aspect-ratio:1 / .9 }
-.lx-cloud__m{ position:absolute; inset:6% 10%; overflow:hidden; background:var(--ag-green) }
+.lx-cloud__m{ position:absolute; inset:6% 10%; overflow:clip; background:var(--ag-green) }
 .lx-cloud__m img{ width:100%; height:100%; object-fit:cover; object-position:50% 25% }
 .lx-cloud__s1{ width:20%; aspect-ratio:1; right:0; bottom:4%; color:var(--ag-gold); z-index:2 }
 .lx-stations{ list-style:none; margin:0; padding:0 }
@@ -181,6 +185,25 @@
 .lx-trust i.is-live{ background:var(--ag-gold-wash); color:var(--ag-live) }
 .lx-trust b{ font-size:var(--ag-fs-17) }
 .lx-trust span{ font-size:var(--ag-fs-15); line-height:1.55; color:var(--ag-ink-2) }
+
+/* ── 6b · From the street (owner, 28 Nov 2026) ─────────────────────────────
+   Plain photographs of real people: nothing masks or covers a face. Phone: a swipe row that
+   starts at the gutter and peeks the next photo; wide: three across, the middle one lower. */
+.lx-street{ list-style:none; margin:36px 0 0; padding:0 20px 8px; display:grid; grid-auto-flow:column; grid-auto-columns:78%; gap:14px;
+  overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:20px; scrollbar-width:none; overscroll-behavior-x:contain }
+.lx-street::-webkit-scrollbar{ display:none }
+.lx-street li{ scroll-snap-align:start; margin:0 }
+.lx-street .lx-rv{ animation:none }
+.lx-street figure{ margin:0 }
+.lx-street img{ display:block; width:100%; height:auto; aspect-ratio:4 / 5; object-fit:cover; border-radius:var(--ag-r-24); background:var(--ag-green-light) }
+.lx-street figcaption{ margin-top:10px; padding-inline:4px; font-size:var(--ag-fs-13); line-height:1.45; color:var(--ag-soft) }
+@media (min-width:600px){
+  .lx-street{ padding-inline:32px; scroll-padding-inline:32px; grid-auto-columns:44% }
+}
+@media (min-width:1024px){
+  .lx-street{ max-width:1180px; margin:56px auto 0; padding:0 32px; overflow:visible; grid-auto-flow:row; grid-template-columns:repeat(3, 1fr); gap:24px; align-items:start }
+  .lx-street li:nth-child(2){ margin-top:64px }
+}
 
 /* ── 7 · Pass it on ───────────────────────────────────────────────────────── */
 .lx-sec--white{ background:var(--ag-surface) }

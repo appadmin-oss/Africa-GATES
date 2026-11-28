@@ -37,6 +37,7 @@ How it works is four beats, shown on the page as four giant words:
 | `templates/pages/love-exchange.twig` | **new** | The page. It extends `layout/shell.twig`, so the header, brand app bar, site notices, footer, tab bar and Gee all come from the shell. |
 | `public/assets/css/components/love-exchange.css` | **new** | The page's only stylesheet. CSS only, with no script. |
 | `public/assets/img/love-exchange/rosebush.webp` | **new** (125 KB, 1600×1000) | The rose-bush texture that fills the word "love." in the closing section. It's an illustration drawn for this page, not a photo. |
+| `public/assets/img/love-exchange/street-love.webp`, `street-banner.webp`, `street-team.webp` | **new** (85 KB, 36 KB, 95 KB; 4:5) | The #LoveInAlimosho street-campaign photos in section 6b, supplied by the owner on 28 Nov 2026. Resized to 900 px wide max, WebP at quality 80. |
 | `src/routes.php` | **modified** (+11 lines) | `GET /love-exchange`, inserted in the public group just above `/legal`. |
 | `templates/partials/site-notice.twig` | **modified** (+5 lines) | A page may set `{% set own_announcement = true %}`. The operator's announcement banner then steps aside on that page, so a reader never sees two announcements stacked (owner). Planned-work notices are unaffected. Love Exchange sets it, because its pilot row is the page's announcement. |
 | `templates/partials/site-footer.twig` | **modified** (+1 line) | "Love Exchange" in the footer's **Initiative** column, after Volunteer. `PublicIaTest` requires every public page to be linked from a template. Initiative is used rather than Explore because Awards and Explore mirror the header's two panels page for page (`SiteHeaderTest`). |
@@ -92,6 +93,7 @@ All copy goes through `|trans`. Class prefix: `lx-`.
 | 4 | Love Stations `#lx-stations` | `green-deep` | Heading, copy, three facts. A volunteer photo in a **flower** mask, ringed by the seven station chips (Ikotun's dot is a red heart). | The chips bob, the sunny shape drifts |
 | 5 | Four ways in `#lx-ways` | `gold-wash-2` | Cards: I give (`gold`, red heart icon) · I need help (`surface`) · I volunteer (`green-light`) · I exchange (`green`, "Coming soon"). Each has a spinning Material-style shape in its corner. | Lift and tilt on hover |
 | 6 | Promises `.lx-sec--leaf` | `green-light` | Four white cards: names private · checked · safe hand-overs · closed only by them | Come into focus on scroll |
+| 6b | From the street `.lx-sec--mint` + `.lx-street` *(added 28 Nov 2026)* | `green-wash` | "It started on these streets." / "Before there was a page, there was #LoveInAlimosho." Three real photos of the #LoveInAlimosho street campaign (`street-love.webp`, `street-banner.webp`, `street-team.webp`, 4:5, rounded 24) with **subtle captions** (`fs-13`, `soft`). Plain photographs: no masks or shapes over faces. Every image has a full `alt`. | Phones and tablets: a swipe row with scroll-snap that peeks the next photo. Desktop: three across, the middle one 64 px lower. Each rises in on scroll. |
 | 7 | Pass it on `.lx-sec--white` | `surface` | Beating red heart, "Pass it on.", one line, Invite on WhatsApp · Copy your link | — |
 | 8 | Close `.lx-sec--end` | `gold` | "Transcend into **love.**" — the word *love.* is **filled with the rose-bush texture** (`background-clip:text`). Buttons: I want to give · I need help (white). Flower shape, big red heart, sparks. | The rose texture pans on scroll. The footer meets this block **with no gap** (`.ag-main:has(.lx) > .ag-foot{margin-top:0}`). |
 
@@ -219,6 +221,10 @@ The generator script is in the package (`tools/gen-love-exchange.py`). It writes
 | Alt text | A teacher helps two pupils with their schoolwork. · A smiling young volunteer holding a clipboard. |
 
 ---
+
+**Added 28 Nov 2026, section 6b (From the street):** "It started on these streets." · "Before there was a page, there was #LoveInAlimosho." · Captions: "Provoke Someone To Love Today, by the roadside." · "#LoveInAlimosho, across the road." · "The first volunteers, Alimosho."
+
+**Scroll fix, 28 Nov 2026.** Three scroll effects never played on the site: the hero shapes' parallax, the big heart's photo zoom, and (on phones) the street photos' reveal. The cause was `overflow:hidden` on `.lx-hero`, `.lx-bigheart__m` and `.lx-cloud__m`. A box with `overflow:hidden` is a scroll container, so a `view()` timeline inside it measured that box, which never scrolls, instead of `.ag-main`. Those boxes now use `overflow:clip`, which clips the same way but is not a scroll container. The street row, which scrolls sideways on phones, now reveals as one block. Checked with `document.getAnimations()`: every view timeline on the page now resolves to `.ag-main`. **Rule: never use `overflow:hidden` on a box that holds a scroll effect; use `clip`.**
 
 ## 8. Design decisions, and why (so nobody undoes them by accident)
 
