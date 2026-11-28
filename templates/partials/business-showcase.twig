@@ -1,0 +1,39 @@
+{#
+  A nominee's or a profile's business (Services\Business\Showcase), on the vote page and the
+  registry profile. `biz` is a CLEANED document: every link in it was built by the showcase
+  from parsed parts, never stored as an href. Outbound links are `nofollow ugc` — the owner
+  wrote them, and the platform does not vouch for where they lead.
+
+  Vars: biz, first (how the person is addressed), enquire (bool: the form is on this page).
+#}
+<section class="bz" id="business" aria-labelledby="bz-h">
+  <p class="bz__k">{{ 'What %first% does'|trans({'%first%': first}) }}</p>
+  <h2 class="bz__t" id="bz-h">{{ biz.name }}</h2>
+  {% if biz.tagline %}<p class="bz__line">{{ biz.tagline }}</p>{% endif %}
+  <p class="bz__meta">{{ biz.sector_label|trans }}{% if biz.place %} · {{ biz.place }}{% endif %}</p>
+  {% for para in biz.paragraphs %}<p class="bz__p">{{ para }}</p>{% endfor %}
+  {% if biz.products|length %}
+    <h3 class="bz__sub">{{ 'What they offer'|trans }}</h3>
+    <ul class="bz-items">
+      {% for it in biz.products %}
+        <li class="bz-item">
+          <span class="bz-item__t">{{ it.title }}</span>
+          {% if it.text %}<span class="bz-item__x">{{ it.text }}</span>{% endif %}
+          {% if it.price %}<span class="bz-item__p">₦{{ it.price|number_format }}</span>{% endif %}
+          {% if it.url %}<a class="bz-item__a" href="{{ it.url }}" rel="nofollow noopener ugc">{{ 'More about %t%'|trans({'%t%': it.title}) }}</a>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if biz.links|length %}
+    <ul class="bz-links" aria-label="{{ 'Where to find %n%'|trans({'%n%': biz.name}) }}">
+      {% for l in biz.links %}
+        <li><a class="bz-link" href="{{ l.href }}" rel="nofollow noopener ugc"><span class="bz-link__k">{{ l.label }}</span><span class="bz-link__v">{{ l.shown }}</span></a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <div class="bz-acts">
+    {% if enquire %}<a class="bz-cta" href="#enquire">{{ 'Work with %first%'|trans({'%first%': first}) }}</a>{% endif %}
+    <a class="bz-more" href="/businesses">{{ 'More nominee businesses'|trans }}</a>
+  </div>
+</section>

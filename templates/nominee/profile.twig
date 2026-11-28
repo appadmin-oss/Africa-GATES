@@ -339,6 +339,137 @@
     </section>
     {% endif %}
 
+    {# ── Your business, the people who want to work with you, your reach, and your badge
+       (Services\Business) — once approved. The showcase shows on the vote page and, where you
+       stand as a registry profile, on it too; the enquiries arrive by email AND wait here. ── #}
+    {% if business_form|default(null) %}
+    <section class="nm-card" id="nm-business" aria-labelledby="nm-business-h">
+      <div class="nm-card__top"><h2 class="nm-card__h" id="nm-business-h">Your business</h2>{% if business %}<span class="nm-chip nm-chip--ok">On your page</span>{% endif %}</div>
+      <p class="nm-hint">Everybody who opens your vote page to vote for you sees what you do, how to reach your business, and a button to work with you. The same for every nominee; nobody pays for it.</p>
+      {% if business %}
+        <dl class="nm-facts"><div><dt>Name</dt><dd>{{ business.name }}</dd></div>{% if business.tagline %}<div><dt>Line</dt><dd>{{ business.tagline }}</dd></div>{% endif %}<div><dt>Sector</dt><dd>{{ business.sector_label }}{% if business.place %} · {{ business.place }}{% endif %}</dd></div>{% if business.products|length %}<div><dt>Offers</dt><dd>{{ business.products|map(it => it.title)|join(', ') }}</dd></div>{% endif %}</dl>
+      {% endif %}
+      <details class="nm-edit"{{ not business or open == 'business' ? ' open' }}>
+        <summary>{{ business ? 'Update' : 'Add your business' }}</summary>
+        {% include 'partials/business-form.twig' with {action: base, do: 'business', id: 'nmBiz', f: business_form,
+            sectors: business_meta.sectors, countries: business_meta.countries,
+            c: {form: 'nm-form', f: 'ap-f', l: 'ap-f__l', h: 'ap-f__h', in: 'ap-in', btn: 'ap-btn ap-btn--go', group: 'nm-group', legend: ''}} only %}
+      </details>
+    </section>
+
+    <section class="nm-card" id="nm-enquiries" aria-labelledby="nm-enquiries-h">
+      <div class="nm-card__top"><h2 class="nm-card__h" id="nm-enquiries-h">People who want to work with you</h2>{% if enquiries_unread %}<span class="nm-chip nm-chip--todo">{{ enquiries_unread }} new</span>{% endif %}</div>
+      <p class="nm-hint">From the “Work with me” form on your pages. We email each one to you; your own email and phone are never shown to them. Reply from your own inbox or phone.</p>
+      {% if enquiries|length %}
+        <ul class="nm-rows">
+          {% for q in enquiries %}
+            <li>
+              <span class="nm-rows__t">{{ q.name }}<span>{{ q.created_at|date('j M Y, H:i') }}{% if q.email %} · {{ q.email }}{% endif %}{% if q.phone %} · {{ q.phone }}{% endif %}{% if not q.mailed_at %} · not emailed to you{% endif %}</span></span>
+              {% if q.read_at %}<span class="nm-chip nm-chip--ok">Read</span>{% else %}
+                <form method="post" action="{{ base }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="do" value="enquiry_read"><input type="hidden" name="enquiry" value="{{ q.id }}">
+                  <button class="nm-x" type="submit">Mark as read<span class="ap-sr"> — {{ q.name }}</span></button></form>
+              {% endif %}
+              <p class="nm-text nm-enq">{{ q.message }}</p>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="nm-text">Nobody has written yet. Add your business above, and share your vote page: the form is at the bottom of it.</p>
+      {% endif %}
+    </section>
+
+    {% if insights|default(null) %}
+    <section class="nm-card" id="nm-reach" aria-labelledby="nm-reach-h">
+      <div class="nm-card__top"><h2 class="nm-card__h" id="nm-reach-h">Your reach</h2></div>
+      <dl class="nm-stats">
+        <div><dt>visits in 7 days</dt><dd class="nm-stats__num">{{ insights.visits.d7|number_format }}</dd></div>
+        <div><dt>votes in 7 days</dt><dd class="nm-stats__num">{{ insights.votes.d7|number_format }}</dd></div>
+        <div><dt>enquiries in 7 days</dt><dd class="nm-stats__num">{{ insights.enquiries.d7|number_format }}</dd></div>
+      </dl>
+      <table class="nm-table">
+        <caption class="nm-hint">Where your visitors came from</caption>
+        <thead><tr><th scope="col">From</th><th scope="col">Last 7 days</th><th scope="col">Last 30 days</th></tr></thead>
+        <tbody>
+          {% for row in insights.sources %}<tr><th scope="row">{{ row.label }}</th><td>{{ row.d7|number_format }}</td><td>{{ row.d30|number_format }}</td></tr>{% endfor %}
+          <tr><th scope="row">Your vote page</th><td>{{ insights.pages.vote.d7|number_format }}</td><td>{{ insights.pages.vote.d30|number_format }}</td></tr>
+          {% if insights.pages.profile.d30 %}<tr><th scope="row">Your registry profile</th><td>{{ insights.pages.profile.d7|number_format }}</td><td>{{ insights.pages.profile.d30|number_format }}</td></tr>{% endif %}
+          <tr><th scope="row">Through your own links below</th><td>{{ insights.shared.d7|number_format }}</td><td>{{ insights.shared.d30|number_format }}</td></tr>
+          <tr><th scope="row">Votes for you</th><td>{{ insights.votes.d7|number_format }}</td><td>{{ insights.votes.d30|number_format }}</td></tr>
+          <tr><th scope="row">Enquiries</th><td>{{ insights.enquiries.d7|number_format }}</td><td>{{ insights.enquiries.d30|number_format }}</td></tr>
+        </tbody>
+      </table>
+      <p class="nm-hint">A visit counts when it <b>started</b> on your vote page, one of its share pages, or your profile — the people your links bring. Somebody who arrives elsewhere and clicks through is not counted. Only visitors who allow measurement are counted (see <a href="/cookies">cookies</a>), and bots and our own staff never are, so the real number is higher.{% if not insights.tracked %} Visit counting is not set up on this site yet.{% endif %}</p>
+      {% if insights.links|length %}
+        <h3 class="nm-sub">Your own links, to share</h3>
+        <p class="nm-hint">Each opens your vote page and tells this table where the visit came from. Use the WhatsApp one in WhatsApp, and so on.</p>
+        <ul class="nm-rows">
+          {% for l in insights.links %}<li><label class="ap-f" for="nmLink-{{ l.key }}"><span class="ap-f__l">{{ l.label }}</span><input class="ap-in" id="nmLink-{{ l.key }}" value="{{ l.href }}" readonly spellcheck="false"></label></li>{% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {# ── Moments to post (Services\Business\Moments): only what the record holds — a supporter
+       count, a place in the public race while it is still true, a published shortlist, and a
+       result only once it is announced. ── #}
+    <section class="nm-card" id="nm-moments" aria-labelledby="nm-moments-h">
+      <div class="nm-card__top"><h2 class="nm-card__h" id="nm-moments-h">Moments to post</h2></div>
+      {% if moments|default([])|length %}
+        <p class="nm-hint">Each comes with a card for your status and one for your feed, and a caption you can post as it is. We email you when a new one is ready.</p>
+        <ul class="nm-moments">
+          {% for m in moments %}
+            <li class="nm-moment">
+              <img class="nm-moment__img" src="{{ m.cards.square }}" alt="{{ m.words }}" width="160" height="160" loading="lazy">
+              <div class="nm-moment__b">
+                <p class="nm-sub">{{ m.words }}</p>
+                <label class="ap-f" for="nmCap{{ loop.index }}"><span class="ap-f__l">Caption</span>
+                  <textarea class="ap-in" id="nmCap{{ loop.index }}" rows="3" readonly>{{ m.caption }}</textarea></label>
+                <p class="nm-links">
+                  <a href="{{ m.share.whatsapp }}" rel="noopener">Share on WhatsApp</a>
+                  <a href="{{ m.share.x }}" rel="noopener">Post on X</a>
+                  <a href="{{ m.share.facebook }}" rel="noopener">Share on Facebook</a>
+                  <a href="{{ m.cards.status }}" download>Status card</a>
+                  <a href="{{ m.cards.square }}" download>Feed card</a>
+                </p>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+        <p class="nm-hint">Instagram has no share link from a web page: download a card and post it from the app, with the caption.</p>
+      {% else %}
+        <p class="nm-text">Nothing yet. When {{ constant('AfricaGates\\Services\\NomineeMilestones::PEOPLE')|first }} people have backed you, when you make the shortlist, or when a result is announced, a card appears here.</p>
+      {% endif %}
+    </section>
+
+    {% if writer|default(null) %}
+    <section class="nm-card" id="nm-writer" aria-labelledby="nm-writer-h">
+      <div class="nm-card__top"><h2 class="nm-card__h" id="nm-writer-h">Your press release and posts</h2>{% if writer.ai %}<span class="nm-chip nm-chip--ok">Written with AI, checked</span>{% endif %}</div>
+      <p class="nm-hint">{% if writer.ai %}Written by AI from your recorded facts, and checked: anything stating a figure or an award your record does not hold is thrown away.{% else %}Written from your recorded facts by a template{{ writer.available ? '' : ', because writing with AI is not set up on this site' }}.{% endif %} It is also on your press page.</p>
+      <p class="nm-sub">{{ writer.release.headline }}</p>
+      {% for para in writer.release.paragraphs %}<p class="nm-text">{{ para }}</p>{% endfor %}
+      {% for k, label in writer.labels %}
+        <label class="ap-f" for="nmPost-{{ k }}"><span class="ap-f__l">{{ label }} post</span>
+          <textarea class="ap-in" id="nmPost-{{ k }}" rows="4" readonly>{{ writer.posts[k] }}</textarea></label>
+      {% endfor %}
+      {% if writer.available %}
+        <form method="post" action="{{ base }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="do" value="press_ai">
+          <button class="ap-btn ap-btn--go" type="submit"{{ writer.left == 0 ? ' disabled' }}>{{ writer.ai ? 'Write a new version with AI' : 'Write it with AI' }}</button></form>
+        <p class="nm-hint">{{ writer.left == 0 ? 'No tries left today. Your current version is kept; try again tomorrow.' : (writer.left == 1 ? 'One try left today.' : writer.left ~ ' tries left today.') }}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if press|default(null) %}
+    <section class="nm-card" id="nm-press" aria-labelledby="nm-press-h">
+      <div class="nm-card__top"><h2 class="nm-card__h" id="nm-press-h">Your badge and press kit</h2></div>
+      <img class="nm-badge" src="{{ press.badge }}" alt="{{ press.word }} — Africa GATES Awards" width="{{ constant('AfricaGates\\Services\\Business\\PressKit::BADGE_W') }}" height="{{ constant('AfricaGates\\Services\\Business\\PressKit::BADGE_H') }}">
+      <label class="ap-f" for="nmEmbed"><span class="ap-f__l">Put the badge on your website</span><span class="ap-f__h">Copy this into your site. It links to your vote page and says “Winner”, “Runner-up” or “Finalist” by itself once a result is announced.</span>
+        <textarea class="ap-in" id="nmEmbed" rows="4" readonly spellcheck="false">{{ press.embed }}</textarea></label>
+      <p class="nm-links"><a href="{{ press.url }}">Your press kit: facts, photo and a press release</a></p>
+    </section>
+    {% endif %}
+    {% endif %}
+
     {# ── Thank your supporters (Services\NomineeThanks) — once approved. One message, sent once
        to everybody who backed them and can be reached; changeable for half an hour first. ── #}
     {% if thanks_on|default(false) %}

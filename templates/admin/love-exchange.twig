@@ -24,7 +24,7 @@
 {% if flash_error %}<div class="cn-error" role="alert"><span class="cn-error__t">That didn’t go through</span><span class="cn-error__m">{{ flash_error }}</span></div>{% endif %}
 
 {% if not ready %}
-  <div class="cn-card vl-sec">{{ kit.empty('The Love Exchange tables are not here yet', 'Apply the latest database update (2027_06_10_love_exchange) and come back.', 'users') }}</div>
+  <div class="cn-card vl-sec">{{ kit.empty('The Love Exchange tables are not here yet', 'Apply the latest database update (2027_06_14_love_exchange) and come back.', 'users') }}</div>
 {% elseif rows is empty %}
   <div class="cn-card vl-sec">{{ kit.empty(
     tab == 'check' ? 'Nothing waiting to be checked' : (tab == 'open' ? 'No open needs' : (tab == 'handed' ? 'Nothing waiting for a thank-you' : 'Nothing closed yet')),

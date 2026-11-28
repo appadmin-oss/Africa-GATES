@@ -144,6 +144,35 @@ final class HolidayTheme
         return self::$memo[$key] = self::resolve($userId, $today, $cdnCountry);
     }
 
+    /**
+     * The greeting for a visitor who is NOT signed in (owner, 27 Nov 2026): the same windows
+     * staff type at /admin/campaigns/greetings, only those meant for everyone (no country —
+     * nothing says where an anonymous visitor is), and with no name: "Merry Christmas", not
+     * "Merry Christmas, friend". Drawn as a pop-up card by Announcements\Picker, never as the
+     * members' banner. Null when no window is open today.
+     *
+     * @return array{slug:string, greeting:string, line:string, cta:string, href:string}|null
+     */
+    public static function forEveryone(?Carbon $now = null): ?array
+    {
+        if (!SchemaHas::table('gates_holidays')) return null;
+        $today = ($now ?? Carbon::now())->copy()->setTimezone(DisplayTime::zone())->toDateString();
+        try {
+            $r = DB::table('gates_holidays')->where('active', 1)->where('starts_on', '<=', $today)->where('ends_on', '>=', $today)
+                ->whereIn('slug', array_keys(self::THEMES))
+                ->where(static fn ($w) => $w->whereNull('country_code')->orWhere('country_code', ''))
+                ->orderByDesc('starts_on')->orderByDesc('id')->first();
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!$r) return null;
+        $v = self::view((string) $r->slug, '', (int) substr($today, 0, 4), isset($r->cta_programme_id) ? (int) $r->cta_programme_id : null);
+        // The theme's greeting without its name: everything before ", %first%".
+        $plain = trim((string) preg_replace('/,?\s*%first%.*$/u', '', self::THEMES[(string) $r->slug][4]));
+        return ['slug' => (string) $r->slug, 'greeting' => Translator::t($plain), 'line' => (string) $v['line'],
+                'cta' => (string) $v['cta'], 'href' => (string) $v['href']];
+    }
+
     /** @return array<string,mixed>|null */
     private static function resolve(int $userId, string $today, ?string $cdnCountry): ?array
     {

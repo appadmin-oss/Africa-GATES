@@ -614,12 +614,16 @@ final class EventPages
         $tasks = \AfricaGates\Services\Volunteer\Tasks::forEvent($id);
         $open = array_values(array_filter($tasks, static fn ($t) => $t->status === 'open'));
         $toAccept = [];
-        foreach ($tasks as $t) foreach ($t->takes as $k) if ($k->status === 'taken') $toAccept[] = [$t, $k];
+        // Handed in first: the volunteer has said it is finished, so that is the work waiting on
+        // the lead. A take still `taken` can be accepted too (a lead who saw it done on the night).
+        foreach ($tasks as $t) foreach ($t->takes as $k) if (in_array((string) $k->status, \AfricaGates\Services\Volunteer\Tasks::ON_THE_GO, true)) $toAccept[] = [$t, $k];
+        usort($toAccept, static fn ($a, $b) => ($b[1]->status === \AfricaGates\Services\Volunteer\Tasks::HANDED_IN) <=> ($a[1]->status === \AfricaGates\Services\Volunteer\Tasks::HANDED_IN));
 
         if ($toAccept) {
             $secs[] = ['k' => 'rows', 'h' => 'Taken, waiting to be accepted', 'items' => array_map(static fn ($p) => [
                 't' => Volunteers::name($p[1]) . ' · ' . (string) $p[0]->title,
-                'sub' => 'Taken ' . Workspace::day((string) $p[1]->taken_at) . ' · ' . (\AfricaGates\Services\Volunteer\Tasks::CHECKED_BY[$p[0]->checked_by] ?? ''),
+                'sub' => ($p[1]->status === \AfricaGates\Services\Volunteer\Tasks::HANDED_IN && $p[1]->handed_in_at
+                    ? 'Handed in ' . Workspace::day((string) $p[1]->handed_in_at) : 'Taken ' . Workspace::day((string) $p[1]->taken_at)) . ' · ' . (\AfricaGates\Services\Volunteer\Tasks::CHECKED_BY[$p[0]->checked_by] ?? ''),
                 'inline' => ['do' => 'vtask_accept', 'hidden' => ['event' => $id, 'take' => (int) $p[1]->take_id], 'id' => 'take' . (int) $p[1]->take_id,
                              'type' => 'number', 'step' => '0.25', 'min' => '0.25', 'name' => 'hours', 'label' => 'Hours it took',
                              'placeholder' => (string) ($p[0]->est_minutes ? round($p[0]->est_minutes / 60, 2) : '1'), 'submit' => 'Accept as done']], $toAccept)];
@@ -627,7 +631,7 @@ final class EventPages
         $secs[] = $open
             ? ['k' => 'rows', 'h' => 'Open tasks', 'items' => array_map(static fn ($t) => [
                 't' => (string) $t->title,
-                'sub' => trim(($t->due_at ? 'Due ' . Workspace::day((string) $t->due_at) . ' · ' : '') . (\AfricaGates\Services\Volunteer\Tasks::CHECKED_BY[$t->checked_by] ?? '')
+                'sub' => trim(($t->due_at ? 'Due ' . Workspace::due((string) $t->due_at) . ' · ' : '') . (\AfricaGates\Services\Volunteer\Tasks::CHECKED_BY[$t->checked_by] ?? '')
                     . (count($t->takes) ? ' · taken by ' . count($t->takes) : ' · nobody yet') . (!empty($t->posted_by_name) ? ' · posted by ' . $t->posted_by_name : ''), ' ·'),
                 'cta' => ['label' => 'Close', 'post' => ['do' => 'vtask_close', 'event' => $id, 'task' => (int) $t->id]]], $open)]
             : ['k' => 'note', 'tone' => 'mute', 'text' => 'No open tasks for this event yet. Post one below; the volunteers with a role here see it in their Tasks at once.'];

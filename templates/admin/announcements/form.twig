@@ -1,0 +1,69 @@
+{% extends "admin/layout.twig" %}
+{% block topbar_title %}Announcements{% endblock %}
+{#
+  One announcement: the card, who it is for, when, how often — its preview exactly as a visitor
+  sees it (the public card in a frame), and its counts by day. Plain forms that post; no script.
+#}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/console/announcements.css') }}">{% endblock %}
+{% block content %}
+<div class="an">
+  <p class="an-lead"><a href="/admin/announcements">All announcements</a>{% if row %} · <span class="an-state">{{ statuses[row.status]|default(row.status) }}</span>{% endif %}</p>
+  <section class="an-card" aria-labelledby="anForm">
+    <h2 class="an-card__h" id="anForm">{{ row ? 'The card' : 'A new card' }}</h2>
+    <form method="post" action="/admin/announcements{{ row ? '/' ~ row.id : '' }}">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <div class="an-grid">
+        <label class="an-f">Headline<input name="title" maxlength="90" required value="{{ v.title|default('') }}" placeholder="Voting closes on Friday"></label>
+        <label class="an-f">One short line<input name="line" maxlength="200" value="{{ v.line|default('') }}"></label>
+        <label class="an-f">Button words<input name="action_label" maxlength="40" value="{{ v.action_label|default('') }}" placeholder="Vote now"></label>
+        <label class="an-f">Button link<input name="action_url" maxlength="300" value="{{ v.action_url|default('') }}" placeholder="/vote or https://…"></label>
+        <label class="an-f">Second button <span class="an-hint">optional, e.g. Not now</span><input name="later_label" maxlength="30" value="{{ v.later_label|default('') }}"></label>
+        <label class="an-f">Illustration
+          <select name="art"><option value="">The default for the season</option>
+            {% for k, label in arts %}<option value="{{ k }}"{{ v.art|default('') == k ? ' selected' }}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="an-f">Or a picture <span class="an-hint">a path from the media library, or https://</span><input name="image" maxlength="300" value="{{ v.image|default('') }}"></label>
+        <label class="an-f">What the picture shows<input name="image_alt" maxlength="200" value="{{ v.image_alt|default('') }}"></label>
+        <label class="an-f">Who it is for
+          <select name="audience">{% for k, label in audiences %}<option value="{{ k }}"{{ v.audience|default('everyone') == k ? ' selected' }}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="an-f">Award <span class="an-hint">for “people on one award’s pages”</span>
+          <select name="programme_id"><option value="">None</option>{% for p in programmes %}<option value="{{ p.id }}"{{ v.programme_id|default(0) == p.id ? ' selected' }}>{{ p.title }}</option>{% endfor %}</select></label>
+        <label class="an-f">From <span class="an-hint">{{ zone }}</span><input type="datetime-local" step="1" name="starts_at" value="{{ v.starts_at_in|default(v.starts_at|default('')) }}"></label>
+        <label class="an-f">Until <span class="an-hint">{{ zone }}</span><input type="datetime-local" step="1" name="ends_at" value="{{ v.ends_at_in|default(v.ends_at|default('')) }}"></label>
+        <label class="an-f">Priority <span class="an-hint">higher shows first, −100 to 100</span><input type="number" name="priority" min="-100" max="100" value="{{ v.priority|default(0) }}"></label>
+        <label class="an-f">How often
+          <select name="frequency">{% for k, label in frequencies %}<option value="{{ k }}"{{ v.frequency|default('once') == k ? ' selected' }}>{{ label }}</option>{% endfor %}</select></label>
+        <label class="an-f">Visits per person <span class="an-hint">for “once a visit”</span><input type="number" name="person_cap" min="1" max="20" value="{{ v.person_cap|default(3) }}"></label>
+        <label class="an-f">Most times shown in all <span class="an-hint">empty for no limit</span><input type="number" name="max_shows" min="1" value="{{ v.max_shows|default('') }}"></label>
+      </div>
+      <p class="an-hint">Warm and plain: no pressure, no guilt, nothing about paying. A card is closed for good by the person who closes it.</p>
+      {% if can_write %}<div class="an-row"><button class="ad-btn ad-btn--primary" type="submit">Save</button></div>{% endif %}
+    </form>
+    {% if row and can_write %}
+      <div class="an-row">
+        {% for s, label in statuses %}{% if s != row.status %}
+          <form method="post" action="/admin/announcements/{{ row.id }}/status"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="status" value="{{ s }}">
+            <button class="ad-btn" type="submit">{{ s == 'live' ? 'Make it live' : (s == 'paused' ? 'Pause' : 'Back to draft') }}</button></form>
+        {% endif %}{% endfor %}
+      </div>
+    {% endif %}
+  </section>
+  {% if row %}
+  <section class="an-card" aria-labelledby="anPrev">
+    <h2 class="an-card__h" id="anPrev">Preview</h2>
+    <p class="an-hint">Exactly as a visitor sees it, on the public site’s own styles. Save to see a change.</p>
+    <iframe class="an-frame" src="/admin/announcements/{{ row.id }}/preview" title="Preview of the announcement card" loading="lazy"></iframe>
+  </section>
+  <section class="an-card" aria-labelledby="anRes">
+    <h2 class="an-card__h" id="anRes">Results</h2>
+    <p class="an-hint">Counts per day, from visitors who allow measurement, so the real numbers are higher. Nobody is recorded.</p>
+    <p class="an-hint">In all: {{ results.totals.shown|number_format }} shown, {{ results.totals.pressed|number_format }} pressed, {{ results.totals.closed|number_format }} closed.{% if row.max_shows %} Drawn {{ row.drawn|number_format }} of {{ row.max_shows|number_format }}.{% endif %}</p>
+    {% if results.days|length %}
+    <table class="an-t">
+      <thead><tr><th scope="col">Day</th><th scope="col" class="an-n">Shown</th><th scope="col" class="an-n">Pressed</th><th scope="col" class="an-n">Closed</th></tr></thead>
+      <tbody>{% for d in results.days %}<tr><td>{{ d.day|date('D j M Y') }}</td><td class="an-n">{{ d.shown|number_format }}</td><td class="an-n">{{ d.pressed|number_format }}</td><td class="an-n">{{ d.closed|number_format }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

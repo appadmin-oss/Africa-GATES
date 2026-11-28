@@ -128,6 +128,29 @@ final class NomineeProfileController
                          'voice_url' => $voice ? \AfricaGates\Support\NomineeUrl::path($nid) . '/voice?v=' . strtotime((string) $voice->created_at) : '',
                          'voice_max' => \AfricaGates\Services\NomineeVoice::MAX_SECONDS];
             }
+            // Their business, the people who want to work with them, who came to their pages and
+            // from where, and their badge and press kit — once the nomination is a nominee
+            // (Services\Business). The press kit is contained, so a sandbox nominee has none.
+            if (!$nom && $d->nominee_id && \AfricaGates\Services\Business\Showcase::ready()) {
+                $nid = (int) $d->nominee_id;
+                $biz = \AfricaGates\Services\Business\Showcase::forNominee($nid);
+                $press = \AfricaGates\Services\Business\PressKit::nominee($nid);
+                $ctx += ['business' => $biz,
+                         'business_form' => \AfricaGates\Controllers\BusinessController::businessForm($biz),
+                         'business_meta' => ['sectors' => \AfricaGates\Services\Business\Showcase::SECTORS,
+                                             'countries' => \AfricaGates\Services\Business\Showcase::countries()],
+                         'enquiries' => \AfricaGates\Services\Business\Enquiries::forNominee($nid),
+                         'enquiries_unread' => \AfricaGates\Services\Business\Enquiries::unread($nid),
+                         'insights' => \AfricaGates\Services\Business\Insights::forNominee($nid),
+                         // Moments ready to post (Business\Moments), and the AI-written release
+                         // and posts with how many tries are left today (Business\PressWriter).
+                         'moments' => \AfricaGates\Services\Business\Moments::forNominee($nid),
+                         'writer' => $press ? self::writer($press, $biz) : null,
+                         'press' => $press ? ['url' => \AfricaGates\Services\Business\PressKit::pressPath($press),
+                                              'badge' => \AfricaGates\Services\Business\PressKit::badgePath($press),
+                                              'embed' => \AfricaGates\Services\Business\PressKit::embedHtml($press, \AfricaGates\Support\SiteUrl::base()),
+                                              'word' => \AfricaGates\Services\Business\PressKit::standing($nid)['word']] : null];
+            }
             // Thanking supporters, once the nomination is a nominee (NomineeThanks).
             if (!$nom && $d->nominee_id && \AfricaGates\Services\NomineeThanks::ready()) {
                 $t = \AfricaGates\Services\NomineeThanks::forNominee((int) $d->nominee_id);
@@ -173,16 +196,42 @@ final class NomineeProfileController
             'voice' => $d->nominee_id ? \AfricaGates\Services\NomineeVoice::record((int) $d->nominee_id, (int) $user->id, $files['voice'] ?? null, (int) ($b['seconds'] ?? 0))
                                       : ['ok' => false, 'error' => 'You can record a thank-you once your nomination is approved.'],
             'voice_remove' => $d->nominee_id && \AfricaGates\Services\NomineeVoice::remove((int) $d->nominee_id) ? ['ok' => true] : ['ok' => false, 'error' => 'That was already taken down.'],
+            'business' => $d->nominee_id ? \AfricaGates\Services\Business\Showcase::saveForNominee((int) $d->nominee_id, $b)
+                                         : ['ok' => false, 'error' => 'You can add your business once your nomination is approved.'],
+            'press_ai' => $d->nominee_id && ($pk = \AfricaGates\Services\Business\PressKit::nominee((int) $d->nominee_id)) !== null
+                ? \AfricaGates\Services\Business\PressWriter::write($pk, $bz = \AfricaGates\Services\Business\Showcase::forNominee((int) $d->nominee_id),
+                      \AfricaGates\Services\Business\PressKit::facts($pk, $bz, \AfricaGates\Support\SiteUrl::base()))
+                : ['ok' => false, 'error' => 'Your press kit is ready once your nomination is approved.'],
+            'enquiry_read' => $d->nominee_id && \AfricaGates\Services\Business\Enquiries::markRead((int) $d->nominee_id, (int) ($b['enquiry'] ?? 0))
+                ? ['ok' => true] : ['ok' => false, 'error' => 'That enquiry was already marked read.'],
             default => ['ok' => false, 'error' => 'That isn’t something this page can do.'],
         };
-        $section = match ($do) { 'remove' => (string) ($b['section'] ?? ''), 'thank' => 'backing', 'update_remove' => 'update', 'voice_remove' => 'voice', default => $do };
+        $section = match ($do) { 'remove' => (string) ($b['section'] ?? ''), 'thank' => 'backing', 'update_remove' => 'update', 'voice_remove' => 'voice',
+                                 'enquiry_read' => 'enquiries', 'press_ai' => 'writer', default => $do };
+        // A refused showcase hands back everything typed, not the last saved version.
+        if ($do === 'business' && !$r['ok']) $_SESSION[BusinessController::REPLAY] = $b;
         $_SESSION[$r['ok'] ? 'nominee_ok' : 'nominee_error'] = $r['ok'] ? match ($do) { 'remove' => 'Removed.', 'terms' => 'Accepted. Thank you.',
             'thanks' => 'Saved. It goes to your supporters in ' . \AfricaGates\Services\NomineeThanks::GRACE_MINUTES . ' minutes; you can change it until then.',
             'thank' => 'Sent. They will hear it from you.', 'update_remove' => 'Taken down.', 'voice_remove' => 'Taken down.',
             'update' => 'Saved. It goes to the people following you in ' . \AfricaGates\Services\NomineeUpdates::GRACE_MINUTES . ' minutes; you can change it until then.',
-            'voice' => 'Saved. Everybody who opens your vote page can hear it now.', default => 'Saved.' } : (string) $r['error'];
+            'voice' => 'Saved. Everybody who opens your vote page can hear it now.',
+            'business' => !empty($r['cleared']) ? 'Your business has been taken off your pages.' : 'Saved. Your business is on your vote page now.',
+            'enquiry_read' => 'Marked as read.', 'press_ai' => 'Written, and checked against your facts. It is on your press page now.',
+            default => 'Saved.' } : (string) $r['error'];
         if (!$r['ok']) $_SESSION['nominee_open'] = $section;
         return $res->withHeader('Location', $back . ($section !== '' ? '#nm-' . $section : ''))->withStatus(303);
+    }
+
+    /** The press release and posts as the nominee's page shows them, and today's allowance. */
+    private static function writer(object $n, ?array $biz): array
+    {
+        $facts = \AfricaGates\Services\Business\PressKit::facts($n, $biz, \AfricaGates\Support\SiteUrl::base());
+        $used = (new \AfricaGates\Services\RateLimitService())->hits('nominee:' . (int) $n->id, 'press_ai', 86400);
+        return \AfricaGates\Services\Business\PressWriter::view($n, $biz, $facts) + [
+            'available' => \AfricaGates\Services\Business\PressWriter::available(),
+            'left' => max(0, \AfricaGates\Services\Business\PressWriter::perDay() - $used),
+            'labels' => \AfricaGates\Services\Business\PressWriter::POSTS,
+        ];
     }
 
     /** The mailer, where mail is configured — a thank-you that cannot be sent says so. */

@@ -112,6 +112,8 @@ final class Permissions
         'shortlists' => 'programmes',
         // content
         'events' => 'content', 'posts' => 'content', 'legacy' => 'content', 'opportunities' => 'content',
+        // The pop-up's cards (owner, 27 Nov 2026): public words, so the posts' and media's gate.
+        'announcements' => 'content',
         'partners' => 'content', 'media' => 'content', 'products' => 'content', 'forms' => 'content',
         // `shop` is running the shop — orders that get shipped, discount codes, delivery
         // charges — and it sits with `products` because the people who merchandise a catalogue

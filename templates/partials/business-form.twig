@@ -1,0 +1,61 @@
+{#
+  The business showcase editor (Services\Business\Showcase), for a nominee on their own page and
+  for a profile's owner. One partial so the two cannot ask for different things; the class names
+  come in `c` because the two pages are styled by different systems (the console's nominee page,
+  the public profile).
+
+  Field names are the showcase's own (`biz_*`, `product_*[]`), zipped by index on the way in.
+  Plain form, POST + CSRF, no script, and never inside another form.
+
+  Vars: action, do (optional hidden `do` value), f (Showcase::formValues), sectors, countries,
+        id (a prefix for element ids), c {f,l,h,in,btn,group,legend}.
+#}
+<form method="post" action="{{ action }}" class="{{ c.form|default('') }}" id="{{ id }}">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  {% if do|default('') %}<input type="hidden" name="do" value="{{ do }}">{% endif %}
+  <label class="{{ c.f }}" for="{{ id }}-name"><span class="{{ c.l }}">Business name</span><span class="{{ c.h }}">Leave this empty to take your business off your page.</span>
+    <input class="{{ c.in }}" id="{{ id }}-name" name="biz_name" maxlength="120" value="{{ f.name }}"></label>
+  <label class="{{ c.f }}" for="{{ id }}-tag"><span class="{{ c.l }}">What you do, in one line</span>
+    <input class="{{ c.in }}" id="{{ id }}-tag" name="biz_tagline" maxlength="140" value="{{ f.tagline }}" placeholder="Hand-made leather shoes, delivered across Lagos"></label>
+  <label class="{{ c.f }}" for="{{ id }}-desc"><span class="{{ c.l }}">More about it</span><span class="{{ c.h }}">Up to 2,000 characters. Leave a blank line between paragraphs.</span>
+    <textarea class="{{ c.in }}" id="{{ id }}-desc" name="biz_description" rows="5" maxlength="2000">{{ f.description }}</textarea></label>
+  <label class="{{ c.f }}" for="{{ id }}-sector"><span class="{{ c.l }}">Sector</span>
+    <select class="{{ c.in }}" id="{{ id }}-sector" name="biz_sector">
+      <option value="">Choose one</option>
+      {% for k, label in sectors %}<option value="{{ k }}"{{ f.sector == k ? ' selected' }}>{{ label }}</option>{% endfor %}
+    </select></label>
+  <fieldset class="{{ c.group }}"><legend class="{{ c.legend }}">Where you are</legend>
+    <label class="{{ c.f }}" for="{{ id }}-city"><span class="{{ c.l }}">Town or city</span>
+      <input class="{{ c.in }}" id="{{ id }}-city" name="biz_city" maxlength="80" value="{{ f.city }}" autocomplete="address-level2"></label>
+    <label class="{{ c.f }}" for="{{ id }}-country"><span class="{{ c.l }}">Country</span>
+      <select class="{{ c.in }}" id="{{ id }}-country" name="biz_country">
+        <option value="">Not saying</option>
+        {% for cc in countries %}<option value="{{ cc.code }}"{{ f.country == cc.code ? ' selected' }}>{{ cc.name }}</option>{% endfor %}
+      </select></label>
+  </fieldset>
+  <fieldset class="{{ c.group }}"><legend class="{{ c.legend }}">Where people can find you</legend>
+    <label class="{{ c.f }}" for="{{ id }}-web"><span class="{{ c.l }}">Website</span><span class="{{ c.h }}">A full address starting https://</span>
+      <input class="{{ c.in }}" id="{{ id }}-web" type="url" name="biz_website" maxlength="300" value="{{ f.website }}" inputmode="url" spellcheck="false" placeholder="https://"></label>
+    <label class="{{ c.f }}" for="{{ id }}-wa"><span class="{{ c.l }}">WhatsApp business number</span><span class="{{ c.h }}">This one is public: visitors get a button that opens a chat with it. Your private contact details stay private.</span>
+      <input class="{{ c.in }}" id="{{ id }}-wa" type="tel" name="biz_whatsapp" maxlength="40" value="{{ f.whatsapp }}" inputmode="tel" placeholder="+234 803 000 0000"></label>
+    <label class="{{ c.f }}" for="{{ id }}-ig"><span class="{{ c.l }}">Instagram</span>
+      <input class="{{ c.in }}" id="{{ id }}-ig" name="biz_instagram" maxlength="120" value="{{ f.instagram }}" spellcheck="false" placeholder="@yourbusiness"></label>
+    <label class="{{ c.f }}" for="{{ id }}-x"><span class="{{ c.l }}">X</span>
+      <input class="{{ c.in }}" id="{{ id }}-x" name="biz_x" maxlength="120" value="{{ f.x }}" spellcheck="false" placeholder="@yourbusiness"></label>
+    <label class="{{ c.f }}" for="{{ id }}-tt"><span class="{{ c.l }}">TikTok</span>
+      <input class="{{ c.in }}" id="{{ id }}-tt" name="biz_tiktok" maxlength="120" value="{{ f.tiktok }}" spellcheck="false" placeholder="@yourbusiness"></label>
+  </fieldset>
+  {% for p in f.products %}
+    <fieldset class="{{ c.group }}"><legend class="{{ c.legend }}">Product or service {{ loop.index }} <span class="{{ c.h }}">(optional)</span></legend>
+      <label class="{{ c.f }}" for="{{ id }}-pt{{ loop.index }}"><span class="{{ c.l }}">Name</span>
+        <input class="{{ c.in }}" id="{{ id }}-pt{{ loop.index }}" name="product_title[]" maxlength="80" value="{{ p.title }}"></label>
+      <label class="{{ c.f }}" for="{{ id }}-px{{ loop.index }}"><span class="{{ c.l }}">A short description</span>
+        <input class="{{ c.in }}" id="{{ id }}-px{{ loop.index }}" name="product_text[]" maxlength="240" value="{{ p.text }}"></label>
+      <label class="{{ c.f }}" for="{{ id }}-pp{{ loop.index }}"><span class="{{ c.l }}">Price in naira</span><span class="{{ c.h }}">Whole naira. Leave empty to show no price.</span>
+        <input class="{{ c.in }}" id="{{ id }}-pp{{ loop.index }}" name="product_price[]" maxlength="14" value="{{ p.price }}" inputmode="numeric"></label>
+      <label class="{{ c.f }}" for="{{ id }}-pu{{ loop.index }}"><span class="{{ c.l }}">Link</span>
+        <input class="{{ c.in }}" id="{{ id }}-pu{{ loop.index }}" type="url" name="product_url[]" maxlength="300" value="{{ p.url }}" inputmode="url" spellcheck="false" placeholder="https://"></label>
+    </fieldset>
+  {% endfor %}
+  <button class="{{ c.btn }}" type="submit">Save my business</button>
+</form>

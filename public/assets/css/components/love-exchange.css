@@ -176,6 +176,14 @@
 .lx-way--ex{ background:var(--ag-green); color:var(--ag-surface) } .lx-way--ex .lx-way__s{ color:var(--ag-green-deep) }
 .lx-soon{ position:relative; z-index:1; align-self:flex-start; height:24px; padding:0 10px; display:inline-flex; align-items:center; border-radius:var(--ag-r-pill); background:var(--ag-gold); color:var(--ag-ink); font-size:var(--ag-fs-12); font-weight:700 }
 
+/* Gold does not change at night and ink does, so ink on gold falls to 1.57:1 in the dark
+   scheme. At night the word colour is `surface` (8.73:1 on gold). Same selectors as
+   Accent::css(): the device's dark unless the reader chose Light or Sepia, and the reader's Dark. */
+@media (prefers-color-scheme:dark){ :root:where(:not(.ag-light):not(.ag-sepia)) .lx-gift i, :root:where(:not(.ag-light):not(.ag-sepia)) .lx-way--ask .lx-way__ic, :root:where(:not(.ag-light):not(.ag-sepia)) .lx-soon{ color:var(--ag-surface) } }
+:root:where(.ag-dark) .lx-gift i{ color:var(--ag-surface) }
+:root:where(.ag-dark) .lx-way--ask .lx-way__ic{ color:var(--ag-surface) }
+:root:where(.ag-dark) .lx-soon{ color:var(--ag-surface) }
+
 /* ── 6 · Promises ─────────────────────────────────────────────────────────── */
 .lx-sec--leaf{ background:var(--ag-green-light) }
 .lx-trust{ list-style:none; margin:40px 0 0; padding:0; display:grid; gap:12px }

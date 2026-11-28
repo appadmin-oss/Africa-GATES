@@ -1,0 +1,45 @@
+{% extends 'layout/shell.twig' %}
+{#
+  `/vote/{programme}/mobilisers` — the supporters who brought the most people to vote
+  (MobilisersController, Services\MobiliserHonours). Counted in PEOPLE who voted through a
+  supporter's own link, each once, and only while the board still counts them; a paid order is
+  one person. Named only as the board names them. "So far" while voting is open; honoured — on
+  the supporter's certificate and as a badge on their record — once it closes. Nothing here is
+  bought, paid or exchanged for votes, and the page says so.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Top mobilisers'|trans, sub: programme.title, back: '/vote/' ~ programme.slug} %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}">{% endblock %}
+{% block content %}
+<div class="pk">
+  <header class="pk__head">
+    <h1 class="pk__h1">{{ 'The people bringing people to vote'|trans }}</h1>
+    <p class="pk__lede">{{ '%a% %e%. Everybody who votes gets a link of their own; these are the supporters whose links brought the most people.'|trans({'%a%': programme.title, '%e%': edition}) }}</p>
+  </header>
+
+  <p class="pk-hint">{{ 'Recognition only. Nothing here can be bought, nobody is paid, and nothing is exchanged for votes. Each person who voted through a link counts once, however many votes they cast or bought, and only while their vote still counts. Names appear only for supporters who chose to be named.'|trans }}</p>
+  <p class="pk-hint">{{ closed
+      ? 'Voting has closed. The top %a% in the award and the top %n% for each nominee, with at least %m% people each, are honoured on their supporter certificate and with a badge.'|trans({'%a%': per_award, '%n%': per_nominee, '%m%': min_people})
+      : 'Voting is still open, so these are the places so far. Honours are given once voting closes.'|trans }}</p>
+
+  <section class="pk-card" aria-labelledby="mb-award">
+    <h2 class="pk-card__t" id="mb-award">{{ closed ? 'Top mobilisers in the award'|trans : 'Top mobilisers so far'|trans }}</h2>
+    {% if award|length %}
+      <ol class="mb-list">{% for m in award %}<li class="mb-row"><span class="mb-row__r">{{ m.rank }}</span><span class="mb-row__n">{{ m.name }}</span><span class="mb-row__p">{{ m.people == 1 ? '1 person'|trans : '%n% people'|trans({'%n%': m.people|number_format}) }}</span></li>{% endfor %}</ol>
+    {% else %}
+      <p class="pk-hint">{{ 'Nobody has brought anybody to vote through their link yet.'|trans }}</p>
+    {% endif %}
+  </section>
+
+  {% if nominees|length %}
+  <section class="pk-card" aria-labelledby="mb-noms">
+    <h2 class="pk-card__t" id="mb-noms">{{ 'For each nominee'|trans }}</h2>
+    {% for n in nominees %}
+      <h3 class="bz__sub"><a class="pk-link" href="{{ n.url }}">{{ n.name }}</a></h3>
+      <ol class="mb-list">{% for m in n.top %}<li class="mb-row"><span class="mb-row__r">{{ m.rank }}</span><span class="mb-row__n">{{ m.name }}</span><span class="mb-row__p">{{ m.people == 1 ? '1 person'|trans : '%n% people'|trans({'%n%': m.people|number_format}) }}</span></li>{% endfor %}</ol>
+    {% endfor %}
+  </section>
+  {% endif %}
+  <a class="pk-back" href="/vote/{{ programme.slug }}">{{ 'Back to %a%'|trans({'%a%': programme.title}) }}</a>
+</div>
+{% endblock %}

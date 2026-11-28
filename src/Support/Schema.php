@@ -257,6 +257,87 @@ final class Schema
         }
     }
 
+    /**
+     * A nominee's or a profile's business (Services\Business\Showcase), as `LocalBusiness`
+     * when it names a city — the type a local search reads, and one that needs a place to be
+     * valid — and as `Organization` otherwise. Its founder is the person the page is about.
+     *
+     * Everything the owner typed goes through text(). Links are the showcase's own, already
+     * parsed as https with a real host; `sameAs` is what ties the business to its accounts.
+     * Prices are the owner's own published prices, in naira, on the item they named — not a
+     * measurement that can drift — so they are stated as offers.
+     *
+     * @param array<string,mixed> $doc a cleaned showcase document
+     * @return array<string,mixed>
+     */
+    public static function business(array $doc, string $siteUrl, string $pageUrl, string $founder = ''): array
+    {
+        $city = self::text($doc['city'] ?? '');
+        $cc   = strtoupper(trim((string) ($doc['country'] ?? '')));
+        $out  = [
+            '@context' => 'https://schema.org',
+            '@type'    => $city !== '' ? 'LocalBusiness' : 'Organization',
+            'name'     => self::text($doc['name'] ?? ''),
+            'url'      => self::link((string) ($doc['website'] ?? '')) ?: $pageUrl,
+        ];
+        $desc = self::text(($doc['tagline'] ?? '') !== '' ? $doc['tagline'] : ($doc['description'] ?? ''));
+        if ($desc !== '') $out['description'] = mb_substr($desc, 0, 500);
+        if ($city !== '' || $cc !== '') {
+            $addr = ['@type' => 'PostalAddress'];
+            if ($city !== '') $addr['addressLocality'] = $city;
+            if ($cc !== '') $addr['addressCountry'] = $cc;
+            $out['address'] = $addr;
+        }
+        $same = [];
+        foreach ((array) ($doc['links'] ?? []) as $l) {
+            $href = self::link((string) ($l['href'] ?? ''));
+            if ($href !== '' && in_array($l['key'] ?? '', ['instagram', 'x', 'tiktok'], true)) $same[] = $href;
+        }
+        if ($same !== []) $out['sameAs'] = $same;
+        $founder = self::text($founder);
+        if ($founder !== '') $out['founder'] = ['@type' => 'Person', 'name' => $founder, 'url' => $pageUrl];
+
+        $offers = [];
+        foreach ((array) ($doc['products'] ?? []) as $p) {
+            $name = self::text($p['title'] ?? '');
+            if ($name === '') continue;
+            $item = ['@type' => 'Thing', 'name' => $name];
+            $t = self::text($p['text'] ?? '');
+            if ($t !== '') $item['description'] = $t;
+            $offer = ['@type' => 'Offer', 'itemOffered' => $item];
+            if (is_int($p['price'] ?? null)) { $offer['price'] = (string) $p['price']; $offer['priceCurrency'] = 'NGN'; }
+            if (($u = self::link((string) ($p['url'] ?? ''))) !== '') $offer['url'] = $u;
+            $offers[] = $offer;
+        }
+        if ($offers !== []) $out['makesOffer'] = $offers;
+        return $out;
+    }
+
+    /**
+     * Several entities in one JSON-LD block. The layout prints ONE `schema` per page, so a page
+     * about a person who runs a business publishes both as an `@graph` rather than choosing.
+     *
+     * @param array<string,mixed> ...$nodes each a complete node (its own `@context` is dropped)
+     * @return array<string,mixed>
+     */
+    public static function graph(array ...$nodes): array
+    {
+        $nodes = array_values(array_filter($nodes, static fn (array $n) => $n !== []));
+        if (count($nodes) === 1) return $nodes[0];
+        return ['@context' => 'https://schema.org',
+                '@graph'   => array_map(static function (array $n): array { unset($n['@context']); return $n; }, $nodes)];
+    }
+
+    /**
+     * An https link with nothing in it that could leave the attribute or the script block —
+     * the showcase already parsed it, and this does not take that on trust.
+     */
+    private static function link(string $url): string
+    {
+        $u = trim($url);
+        return preg_match('~^https://[^\\s<>"\'`]+$~', $u) ? $u : '';
+    }
+
     /** Schema requires absolute URLs; a relative one is silently ignored. */
     private static function absolute(string $url, string $siteUrl): string
     {

@@ -175,6 +175,8 @@
             {# Searching, this is everybody: nominees in a live award whenever they were entered,
                and registered profiles. Browsing, the month's most nominated, then the registry. #}
             <h2 class="dv-sec__h" id="dvH-people">{{ sec.people.searching|default(false) ? 'People'|trans : 'Most nominated this month'|trans }}</h2>
+            {# The businesses behind the names (Services\Business\Directory). #}
+            <a class="dv-sec__more" href="/businesses">{{ 'Nominee businesses'|trans }}</a>
             {% if sec.people.items %}
               <div class="dv-rows dv-rows--two">
                 {% for p in sec.people.items %}

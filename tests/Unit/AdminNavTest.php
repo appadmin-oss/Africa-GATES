@@ -76,7 +76,11 @@ final class AdminNavTest extends TestCase
         // so these are the guard's gates as they already stood — naming a page grants nothing.
         '/admin/judges/schedule' => 'configuration', '/admin/recognitions' => null,
         '/admin/campaigns/newsletter' => null, '/admin/campaigns/greetings' => null,
-        '/admin/shop/codes' => 'content', '/admin/shop/shipping' => 'content', '/admin/assistant/scripts' => 'overview',
+        '/admin/shop/codes' => 'content', '/admin/shop/shipping' => 'content',
+        // Shop upgrade (18 Nov 2026): new pages under the shop's existing gate, no role gains or loses access.
+        '/admin/shop/stock' => 'content', '/admin/shop/orders/print' => 'content',
+        '/admin/shop/pickup' => 'content', '/admin/shop/till' => 'content',
+        '/admin/shop/today' => 'content', '/admin/shop/reports' => 'content', '/admin/assistant/scripts' => 'overview',
     ];
 
     /** The owner-approved widening (GAPS §8d), and the one new page. */
@@ -110,6 +114,9 @@ final class AdminNavTest extends TestCase
         // because each entry carries file paths and stack frames; who else reads those is the
         // owner's call.
         '/admin/errors'             => null,
+        // New 27 Nov 2026: the cards staff write for the one pop-up, under Content, on the
+        // gate the posts and the media library already carry — nobody's access changes.
+        '/admin/announcements'      => 'content',
         // New 27 Nov 2026: the Love Stations' queue (Love Exchange). On `volunteers` (superadmin +
         // admin) because it holds the names and phone numbers of people asking for help, which
         // is that section's reason; the stations are run by volunteers.
@@ -185,7 +192,7 @@ final class AdminNavTest extends TestCase
             'Engage'       => ['Events', 'Challenges', 'Giving', 'Forms'],
             'People & audience' => ['Members', 'Contacts', 'Broadcasts'],
             'Money'        => ['Payments', 'Refunds', 'Payouts', 'Finance', 'Shop orders', 'Ads'],
-            'Content'      => ['Posts', 'Media', 'Moderation'],
+            'Content'      => ['Posts', 'Media', 'Announcements', 'Moderation'],
             'Insights'     => ['Analytics'],
             'Organisation' => ['Team', 'Alerts', 'Handbook', 'Audit log', 'Integrations', 'Settings'],
         ], $got);

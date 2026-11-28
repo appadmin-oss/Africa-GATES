@@ -2238,3 +2238,85 @@ Screenshots: `node scripts/academy-shots.mjs` (seeds a throwaway SQLite via
 control outlined in `--cn-green`) → `public/assets/img/academy/*.webp`, stems in
 `VolunteerController::SHOTS`. `VolunteerAcademyTest` holds the shots on disk, every button the
 guide names to the workspace's sources, and no bare-verb control label in the workspace.
+
+## Nominee businesses: showcase, "work with me", reach, badge and directory (26 Nov 2026)
+
+Owner: "make its nominees popular and viral along with whatever they do". `Services\Business\*`,
+`BusinessController`, migration `2027_06_10_nominee_business.php`, `NomineeBusinessTest`.
+
+- **Showcase** (`Showcase`): one JSON document — `business_json` on `gates_profiles` (the person)
+  or on `gates_nominees` (a nominee standing as no approved profile; most of them). `holder()` is
+  the one answer for reader and writer; a linked nominee's earlier nominee-row document is still
+  read while the profile has none. `business_sector`/`business_country` are written beside it by
+  the same `save()` so the directory filters and pages in SQL. Validated in AND out (`clean()`):
+  https only, host parsed and compared exactly, handles reduced from pasted addresses, WhatsApp
+  as wa.me digits via `Support\Phone`, ≤6 products, `MAX_JSON_BYTES` under MySQL TEXT (the test
+  fills every cap with four-byte characters). Shown on the vote page and the registry profile;
+  JSON-LD through `Schema::business()` + `Schema::graph()`. Edited at `/account/nomination/{id}`
+  (`do=business`) and by a profile owner at `POST /registry/{slug}/business`.
+- **Enquiries** (`Enquiries`, `gates_nominee_enquiries`): stored first, mailed second
+  (`mailed_at` only on success) to the nominee's private address — never printed. Honeypot
+  `company_site`; limits per connection/hour and per nominee/day in `/admin/settings` →
+  Nominee enquiries, read only by `Enquiries::limits()` (floored on the read). `scope()` is the
+  one "whose enquiries" clause (nominee row + linked profile).
+- **Reach** (`Insights`): grouped SQL over `gates_visits` by LANDING path — a visit that started
+  on the vote page, its sub-pages or the profile. Nothing new is tracked; CookiePrefs already
+  decides who is counted, and the screen says so. Tagged share links carry
+  `utm_medium=nominee-share`. Index `idx_visits_landing`.
+- **Badge + press kit** (`PressKit`): `/vote/{p}/{id}/badge.svg` and `/press`. "Winner",
+  "Runner-up", "Finalist" only from `Recognitions` (sealed, released, withdrawable); never
+  `gates_nominees.status`. The release is a template over `facts()`; no vote count;
+  `numbersNotInFacts()` is the gate any model-written variant would have to pass (none exists).
+- **Directory** `/businesses` (`Directory`): alphabetical by person, never by votes or money
+  (D15/D32); noindex while empty and on filtered/later pages; sandbox excluded by the active
+  programme join; a person with a profile listed once.
+
+### Phase 2: moments, AI press, winners' marketplace, mobilisers (26 Nov 2026)
+
+`NomineeGrowthTest`, migration `2027_06_11_nominee_press_drafts.php`.
+
+- **Moments** (`Business\Moments`, `Business\MomentCard`): a nominee's supporter thresholds
+  (`NomineeMilestones::PEOPLE`, VoterReach people), `top3`/`lead` only while voting is open AND
+  `StandingsService` says it is still true, a published shortlist, and winner/runner-up/finalist
+  from `Recognitions` only. Cards at `/vote/{p}/{id}/moment/{kind}-{value}-{status|square}.png`
+  (1080×1920, 1080×1080, FlierRaster). Shown at `/account/nomination/{id}#nm-moments` with a
+  caption and share intents; the maintenance task `nominee-moments` emails one per nominee per
+  tick, claimed in `gates_broadcast_log` (`moment:{id}:{kind}-{value}`) before sending, never a
+  `quiet` first-look record.
+- **AI press** (`Business\PressWriter`, capability `nominee.press_writer`): asked only from the
+  nominee's page, `press_ai_per_day` times a day (/admin/settings → Nominee enquiries). Every text
+  passes `PressKit::unsupported()` (numbers + award claims the standing does not support; claim
+  words inside a recorded name are names) or the whole answer is refused. Stored in
+  `gates_nominee_press` with a facts hash, re-checked on every read; the public press page never
+  calls a model. With no provider: the template, said plainly.
+- **Winners' marketplace** `/winners/businesses` (`Business\Marketplace`): released, public,
+  unwithdrawn recognitions with a business, contained, filtered and paged in SQL; linked from
+  `/winners` and `/businesses`; enquiry via the nominee's own page.
+- **Mobilisers** (`MobiliserHonours`, `/vote/{p}/mobilisers`): VoteRecruit credits counted only
+  while the board (`SupporterSpotlight::backers`) still counts that person for that nominee; named
+  by the board's consent rule; honours only once voting closes (top 3 per nominee, top 10 per
+  award, at least 3 people), carried on the existing certificate (`SupporterRecord::qualifies`)
+  and as the `top_mobiliser` badge. Recognition only, said on the page.
+
+### Phase 3: announcements that feel good — one pop-up, chosen (27 Nov 2026)
+
+Built ON the existing pop-up (`SiteNotice::popup`, `partials/site-notice.twig`, the Spark art
+set), never beside it. `SiteNotice::forPage()` now asks `Announcements\Picker::pick()` what the one
+card says: a personal moment (`Announcements\PersonalMoments`, signed-in, generated from the
+record — a nominee's own moment, a backed nominee announced (released Recognitions only), people
+brought, a supporter threshold the public count passed, a HolidayTheme greeting on the dates typed
+at /admin/campaigns/greetings, welcome back by name and Lagos time) > a staff card aimed at this
+visitor (`gates_announcements`, `/admin/announcements`, Content, `content` gate) > a staff card for
+everyone > the settings pop-up it began as. One a visit (30 idle minutes, VisitTracker's figure),
+never on `Picker::NEVER` paths or a flow page, nothing spent by a prefetch; memory on the account
+(`gates_announcement_seen`) or in the session; `drawn` is the overall cap, spent atomically.
+The card is a `role="dialog" aria-modal` layer drawn `hidden` and revealed by `announce.js` (shell
+script; ag:load/ag:unload; delay, longer on a first visit; waits while a form is being filled;
+focus trap, Escape, focus restored; `ag-annc-closed` in CookieRegistry). Counts per card per day
+in `gates_announcement_stats` via `POST /notice/event`, only for a card drawn to that session,
+once each, and only where CookiePrefs allows Analytics. Staff preview is the public card
+(`partials/announce-card.twig`) in a frame. `AnnouncementsTest`.
+
+Note: the test connection has no query event dispatcher, so `DB::connection()->listen()` counts
+nothing; count queries with `enableQueryLog()` (NomineeBusinessTest's insights check was vacuous
+until this pass).

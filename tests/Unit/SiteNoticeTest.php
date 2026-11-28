@@ -114,45 +114,53 @@ final class SiteNoticeTest extends TestCase
 
     // ── the pop-up card (owner, 17 Nov 2026) ─────────────────────────────────
 
-    public function test_the_pop_up_card_is_drawn_once_and_never_for_a_page_fetched_ahead(): void
+    public function test_the_retired_settings_pop_up_is_never_drawn_and_a_live_one_is_adopted_once_as_a_paused_card(): void
     {
+        DB::table('gates_settings')->where('key_name', \AfricaGates\Services\Announcements\Announcements::LEGACY_ADOPTED)->delete();
         $this->set(['announce_text' => 'Voting is extended', 'announce_url' => '/vote', 'announce_cta' => 'Vote now',
             'announce_popup' => '1', 'announce_title' => 'Voting is extended to Friday',
-            'announce_body' => "You have three more days.\n\nTell one more person <b>today</b>.",
+            'announce_body' => "You have three more days.\n\nTell one more person.",
             'announce_image' => '/assets/img/announce.gif', 'announce_image_alt' => 'A gift box opening']);
         $_SESSION = [];
-        $_SERVER['HTTP_SEC_PURPOSE'] = 'prefetch';
-        try {
-            $this->assertContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'));
-            $this->assertContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'), 'a page fetched ahead of a click spent the card');
-        } finally {
-            unset($_SERVER['HTTP_SEC_PURPOSE']);
-        }
-        $this->assertContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'));
-        $this->assertSame(['announce'], array_column(SiteNotice::forPage('/privacy'), 'kind'), 'the card drawn twice to one visitor');
-        $_SESSION = [];
-        $this->assertNotContains('popup', array_column(SiteNotice::forPage('/vote/x', true), 'kind'), 'a card over a ballot');
+        $this->assertNotContains('popup', array_column(SiteNotice::forPage('/privacy'), 'kind'), 'the retired settings card was drawn');
+        $this->assertContains('announce', array_column(SiteNotice::forPage('/privacy'), 'kind'), 'the banner went with it');
 
+        $id = \AfricaGates\Services\Announcements\Announcements::adoptLegacyPopup();
+        $this->assertGreaterThan(0, $id, 'a live message was dropped instead of adopted');
+        $r = DB::table('gates_announcements')->where('id', $id)->first();
+        $this->assertSame('paused', $r->status, 'adopted and run without anybody choosing to');
+        $this->assertSame(['Voting is extended to Friday', 'You have three more days. Tell one more person.', '/assets/img/announce.gif', 'A gift box opening', '/vote', 'Vote now'],
+            [$r->title, $r->line, $r->image, $r->image_alt, $r->action_url, $r->action_label]);
+        $this->assertSame(0, \AfricaGates\Services\Announcements\Announcements::adoptLegacyPopup(), 'adopted twice');
+        // Even if the old switch is turned back on by hand, it is adopted once only.
+        DB::table('gates_settings')->where('key_name', 'announce_popup')->update(['value' => '1']);
+        $this->assertSame(0, \AfricaGates\Services\Announcements\Announcements::adoptLegacyPopup(), 'adopted again after the marker');
+        DB::table('gates_settings')->where('key_name', 'announce_popup')->update(['value' => '0']);
+        $this->assertSame('0', DB::table('gates_settings')->where('key_name', 'announce_popup')->value('value'));
+    }
+
+    public function test_a_switched_off_or_untitled_settings_pop_up_is_not_adopted(): void
+    {
+        DB::table('gates_settings')->where('key_name', \AfricaGates\Services\Announcements\Announcements::LEGACY_ADOPTED)->delete();
+        $this->set(['announce_text' => 'Voting is extended', 'announce_popup' => '0', 'announce_title' => 'Extended']);
+        $this->assertSame(0, \AfricaGates\Services\Announcements\Announcements::adoptLegacyPopup());
+        $this->assertSame(0, DB::table('gates_announcements')->count());
+    }
+
+    public function test_a_card_prints_its_words_as_text_and_its_picture_with_its_description(): void
+    {
+        $r = \AfricaGates\Services\Announcements\Announcements::save(['title' => 'Voting is extended to Friday', 'line' => 'Tell one more person <b>today</b>.',
+            'image' => '/assets/img/announce.gif', 'image_alt' => 'A gift box opening', 'action_label' => 'Vote now', 'action_url' => '/vote'], null, 1);
+        \AfricaGates\Services\Announcements\Announcements::setStatus($r['id'], 'live');
         $_SESSION = [];
         $html = ChromeRender::html('/privacy');
         $this->assertStringContainsString('class="ag-annc"', $html);
         $this->assertStringContainsString('Voting is extended to Friday', $html);
-        $this->assertStringContainsString('&lt;b&gt;today&lt;/b&gt;', $html, 'the message printed as HTML');
+        $this->assertStringNotContainsString('<b>today</b>', $html, 'the message printed as HTML');
         $this->assertStringContainsString('src="/assets/img/announce.gif" alt="A gift box opening"', $html);
         $this->assertStringContainsString('href="/vote"', $html);
         $this->assertStringNotContainsString('ag-notice--popup', $html, 'the card drawn as a banner row');
-    }
-
-    public function test_the_pop_up_needs_its_switch_a_title_and_a_safe_image(): void
-    {
-        $this->set(['announce_text' => 'Voting is extended', 'announce_title' => 'Extended']);
-        $this->assertNull(SiteNotice::popup(), 'shown without being switched on');
-        $this->set(['announce_popup' => '1', 'announce_title' => '']);
-        $this->assertNull(SiteNotice::popup(), 'a card with no title');
-        $this->set(['announce_title' => 'Extended', 'announce_image' => 'javascript:alert(1)']);
-        $this->assertNull(SiteNotice::popup()['image'], 'a script URL reached an img src');
-        $this->set(['announce_text' => '']);
-        $this->assertNull(SiteNotice::popup(), 'a card outliving its announcement');
+        $this->assertNotContains('popup', array_column(SiteNotice::forPage('/vote/x', true), 'kind'), 'a card over a ballot');
     }
 
     // ── planned work, site-wide ──────────────────────────────────────────────

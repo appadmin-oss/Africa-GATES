@@ -169,7 +169,7 @@ final class ExchangeLaunchTest extends TestCase
         $files = ['src/Services/ExchangeLaunch.php', 'src/Controllers/LoveExchangeController.php',
                   'src/Admin/Controllers/LoveExchangeController.php', 'templates/pages/love-exchange.twig',
                   'templates/pages/love-exchange/exchange.twig', 'templates/pages/love-exchange/exchange-answer.twig',
-                  'templates/admin/love-exchange.twig', 'database/migrations/2027_06_10_love_exchange.php'];
+                  'templates/admin/love-exchange.twig', 'database/migrations/2027_06_14_love_exchange.php'];
         foreach ($files as $f) {
             $body = (string) file_get_contents($root . '/' . $f);
             $this->assertDoesNotMatchRegularExpression('/\b20\d\d-\d\d-\d\d\b|\b\d{1,2}\s+(Dec|December)\b|\bDec(ember)?\s+\d{1,2}\b/i', $body,

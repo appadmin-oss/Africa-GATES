@@ -113,6 +113,15 @@ class VoteController {
 
         $year = (int) ($p['cycle']['year'] ?? date('Y'));
         $noms = $this->awards->getNominees((int) $p['id'], 0, $year);
+        // The vote target, where the edition has one: asked ONCE for the edition and read per
+        // row in memory (standingIn), never per nominee — sixty rows, one progress().
+        $cycleId = (int) (($p['cycle']['id'] ?? null) ?: ($p['cycle_id'] ?? 0));
+        // Every rule with a money target, not only the pool (CommunityReturnTarget).
+        $target  = \AfricaGates\Services\CommunityReturnTarget::forPublic($cycleId);
+        foreach ($noms as &$tn) {
+            $tn['to_target'] = $target !== null ? \AfricaGates\Services\CommunityReturnTarget::standingIn($target, (int) $tn['id']) : null;
+        }
+        unset($tn);
         $byCat = [];
         foreach ($p['categories'] as $c) { $byCat[(int) $c['id']] = ['category' => $c, 'nominees' => []]; }
         foreach ($noms as $n) {
@@ -182,7 +191,6 @@ class VoteController {
         // The award's campaign (Support\AwardCampaign) and, where the host turned it on, the
         // Supporter Spotlight for this edition. Both draw nothing until an operator says so.
         $campaign  = \AfricaGates\Support\AwardCampaign::forProgramme((int) $p['id']);
-        $cycleId   = (int) (($p['cycle']['id'] ?? null) ?: ($p['cycle_id'] ?? 0));
         $price     = PaidVoteService::enabled() ? PaidVoteService::pricePerVote() : 0;
         $sharePer  = $campaign['beneficiary'] !== '' && $campaign['share_pct'] > 0 ? intdiv($price * $campaign['share_pct'], 100) : 0;
         $spotlight = ($campaign['spotlight'] || $sharePer > 0) && $cycleId > 0 && $tab === 'vote'
@@ -207,6 +215,14 @@ class VoteController {
             'categories'       => $cats,
             'overall'          => $overall,
             'cat_view'         => $catView,
+            // The edition's vote target, for the one line above the lists saying what the
+            // rows' "N to go" counts (each row carries its own figure as `to_target`).
+            'vote_target'      => $target !== null && $target['kind'] === \AfricaGates\Services\CommunityReturnTarget::KIND_POOL
+                                      ? ['target' => (int) $target['pool']['target'], 'settled' => !empty($target['pool']['settled'])] : null,
+            // A money target that is not the pool's: the edition's one figure (a milestone, an
+            // edition-measured ladder), or the line naming what each row's figure counts.
+            'money_target'     => $target !== null && $target['kind'] !== \AfricaGates\Services\CommunityReturnTarget::KIND_POOL
+                                      ? ['kind' => $target['kind'], 'scope' => $target['scope'], 'edition' => \AfricaGates\Services\CommunityReturnTarget::editionIn($target)] : null,
             'front'            => \AfricaGates\Services\VoteFront::programme($p, $cats, $catId),
             'tab'              => $tab,
             'breadcrumbs'      => [
@@ -542,7 +558,11 @@ class VoteController {
                     $overall[] = ['id' => (int) $n['id'], 'votes' => (int) $n['vote_count'], 'rank' => (int) $n['rank'], 'gap' => $n['gap'], 'next' => $n['next_rank'] ?? null, 'pct' => (int) $n['pct']];
                 }
             }
-            return ['ok' => true, 'at' => date('c'), 'categories' => $out, 'overall' => $overall];
+            // The vote target's countdown rides the same cached poll: the nominee's own page
+            // and the list both read it, so one request every ten seconds keeps the race and
+            // "N votes to go" in step, and a rally costs the database nothing more.
+            $target = \AfricaGates\Services\CommunityReturnTarget::pollPayload((int) ($p['cycle']['id'] ?? 0));
+            return ['ok' => true, 'at' => date('c'), 'categories' => $out, 'overall' => $overall, 'target' => $target];
         });
 
         // CacheService stores and returns ARRAYS (it json_decodes on read), so the
@@ -628,6 +648,8 @@ class VoteController {
         // order that cannot finish in time is one we should never have taken.
         'cutoff'      => 'Card payment for this category has closed so payments in progress can finish. '
                        . 'Free voting is still open — use the ballot above.',
+        // Replaced by VotingExtension::paidClosedSentence() in nomineeBallot(), which has the dates.
+        'extended'    => 'Paid voting for this edition closed when voting was extended; free voting stays open.',
         'unavailable' => 'That payment method is unavailable right now. Please try another.',
         'email'       => 'Please enter a valid email address for your receipt.',
         'terms'       => 'Please accept the award terms before contributing. No payment was taken.',
@@ -815,6 +837,11 @@ class VoteController {
             $paidNotice = (string) $_SESSION['wallet_vote_notice'];
             unset($_SESSION['wallet_vote_notice']);
         }
+        // Refused by a voting extension's paid cutoff: the sentence carries both dates.
+        if (($req->getQueryParams()['paid'] ?? '') === 'extended') {
+            $paidNotice = \AfricaGates\Services\VotingExtension::paidClosedSentence((int) $nom->cycle_id)
+                ?? self::PAID_REASONS['cutoff'];
+        }
         if ($paidNotice !== null && ($retry['detail'] ?? '') !== '') {
             $paidNotice .= ' ' . $retry['detail'] . '.';
         }
@@ -883,6 +910,10 @@ class VoteController {
 
         $nomShortlisted = isset(\AfricaGates\Services\ShortlistService::shortlistedIn((int) $nom->cycle_id)[(int) $nom->id]);
 
+        // What this person does for a living (Services\Business\Showcase), "work with me", and
+        // the press kit. The same block for every nominee; nothing here is bought (D15, D32).
+        $business = \AfricaGates\Services\Business\Showcase::forNominee((int) $nom->id);
+
         return $this->view->render($res, 'pages/vote-nominee.twig', [
             // "Vote for Ada", never "Vote for Chief" or "Vote for Glow" (Name::addressAs).
             'first'            => \AfricaGates\Support\Name::addressAs((string) $nom->name),
@@ -943,9 +974,35 @@ class VoteController {
             // omits the block entirely — a permanent "0 recovered votes" would be noise
             // on 100% of pages to be honest about 0% of them.
             'recovered'        => \AfricaGates\Services\VoteRecoveryService::disclosureFor((int) $nom->id),
+            // ── THE VOTE TARGET ──────────────────────────────────────────────
+            //
+            // On the target pool every approved nominee has the same vote target, and the
+            // pool is shared only by those who reach it — the one figure a supporter can
+            // move, and it was printed only on the award page as an edition-wide count. Here
+            // it is THIS nominee's: counted votes, the target, how many to go (null where no
+            // target applies; CommunityReturnPool::forPublic is the gate, standingIn the
+            // arithmetic). `tallies` is the poll that keeps it counting down.
+            'vote_target'      => ($tp = \AfricaGates\Services\CommunityReturnPool::forPublic((int) $nom->cycle_id)) !== null
+                                      ? \AfricaGates\Services\CommunityReturnPool::standingIn($tp, (int) $nom->id) : null,
+            // Any other rule's money target (CommunityReturnTarget): this nominee's next ladder
+            // step, or the edition's milestone — drawn in words the server wrote.
+            'money_target'     => ($tp === null && ($tm = \AfricaGates\Services\CommunityReturnTarget::forPublic((int) $nom->cycle_id)) !== null)
+                                      ? (\AfricaGates\Services\CommunityReturnTarget::standingIn($tm, (int) $nom->id)
+                                         ?? \AfricaGates\Services\CommunityReturnTarget::editionIn($tm)) : null,
+            // The pool box's picture and cheer, from where this nominee's bar stands.
+            'vote_spirit'      => ($tp !== null && ($ts = \AfricaGates\Services\CommunityReturnPool::standingIn($tp, (int) $nom->id)) !== null)
+                                      ? \AfricaGates\Services\CommunityReturnTarget::poolSpirit($ts['pct'], $ts['reached'], $ts['settled'], (int) $nom->id) : null,
+            'tallies_url'      => '/vote/' . rawurlencode((string) $nom->programme_slug) . '/tallies',
             'standing_headline'=> \AfricaGates\Services\StandingsService::headline($standing),
             'standing_cta'     => \AfricaGates\Services\StandingsService::callToAction($standing),
             'flier_url'        => $nomPath . '/flier',
+            'press_url'        => $nomPath . '/press',
+            // The supporters bringing the most people to vote for them (MobiliserHonours).
+            'mobilisers'       => \AfricaGates\Services\MobiliserHonours::forNominee((int) $nom->id),
+            'mobilisers_url'   => \AfricaGates\Services\MobiliserHonours::path((string) $nom->programme_slug),
+            'business'         => $business,
+            'enquire_url'      => \AfricaGates\Services\Business\Enquiries::ready() ? $nomPath . '/enquire' : '',
+            'enquiry'          => \AfricaGates\Controllers\BusinessController::takeState('nominee', (int) $nom->id),
             'video_url'        => $nomPath . '/video',
             'others'           => array_slice($others, 0, 5),
             // Same trail the page prints above the hero. The category has no page of
@@ -966,7 +1023,10 @@ class VoteController {
             // `category_title` is mapped from the category so Schema::person emits the
             // award line; the key names differ because that helper serves both
             // profiles and nominees.
-            'schema'           => \AfricaGates\Support\Schema::person(
+            //
+            // With a business, the person and the business are one @graph: the business's
+            // founder is the person this page is about (Schema::business).
+            'schema'           => \AfricaGates\Support\Schema::graph(\AfricaGates\Support\Schema::person(
                 [
                     'name'           => (string) $nom->name,
                     'tagline'        => (string) ($nom->tagline ?? ''),
@@ -978,12 +1038,16 @@ class VoteController {
                 \AfricaGates\Support\SiteUrl::base($req),
                 \AfricaGates\Support\SiteUrl::base($req) . $nomPath,
                 (string) ($cardPng ?? '')
-            ),
+            ), $business !== null ? \AfricaGates\Support\Schema::business($business, \AfricaGates\Support\SiteUrl::base($req),
+                                        \AfricaGates\Support\SiteUrl::base($req) . $nomPath, (string) $nom->name) : []),
             // COMPUTED phase, so a stale status column cannot present an open
             // ballot for a closed cycle.
             'phase'            => $phase,
             'voting_open'      => (bool) ($phase['is_voting_open'] ?? false),
             'paid_notice'      => $paidNotice,
+            // Once a voting extension's paid cutoff has passed, the sentence that replaces the
+            // paid option. The extension itself is a row of the notice strip (VotingExtension::rows).
+            'paid_ext_closed'  => \AfricaGates\Services\VotingExtension::paidClosedSentence((int) $nom->cycle_id),
             // Repopulates the buy-votes form after a bounce. Empty on a normal visit.
             'paid_retry'       => $retry,
             'turnstile_site_key' => Env::get('TURNSTILE_SITE_KEY', ''),

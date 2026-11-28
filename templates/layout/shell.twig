@@ -201,6 +201,8 @@
   <script defer src="{{ asset('/assets/js/header.js') }}" data-nav="shell"></script>
   <script defer src="{{ asset('/assets/js/search.js') }}" data-nav="shell"></script>
   <script defer src="{{ asset('/assets/js/consent.js') }}" data-nav="shell"></script>
+  {# The pop-up's dialog behaviour (partials/site-notice.twig): timing, focus, Escape, memory. #}
+  <script defer src="{{ asset('/assets/js/announce.js') }}" data-nav="shell"></script>
   {# Google Analytics, only when the operator switched it on and this visitor said yes to
      Analytics (CookiePrefs::state() via GoogleAnalytics::forRequest(): one decision). #}
   {% if _consent and _consent.ga %}

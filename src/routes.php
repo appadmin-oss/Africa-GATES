@@ -1842,6 +1842,8 @@ return function(App $app) {
         // of, and REMOVED from the near-miss redirect table below: a path that is both a
         // route and a redirect is a route whose middleware never runs.
         $g->get('/winners',                    ResultsController::class.':hall');
+        // Winners and finalists of announced awards, with their businesses (Business\Marketplace).
+        $g->get('/winners/businesses', \AfricaGates\Controllers\BusinessController::class.':marketplace');
         $g->get('/results/{slug:[0-9]+[^/]*}/card.png', ResultsController::class.':card');
         $g->get('/results/{slug:[0-9]+[^/]*}', ResultsController::class.':show');
         // ONE EDITION. Declared after the award route and DISJOINT from it by
@@ -1879,9 +1881,21 @@ return function(App $app) {
         $g->post('/notice/hide', function ($req, $res) {
             $b = (array) ($req->getParsedBody() ?? []);
             \AfricaGates\Services\SiteNotice::hide((string) ($b['id'] ?? ''));
+            // A pop-up card closed: never drawn to this person again (a member's account too).
+            \AfricaGates\Services\Announcements\Picker::closed((string) ($b['id'] ?? ''));
             $back = \AfricaGates\Services\SiteNotice::safeUrl((string) ($b['back'] ?? ''));
             if ($back === null || !str_starts_with($back, '/')) $back = '/';
             return $res->withHeader('Location', $back)->withStatus(303);
+        });
+        // The pop-up's counts (Announcements\Picker::event): shown, pressed, closed — for a card
+        // drawn to THIS session only, once each, and only where measurement is allowed. A count
+        // per card per day; nobody is recorded. 204 either way, so a refusal says nothing.
+        $g->post('/notice/event', function ($req, $res) {
+            $b = (array) ($req->getParsedBody() ?? []);
+            if (\AfricaGates\Services\CookiePrefs::allows($req, \AfricaGates\Services\CookiePrefs::ANALYTICS)) {
+                \AfricaGates\Services\Announcements\Picker::event((string) ($b['id'] ?? ''), (string) ($b['event'] ?? ''));
+            }
+            return $res->withStatus(204);
         });
         $g->post('/ads/hide',      \AfricaGates\Controllers\AdsController::class.':hide');
         $g->post('/ads/report',    \AfricaGates\Controllers\AdsController::class.':report');
@@ -1893,6 +1907,11 @@ return function(App $app) {
         // are ProfilePage::owns(), the one answer the page itself uses.
         $g->post('/registry/{slug}/edit',   RegistryController::class.':edit');
         $g->post('/registry/{slug}/follow', RegistryController::class.':follow');
+        // The owner's business showcase, and a visitor's enquiry to them (Services\Business).
+        $g->post('/registry/{slug}/business', RegistryController::class.':business');
+        $g->post('/registry/{slug}/enquire',  \AfricaGates\Controllers\BusinessController::class.':enquireProfile');
+        // Every nominee's and profile's business, alphabetical, by sector and country.
+        $g->get('/businesses', \AfricaGates\Controllers\BusinessController::class.':directory');
         // The public withdrawal log (REFERENCE §11): every recognition withdrawn, and why.
         $g->get('/recognitions/withdrawn', \AfricaGates\Controllers\RecognitionsController::class.':withdrawn');
         // ── NEAR-MISS URLS ───────────────────────────────────────────────────
@@ -2332,6 +2351,8 @@ return function(App $app) {
         $g->get('/vote/{program}/tallies', VoteController::class.':tallies');
         // Before /vote/{program}/{slug}, which would otherwise answer it as a nominee.
         $g->get('/vote/{program}/spotlight', VoteController::class.':spotlight');
+        // The supporters who brought the most people to vote (MobiliserHonours). Before /{slug}.
+        $g->get('/vote/{program}/mobilisers', \AfricaGates\Controllers\MobilisersController::class.':award');
         // What your support unlocks, and the Champion of the Day announced (DailyChampion).
         $g->get('/vote/{program}/offer', VoteController::class.':offer');
         // A day (2026-11-16), a week (2026-W47) or the whole award (DailyChampion::kindOf).
@@ -2371,6 +2392,13 @@ return function(App $app) {
         // Everyone who ticked the box asking to be named. The ballot shows the ten
         // biggest backers and used to end with "and 40 more" leading nowhere.
         $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/supporters', VoteMessageController::class.':supporters');
+        // A nominee's business (Services\Business): the badge for their own website, the press
+        // kit, and "work with me". Before /{slug}, like every nominee sub-page.
+        $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/badge.svg', \AfricaGates\Controllers\BusinessController::class.':badge');
+        // A nominee's moment, as a card for a status (1080×1920) or a feed (1080×1080) — Business\Moments.
+        $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/moment/{kind:[a-z_0-9]+}-{value:[0-9]+}-{format:status|square}.png', \AfricaGates\Controllers\BusinessController::class.':momentCard');
+        $g->get('/vote/{program}/{slug:[0-9]+[^/]*}/press',     \AfricaGates\Controllers\BusinessController::class.':press');
+        $g->post('/vote/{program}/{slug:[0-9]+[^/]*}/enquire',  \AfricaGates\Controllers\BusinessController::class.':enquireNominee');
         $g->get('/vote/{program}/{slug}', VoteController::class.':nominee');
 
         // ── A MESSAGE OF SUPPORT, AT ITS OWN URL ─────────────────────────────
@@ -4342,6 +4370,8 @@ return function(App $app) {
         $a->post('/programmes/{id:[0-9]+}/cycle/letter', AdminProgrammesController::class.':letterSave')->add(new RoleMiddleware('superadmin'));
         $a->post('/programmes/{id:[0-9]+}/cycle',    AdminProgrammesController::class.':cycleSave')->add(new RoleMiddleware('superadmin'));
         $a->post('/programmes/{id:[0-9]+}/cycle/prizes', AdminProgrammesController::class.':prizesSave')->add(new RoleMiddleware('superadmin'));
+        // Extend voting ON THE RECORD (VotingExtension): a reason, a snapshot, a paid cutoff.
+        $a->post('/programmes/{id:[0-9]+}/cycle/extend', AdminProgrammesController::class.':cycleExtend')->add(new RoleMiddleware('superadmin'));
         // Opening next year's edition is its OWN action. The cycle form posts the current
         // cycle's id, so "change the year and save" renames this year's edition and takes
         // its nominees, votes and scores with it — creating one is a different intention.
@@ -4404,6 +4434,15 @@ return function(App $app) {
         $a->post('/awards-page', AdminAwardsPageController::class.':save');
 
         // Media library — review & remove uploaded images/documents.
+        // The cards staff write for the one pop-up (Services\Announcements), under Content.
+        // Literal /new before the digits-only /{id}.
+        $a->get('/announcements',                          \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':index');
+        $a->get('/announcements/new',                      \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':form');
+        $a->post('/announcements',                         \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':save');
+        $a->get('/announcements/{id:[0-9]+}',              \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':form');
+        $a->get('/announcements/{id:[0-9]+}/preview',      \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':preview');
+        $a->post('/announcements/{id:[0-9]+}',             \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':save');
+        $a->post('/announcements/{id:[0-9]+}/status',      \AfricaGates\Admin\Controllers\AnnouncementsAdminController::class.':status');
         $a->get('/media',                     AdminMediaController::class.':index');
         $a->get('/media/{id:[0-9]+}/view',    AdminMediaController::class.':view');
         // ── DOCUMENTS SOMEBODY UPLOADED ─────────────────────────────────────
@@ -4468,10 +4507,40 @@ return function(App $app) {
         $a->get('/products/{id:[0-9]+}',         AdminProductsController::class.':form');
         $a->post('/products/{id:[0-9]+}',        AdminProductsController::class.':save');
         $a->post('/products/{id:[0-9]+}/delete', AdminProductsController::class.':delete');
+        // Archive (a product that has been ordered is never deleted) and duplicate (phase 7).
+        $a->post('/products/{id:[0-9]+}/archive',   AdminProductsController::class.':archive');
+        $a->post('/products/{id:[0-9]+}/duplicate', AdminProductsController::class.':duplicate');
         // Running the shop, as distinct from editing the catalogue: orders that get shipped,
         // discount codes, and what delivery costs per region.
         $a->get('/shop/orders',        AdminShopController::class.':orders');
         $a->post('/shop/orders/fulfil',AdminShopController::class.':fulfil');
+        // One order, and the two acts that move money on it (shop upgrade phase 1).
+        $a->get('/shop/orders/{id:[0-9]+}',         AdminShopController::class.':order');
+        $a->post('/shop/orders/{id:[0-9]+}/refund', AdminShopController::class.':refund');
+        $a->post('/shop/orders/{id:[0-9]+}/cancel', AdminShopController::class.':cancel');
+        // Bulk moves and prints, the printable pick list / packing slips, staff notes (phase 3).
+        $a->post('/shop/orders/bulk',               AdminShopController::class.':bulk');
+        $a->get('/shop/orders/print',               AdminShopController::class.':printable');
+        $a->post('/shop/orders/{id:[0-9]+}/note',   AdminShopController::class.':note');
+        // Collection points and the pickup flow (phase 4).
+        $a->post('/shop/orders/{id:[0-9]+}/ready',  AdminShopController::class.':ready');
+        $a->post('/shop/orders/{id:[0-9]+}/collect',AdminShopController::class.':collect');
+        $a->get('/shop/pickup',                     AdminShopController::class.':pickupPoints');
+        $a->post('/shop/pickup',                    AdminShopController::class.':savePickupPoint');
+        // The till: in-person sales and the cash drawer (phase 5).
+        $a->get('/shop/till',          \AfricaGates\Admin\Controllers\ShopTillController::class.':index');
+        $a->post('/shop/till/open',    \AfricaGates\Admin\Controllers\ShopTillController::class.':open');
+        $a->post('/shop/till/sale',    \AfricaGates\Admin\Controllers\ShopTillController::class.':sale');
+        $a->post('/shop/till/close',   \AfricaGates\Admin\Controllers\ShopTillController::class.':close');
+        // The shop's today dashboard, reports and CSV (phase 6).
+        $a->get('/shop/today',         \AfricaGates\Admin\Controllers\ShopReportsController::class.':dashboard');
+        $a->get('/shop/reports',       \AfricaGates\Admin\Controllers\ShopReportsController::class.':reports');
+        $a->get('/shop/reports.csv',   \AfricaGates\Admin\Controllers\ShopReportsController::class.':csv');
+        // Stock: running low, the stock-take, adjustments, and each product's ledger (phase 2).
+        $a->get('/shop/stock',          \AfricaGates\Admin\Controllers\ShopStockController::class.':index');
+        $a->post('/shop/stock/count',   \AfricaGates\Admin\Controllers\ShopStockController::class.':count');
+        $a->post('/shop/stock/adjust',  \AfricaGates\Admin\Controllers\ShopStockController::class.':adjust');
+        $a->get('/shop/products/{id:[0-9]+}/stock', \AfricaGates\Admin\Controllers\ShopStockController::class.':history');
         $a->get('/shop/codes',         AdminShopController::class.':codes');
         $a->post('/shop/codes',        AdminShopController::class.':saveCode');
         $a->post('/shop/codes/{id:[0-9]+}/delete', AdminShopController::class.':deleteCode');

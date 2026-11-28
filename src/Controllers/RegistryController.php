@@ -66,6 +66,10 @@ class RegistryController {
               . ($bio !== '' ? '. ' . $bio : '. Recognitions from verified issuers, reviewed evidence and the Cultural Power Index.');
         if (mb_strlen($meta) > 160) $meta = rtrim(mb_substr($meta, 0, 157)) . '…';
         $base = SiteUrl::base($req);
+        $pageUrl = $base . '/registry/' . rawurlencode((string) $p['slug']);
+        // The business this person runs (Services\Business\Showcase), and the outcome of an
+        // enquiry this browser just sent it.
+        $biz = \AfricaGates\Services\Business\Showcase::forProfile((int) $p['id']);
 
         return $this->view->render($res, 'pages/profile.twig', [
             'page_title'       => $p['display_name'] . ' — Africa GATES',
@@ -78,8 +82,17 @@ class RegistryController {
             'meta_robots'      => $editing ? 'noindex, nofollow' : 'index, follow',
             'about_max'        => self::ABOUT_MAX,
             // ProfilePage JSON-LD (a Person or an Organization inside), through Schema::text().
-            'schema'           => Schema::profilePage($p, $base, $base . '/registry/' . rawurlencode((string) $p['slug']),
-                                     (string) (Assets::absoluteOg($p['avatar_path'] ?? null) ?? '')),
+            // and the business beside it as one @graph when there is one.
+            'schema'           => Schema::graph(
+                                     Schema::profilePage($p, $base, $pageUrl, (string) (Assets::absoluteOg($p['avatar_path'] ?? null) ?? '')),
+                                     $biz !== null ? Schema::business($biz, $base, $pageUrl, (string) $p['display_name']) : []),
+            'business'         => $biz,
+            // A refused save hands back what was typed (read once), not the stored document.
+            'business_form'    => $editing ? \AfricaGates\Controllers\BusinessController::businessForm($biz) : null,
+            'business_meta'    => $editing ? ['sectors' => \AfricaGates\Services\Business\Showcase::SECTORS,
+                                              'countries' => \AfricaGates\Services\Business\Showcase::countries()] : null,
+            'enquire_url'      => \AfricaGates\Services\Business\Enquiries::ready() ? '/registry/' . rawurlencode((string) $p['slug']) . '/enquire' : '',
+            'enquiry'          => \AfricaGates\Controllers\BusinessController::takeState('profile', (int) $p['id']),
             // The canonical is the bare profile: `?edit=1` and tracking parameters are not
             // other pages. An owner's edit view is never indexed.
             'canonical_path'   => '/registry/' . rawurlencode((string) $p['slug']),
@@ -117,6 +130,32 @@ class RegistryController {
         $this->cache->forget('profile:' . $row->slug);
         $_SESSION['flash_ok'] = 'Your profile is saved.';
         return $res->withHeader('Location', $back)->withStatus(303);
+    }
+
+    /**
+     * POST /registry/{slug}/business — the owner's business showcase (Business\Showcase).
+     * Owned by the same answer as About: ProfilePage::owns().
+     */
+    public function business(Request $req, Response $res, array $args): Response
+    {
+        $slug = (string) ($args['slug'] ?? '');
+        $row  = DB::table('gates_profiles')->where('slug', $slug)->where('status', 'approved')->first(['id', 'slug']);
+        if (!$row) throw new \Slim\Exception\HttpNotFoundException($req);
+        $back = '/registry/' . rawurlencode((string) $row->slug);
+        $uid  = (int) ($_SESSION['user_id'] ?? 0);
+        if (!ProfilePage::owns($uid, (int) $row->id)) {
+            $_SESSION['flash_error'] = $uid > 0 ? 'Only the person this profile belongs to can edit it.' : 'Sign in to edit your profile.';
+            return $res->withHeader('Location', $uid > 0 ? $back : '/account/login?next=' . rawurlencode($back . '?edit=1'))->withStatus(303);
+        }
+        $r = \AfricaGates\Services\Business\Showcase::saveForProfile((int) $row->id, (array) $req->getParsedBody());
+        if (!$r['ok']) {
+            $_SESSION['flash_error'] = (string) $r['error'];
+            $_SESSION[\AfricaGates\Controllers\BusinessController::REPLAY] = (array) $req->getParsedBody();
+            return $res->withHeader('Location', $back . '?edit=1#pp-business')->withStatus(303);
+        }
+        $this->cache->forget('profile:' . $row->slug);
+        $_SESSION['flash_ok'] = !empty($r['cleared']) ? 'Your business has been taken off your profile.' : 'Your business is saved.';
+        return $res->withHeader('Location', $back . '#pp-business')->withStatus(303);
     }
 
     /** POST /registry/{slug}/follow — toggles; a plain form, so it works without script. */
