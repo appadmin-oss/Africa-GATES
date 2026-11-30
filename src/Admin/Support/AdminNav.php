@@ -71,6 +71,17 @@ final class AdminNav
      *
      * @var list<array{key:string, label:string, tip:string, items:list<array<string,mixed>>}>
      */
+    /*
+     * The tree, regrouped 30 Nov 2026 from an audit against the guard (sim over every role):
+     * a CHILD'S GATE IS NEVER WIDER THAN ITS PARENT'S. forRole() lifts a child into the rail when
+     * its role cannot open the parent, and with "All data" under the superadmin-only Audit log,
+     * "Legal" and "Operations scripts" under Settings, and Volunteers under Team, an admin's rail
+     * gained eight unrelated items and an editor's Money group was "Shop orders" alone — the
+     * patchiness. Groups follow the job (an edition's lifecycle first), Nominees is a rail item
+     * again (it was buried in Nominations' strip), the shop is its own group, and "Organisation"
+     * — a drawer of everything — is System. Moving a page between groups changes nobody's access:
+     * every gate is still Permissions::sectionForPath() of the page's own href.
+     */
     private const GROUPS = [
         ['key' => 'awards', 'label' => 'Awards', 'tip' => 'Each edition from nominations to sealed results.', 'items' => [
             ['page' => 'programmes', 'label' => 'Programmes', 'href' => '/admin/programmes', 'icon' => 'trophy',
@@ -81,16 +92,22 @@ final class AdminNav
             // The handoff's "Nominations" is the review screen; the full record stays a child.
             // `match`: a nomination's own page (/admin/nominations/42) sits under this item —
             // the only list of nominations since "All nominations" was retired.
+            // The handoff's "Nominations" is the review screen; the full record stays a child.
+            // `match`: a nomination's own page (/admin/nominations/42) sits under this item —
+            // the only list of nominations since "All nominations" was retired.
             ['page' => 'review', 'label' => 'Nominations', 'href' => '/admin/nominations/review', 'match' => '/admin/nominations', 'icon' => 'noms',
              'sub' => 'Nominations wait here until a person approves them.',
              'children' => [
                  ['page' => 'desk',           'label' => 'Review desk',     'href' => '/admin/nominations/desk'],
-                 ['page' => 'nominees',       'label' => 'Nominees',        'href' => '/admin/nominees'],
+             ]],
+            ['page' => 'nominees', 'label' => 'Nominees', 'href' => '/admin/nominees', 'icon' => 'nominees',
+             'sub' => 'Every approved nominee, their profile, questionnaire and interview.',
+             'children' => [
                  ['page' => 'duplicates',     'label' => 'Duplicates',      'href' => '/admin/nominees/duplicates'],
                  ['page' => 'profiles',       'label' => 'Profiles',        'href' => '/admin/profiles'],
-                 ['page' => 'interviews',     'label' => 'Interviews',      'href' => '/admin/interviews'],
                  ['page' => 'questionnaires', 'label' => 'Questionnaires',  'href' => '/admin/questionnaires'],
                  ['page' => 'invitations',    'label' => 'Invitations',     'href' => '/admin/questionnaires/invitations'],
+                 ['page' => 'interviews',     'label' => 'Interviews',      'href' => '/admin/interviews'],
              ]],
             ['page' => 'shortlists', 'label' => 'Shortlists', 'href' => '/admin/shortlists', 'icon' => 'list',
              'sub' => 'Who goes through to judging in each category.'],
@@ -107,7 +124,7 @@ final class AdminNav
                  ['page' => 'recognitions', 'label' => 'Recognitions', 'href' => '/admin/recognitions'],
              ]],
         ]],
-        ['key' => 'engage', 'label' => 'Engage', 'tip' => 'Events, challenges, giving and forms.', 'items' => [
+        ['key' => 'engage', 'label' => 'Engage', 'tip' => 'Events, challenges, giving and volunteers.', 'items' => [
             ['page' => 'events', 'label' => 'Events', 'href' => '/admin/events', 'icon' => 'ticket',
              'sub' => 'Every event on the platform, with tickets and stands.',
              'children' => [
@@ -125,21 +142,63 @@ final class AdminNav
                  ['page' => 'community-return', 'label' => 'Community return', 'href' => '/admin/community-return',
                   'sub' => 'The share of supporters’ payments that goes back to nominees: each edition’s rule, and the withdrawals.'],
              ]],
+            // People › Volunteers in the v7 handoff (§4.1): applications, roles, tasks, hours — with the
+            // Love Stations' queue and the requests leads and volunteers raise, which are theirs.
+            ['page' => 'volunteers', 'label' => 'Volunteers', 'href' => '/admin/volunteers', 'icon' => 'heart',
+             'sub' => 'Volunteer applications, roles, tasks and hours.',
+             'children' => [
+                 ['page' => 'love-exchange', 'label' => 'Love Exchange', 'href' => '/admin/love-exchange'],
+                 ['page' => 'requests', 'label' => 'Requests', 'href' => '/admin/requests'],
+             ]],
+        ]],
+        ['key' => 'audience', 'label' => 'Audience', 'tip' => 'Who we reach, what they send us, and what we send them.', 'items' => [
+            ['page' => 'members', 'label' => 'Members', 'href' => '/admin/users', 'icon' => 'team', 'sub' => 'Find member accounts, review verification and resolve points queries.'],
+            ['page' => 'contacts', 'label' => 'Contacts', 'href' => '/admin/contacts', 'icon' => 'book',
+             'sub' => 'Everyone who has voted, given, nominated or bought a ticket.'],
             ['page' => 'forms', 'label' => 'Forms', 'href' => '/admin/forms', 'icon' => 'form',
              'sub' => 'Submissions from the site’s forms.',
              'children' => [
                  ['page' => 'partners', 'label' => 'Partner enquiries', 'href' => '/admin/partners'],
              ]],
-        ]],
-        ['key' => 'audience', 'label' => 'People & audience', 'tip' => 'Who we reach, and what we send them.', 'items' => [
-            ['page' => 'members', 'label' => 'Members', 'href' => '/admin/users', 'icon' => 'team', 'sub' => 'Find member accounts, review verification and resolve points queries.'],
-            ['page' => 'contacts', 'label' => 'Contacts', 'href' => '/admin/contacts', 'icon' => 'book',
-             'sub' => 'Everyone who has voted, given, nominated or bought a ticket.'],
             ['page' => 'campaigns', 'label' => 'Broadcasts', 'href' => '/admin/campaigns', 'icon' => 'mega',
              'sub' => 'Campaigns sent to nominees and the newsletter, to opted-in people only.',
              'children' => [
                  ['page' => 'newsletter', 'label' => 'Newsletter',         'href' => '/admin/campaigns/newsletter'],
                  ['page' => 'greetings',  'label' => 'Seasonal greetings', 'href' => '/admin/campaigns/greetings'],
+             ]],
+        ]],
+        ['key' => 'content', 'label' => 'Content', 'tip' => 'Everything the public reads.', 'items' => [
+            ['page' => 'posts', 'label' => 'Posts', 'href' => '/admin/posts', 'icon' => 'doc', 'sub' => 'The blog.',
+             'children' => [
+                 ['page' => 'opportunities', 'label' => 'Opportunities', 'href' => '/admin/opportunities'],
+                 ['page' => 'legacy',        'label' => 'Legacy vault',  'href' => '/admin/legacy'],
+                 ['page' => 'legal',    'label' => 'Legal',         'href' => '/admin/legal'],
+             ]],
+            ['page' => 'media', 'label' => 'Media', 'href' => '/admin/media', 'icon' => 'image'],
+            ['page' => 'announcements', 'label' => 'Announcements', 'href' => '/admin/announcements', 'icon' => 'mega',
+             'sub' => 'The one pop-up card: what it says, to whom, and how it did.'],
+            ['page' => 'moderation', 'label' => 'Moderation', 'href' => '/admin/moderation', 'icon' => 'shield',
+             'sub' => 'Comments, messages and quotes waiting on a person.',
+             'children' => [
+                 ['page' => 'support', 'label' => 'Support tickets', 'href' => '/admin/support'],
+             ]],
+        ]],
+        ['key' => 'shop', 'label' => 'Shop', 'tip' => 'Orders to send, and what the shop sells.', 'items' => [
+            ['page' => 'shop_orders', 'label' => 'Shop orders', 'href' => '/admin/shop/orders', 'icon' => 'bag',
+             'sub' => 'Orders from the shop, and what is still to send.',
+             'children' => [
+                 ['page' => 'shop-print',  'label' => 'Pick list and packing slips', 'href' => '/admin/shop/orders/print'],
+                 ['page' => 'shop-pickup', 'label' => 'Collection points',   'href' => '/admin/shop/pickup'],
+                 ['page' => 'shop-till',   'label' => 'Shop till',           'href' => '/admin/shop/till'],
+                 ['page' => 'shop-today',  'label' => 'Shop today',          'href' => '/admin/shop/today'],
+                 ['page' => 'shop-reports','label' => 'Shop reports',        'href' => '/admin/shop/reports'],
+             ]],
+            ['page' => 'products', 'label' => 'Products', 'href' => '/admin/products', 'icon' => 'products',
+             'sub' => 'What the shop sells: products, stock, discount codes and delivery charges.',
+             'children' => [
+                 ['page' => 'shop-stock',  'label' => 'Shop stock',          'href' => '/admin/shop/stock'],
+                 ['page' => 'shop-codes',  'label' => 'Shop discount codes', 'href' => '/admin/shop/codes'],
+                 ['page' => 'shipping',    'label' => 'Delivery charges',    'href' => '/admin/shop/shipping'],
              ]],
         ]],
         ['key' => 'money', 'label' => 'Money', 'tip' => 'Every naira taken and owed.', 'items' => [
@@ -162,64 +221,20 @@ final class AdminNav
              'children' => [
                  ['page' => 'vendor-policy', 'label' => 'Vendor rules', 'href' => '/admin/vendor-policy'],
              ]],
-            ['page' => 'shop_orders', 'label' => 'Shop orders', 'href' => '/admin/shop/orders', 'icon' => 'bag',
-             'sub' => 'Orders from the shop, and what is still to send.',
-             'children' => [
-                 ['page' => 'products',    'label' => 'Products',            'href' => '/admin/products'],
-                 ['page' => 'shop-codes',  'label' => 'Shop discount codes', 'href' => '/admin/shop/codes'],
-                 ['page' => 'shipping',    'label' => 'Delivery charges',    'href' => '/admin/shop/shipping'],
-                 ['page' => 'shop-stock',  'label' => 'Shop stock',          'href' => '/admin/shop/stock'],
-                 ['page' => 'shop-print',  'label' => 'Pick list and packing slips', 'href' => '/admin/shop/orders/print'],
-                 ['page' => 'shop-pickup', 'label' => 'Collection points',   'href' => '/admin/shop/pickup'],
-                 ['page' => 'shop-till',   'label' => 'Shop till',           'href' => '/admin/shop/till'],
-                 ['page' => 'shop-today',  'label' => 'Shop today',          'href' => '/admin/shop/today'],
-                 ['page' => 'shop-reports','label' => 'Shop reports',        'href' => '/admin/shop/reports'],
-             ]],
             ['page' => 'ads', 'label' => 'Ads', 'href' => '/admin/ads', 'icon' => 'mega',
              'sub' => 'Every campaign running, and ads posted by us: sold directly or our own.'],
         ]],
-        ['key' => 'content', 'label' => 'Content', 'tip' => 'Everything the public reads.', 'items' => [
-            ['page' => 'posts', 'label' => 'Posts', 'href' => '/admin/posts', 'icon' => 'doc', 'sub' => 'The blog.',
-             'children' => [
-                 ['page' => 'opportunities', 'label' => 'Opportunities', 'href' => '/admin/opportunities'],
-                 ['page' => 'legacy',        'label' => 'Legacy vault',  'href' => '/admin/legacy'],
-             ]],
-            ['page' => 'media', 'label' => 'Media', 'href' => '/admin/media', 'icon' => 'image'],
-            ['page' => 'announcements', 'label' => 'Announcements', 'href' => '/admin/announcements', 'icon' => 'mega',
-             'sub' => 'The one pop-up card: what it says, to whom, and how it did.'],
-            ['page' => 'moderation', 'label' => 'Moderation', 'href' => '/admin/moderation', 'icon' => 'shield',
-             'sub' => 'Comments, messages and quotes waiting on a person.',
-             'children' => [
-                 ['page' => 'support', 'label' => 'Support tickets', 'href' => '/admin/support'],
-             ]],
-        ]],
-        ['key' => 'insights', 'label' => 'Insights', 'tip' => 'Understand activity and platform health.', 'items' => [
+        ['key' => 'insights', 'label' => 'Insights', 'tip' => 'Understand activity and read the data.', 'items' => [
             ['page' => 'analytics', 'label' => 'Analytics', 'href' => '/admin/analytics', 'icon' => 'chart', 'sub' => 'Acquisition, participation, conversion and delivery.'],
+            ['page' => 'data', 'label' => 'All data', 'href' => '/admin/data', 'icon' => 'data',
+             'sub' => 'Every table on the platform, readable and exportable.'],
         ]],
-        ['key' => 'organisation', 'label' => 'Organisation', 'tip' => 'People, roles, health and keys.', 'items' => [
-            ['page' => 'admins', 'label' => 'Team', 'href' => '/admin/admins', 'icon' => 'team',
-             'sub' => 'Who can sign in to this console and what each role reaches.',
-             'children' => [
-                 // People › Volunteers in the v7 handoff (§4.1): applications, roles, tasks, hours.
-                 ['page' => 'volunteers', 'label' => 'Volunteers', 'href' => '/admin/volunteers'],
-                 // The Love Stations' queue (Love Exchange): requests to check, offers, hand-overs.
-                 ['page' => 'love-exchange', 'label' => 'Love Exchange', 'href' => '/admin/love-exchange'],
-                 // Requests from event leads and volunteers (§2.6), decided by finance or an admin.
-                 ['page' => 'requests', 'label' => 'Requests', 'href' => '/admin/requests'],
-             ]],
+        ['key' => 'system', 'label' => 'System', 'tip' => 'Health, integrations, the record, the team and settings.', 'items' => [
             ['page' => 'alerts', 'label' => 'Alerts', 'href' => '/admin/alerts', 'icon' => 'bell',
              'sub' => 'Everything the platform noticed on its own, most severe first. Each one says what to do next.',
              'children' => [
                  // The `faults` alert's page: every error a visitor was shown, by reference.
                  ['page' => 'errors', 'label' => 'Errors visitors saw', 'href' => '/admin/errors'],
-             ]],
-            ['page' => 'handbook', 'label' => 'Handbook', 'href' => '/admin/handbook', 'icon' => 'hb',
-             'sub' => 'How this console is organised, who can open what, and the rules it runs on.'],
-            ['page' => 'audit', 'label' => 'Audit log', 'href' => '/admin/audit', 'icon' => 'clock',
-             'sub' => 'Every change made in this console, with who, when and why. Entries can\'t be edited.',
-             'children' => [
-                 ['page' => 'integrity', 'label' => 'Integrity', 'href' => '/admin/integrity'],
-                 ['page' => 'data',      'label' => 'All data',  'href' => '/admin/data'],
              ]],
             ['page' => 'providers', 'label' => 'Integrations', 'href' => '/admin/settings/providers', 'icon' => 'plug',
              'sub' => 'Each check asks the provider a real question and prints their answer. Every check is a read, so running them sends nothing and is safe during an event.',
@@ -227,14 +242,23 @@ final class AdminNav
                  ['page' => 'mail-health', 'label' => 'Email health', 'href' => '/admin/settings/mail'],
                  ['page' => 'webhooks',    'label' => 'Webhooks',     'href' => '/admin/webhooks'],
              ]],
+            ['page' => 'audit', 'label' => 'Audit log', 'href' => '/admin/audit', 'icon' => 'clock',
+             'sub' => 'Every change made in this console, with who, when and why. Entries can\'t be edited.',
+             'children' => [
+                 ['page' => 'integrity', 'label' => 'Integrity', 'href' => '/admin/integrity'],
+             ]],
+            ['page' => 'admins', 'label' => 'Team', 'href' => '/admin/admins', 'icon' => 'team',
+             'sub' => 'Who can sign in to this console and what each role reaches.',
+             'children' => [
+             ]],
             ['page' => 'settings', 'label' => 'Settings', 'href' => '/admin/settings', 'icon' => 'gear',
              'children' => [
-                 ['page' => 'legal',    'label' => 'Legal',         'href' => '/admin/legal'],
                  ['page' => 'ai',       'label' => 'AI prompts',    'href' => '/admin/ai-prompts'],
                  ['page' => 'attendee', 'label' => 'Interview bot', 'href' => '/admin/attendee'],
                  ['page' => 'sandbox',  'label' => 'Test data',     'href' => '/admin/sandbox'],
-                 ['page' => 'ops-scripts', 'label' => 'Operations scripts', 'href' => '/admin/assistant/scripts'],
              ]],
+            ['page' => 'handbook', 'label' => 'Handbook', 'href' => '/admin/handbook', 'icon' => 'hb',
+             'sub' => 'How this console is organised, who can open what, and the rules it runs on.'],
         ]],
     ];
 
@@ -243,6 +267,9 @@ final class AdminNav
      */
     private const ELSEWHERE = [
         ['page' => 'assistant', 'label' => 'AI assistant', 'href' => '/admin/assistant', 'icon' => 'assistant'],
+        // Reached from the assistant's page and the palette; under Settings it was promoted into
+        // the rail of every role that cannot open Settings.
+        ['page' => 'ops-scripts', 'label' => 'Operations scripts', 'href' => '/admin/assistant/scripts', 'icon' => 'assistant'],
     ];
 
     /** The guard's own gate for a path; null means unmapped, i.e. superadmin-only. */

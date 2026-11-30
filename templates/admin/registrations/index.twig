@@ -1,5 +1,5 @@
 {% extends "admin/layout.twig" %}
-{% block topbar_title %}Event Registrations{% endblock %}
+{% block topbar_title %}Event registrations{% endblock %}
 {% block topbar_actions %}<a class="ad-btn" href="/admin/registrations/export{{ qs ? '?' ~ qs : '' }}">⤓ Export CSV</a>{% endblock %}
 {% block content %}
 <form method="get" action="/admin/registrations" class="ad-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">

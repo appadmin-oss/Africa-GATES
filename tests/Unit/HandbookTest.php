@@ -108,7 +108,7 @@ final class HandbookTest extends TestCase
         // question 1. Until then the shell offers it exactly where it opens.
         // AdminConsole v2 (20 Oct 2026) puts it in the rail's Organisation group, which is
         // still gated per page: a role the guard refuses is not shown it there either.
-        $org = array_values(array_filter(AdminNav::groups(), static fn (array $g): bool => $g['key'] === 'organisation'))[0];
+        $org = array_values(array_filter(AdminNav::groups(), static fn (array $g): bool => $g['key'] === 'system'))[0];
         $this->assertContains('handbook', array_column($org['items'], 'page'));
         foreach (array_keys(Permissions::ROLES) as $role) {
             $offered = [];

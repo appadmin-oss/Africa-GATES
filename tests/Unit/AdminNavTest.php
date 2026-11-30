@@ -187,14 +187,17 @@ final class AdminNavTest extends TestCase
         // AdminConsole v2's rail (README §10b), in its order and words. Its Workspace group
         // Inbox and Check-in are pages not built yet; each joins this list the day it is
         // routed (Calendar sits above the groups; Contacts joined 26 Oct 2026).
+        // Regrouped 30 Nov 2026 (see AdminNav's note above GROUPS): an edition's lifecycle
+        // first, Nominees back in the rail, the shop its own group, "Organisation" → System.
         $this->assertSame([
-            'Awards'       => ['Programmes', 'Nominations', 'Shortlists', 'Judges', 'Result release'],
-            'Engage'       => ['Events', 'Challenges', 'Giving', 'Forms'],
-            'People & audience' => ['Members', 'Contacts', 'Broadcasts'],
-            'Money'        => ['Payments', 'Refunds', 'Payouts', 'Finance', 'Shop orders', 'Ads'],
-            'Content'      => ['Posts', 'Media', 'Announcements', 'Moderation'],
-            'Insights'     => ['Analytics'],
-            'Organisation' => ['Team', 'Alerts', 'Handbook', 'Audit log', 'Integrations', 'Settings'],
+            'Awards'    => ['Programmes', 'Nominations', 'Nominees', 'Shortlists', 'Judges', 'Result release'],
+            'Engage'    => ['Events', 'Challenges', 'Giving', 'Volunteers'],
+            'Audience'  => ['Members', 'Contacts', 'Forms', 'Broadcasts'],
+            'Content'   => ['Posts', 'Media', 'Announcements', 'Moderation'],
+            'Shop'      => ['Shop orders', 'Products'],
+            'Money'     => ['Payments', 'Refunds', 'Payouts', 'Finance', 'Ads'],
+            'Insights'  => ['Analytics', 'All data'],
+            'System'    => ['Alerts', 'Integrations', 'Audit log', 'Team', 'Settings', 'Handbook'],
         ], $got);
         $this->assertSame('Home', AdminNav::home()['label']);
     }
@@ -359,5 +362,30 @@ final class AdminNavTest extends TestCase
         $this->assertStringContainsString('{% for d in shell.destinations %}', $pal,
             'the palette holds a hand-written list instead of looping the nav tree');
         $this->assertStringContainsString('{{ d.href }}', $pal);
+    }
+
+    /**
+     * A child's gate is never wider than its parent's (30 Nov 2026). When a role can open a
+     * child but not its parent, forRole() lifts the child into the rail on its own — which is
+     * how an admin's rail came to carry eight unrelated items ("All data", "Legal",
+     * "Operations scripts", Volunteers…) and an editor's Money group read "Shop orders" alone.
+     * Asked of every role, so the next misplaced child fails here rather than in a rail.
+     * Event registrations is the one accepted exception: it belongs with events by task, and a
+     * moderator who checks people in should find it.
+     */
+    public function test_no_role_can_open_a_child_whose_parent_it_cannot_open(): void
+    {
+        $excused = ['registrations'];
+        $bad = [];
+        foreach (array_keys(\AfricaGates\Admin\Support\Permissions::ROLES) as $role) {
+            foreach (AdminNav::groups() as $g) foreach ($g['items'] as $i) {
+                if (\AfricaGates\Admin\Support\Permissions::canOpen($role, $i['href'])) continue;
+                foreach ($i['children'] ?? [] as $c) {
+                    if (in_array($c['page'], $excused, true)) continue;
+                    if (\AfricaGates\Admin\Support\Permissions::canOpen($role, $c['href'])) $bad[] = "$role: {$c['label']} under {$i['label']}";
+                }
+            }
+        }
+        $this->assertSame([], $bad, 'these would be promoted into the rail on their own');
     }
 }

@@ -85,7 +85,7 @@ final class PartnerOrgsController
         }
 
         return $this->view->render($res, 'admin/partner-orgs/index.twig', [
-            'page_title' => 'Partner organisations — Admin',
+            'page_title' => 'Giving — Admin',
             'admin_page' => 'partner-orgs',
             'rows'       => $out,
             'statuses'   => PartnerOrg::STATUSES,

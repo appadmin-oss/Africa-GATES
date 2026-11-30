@@ -256,9 +256,12 @@ use `requestSubmit(submitter)`.
 
 **Access is per PAGE, and the nav reads the guard rather than typing a gate** (admin
 handoff rule 7; rebuilt 4 Oct 2026, superseding the old "seven sections is a floor" rule).
-The rail is Home plus seven groups named for the job — Daily work, Programmes, Entries,
-Money, Publishing, Monitoring, Settings (README §2.2, exact order and labels) — and a group
-carries NO gate. Each page's gate is `Permissions::sectionForPath()` of its own href, and
+The rail is Home and Calendar plus eight groups named for the job — Awards, Engage, Audience,
+Content, Shop, Money, Insights, System (regrouped 30 Nov 2026; `AdminNavTest` pins the tree) —
+and a group carries NO gate. **A child's gate is never wider than its parent's**:
+`forRole()` lifts a child into the rail when its role cannot open the parent, which is how
+the rail filled with unrelated promoted pages; `test_no_role_can_open_a_child_whose_parent_it_cannot_open`
+holds it (one excusal, Event registrations under Events). Each page's gate is `Permissions::sectionForPath()` of its own href, and
 every surface (rail, `⌘K` palette, Home's shortcuts and "needs a person", the alert pill,
 pins) asks `Permissions::canOpen()`, the guard's own function. So moving a page between
 groups changes nobody's access, by construction. **An access change must still never ride
@@ -267,8 +270,8 @@ GUARD's mapping recorded before the rebuild (the old test pinned the RAIL's mapp
 disagreed with the guard on fifteen pages — Handbook, Support tickets, Audit log, Integrity,
 Payouts and others were offered to roles the guard then bounced) and only the owner-approved
 `health` pages (Integrations, Email health, Alerts) may differ; it also runs
-`SectionGuardMiddleware` over every href for every role. A group with more than five pages
-shows four and a "··· N more" row, forced open when the current page is past the fourth.
+`SectionGuardMiddleware` over every href for every role. Every group renders in full
+and starts open (owner, 20 Oct 2026); the current page's group is never folded.
 
 **And a nav can be wrong in two directions.** `AdminNavTest`'s fourteen tests all read
 NAV → ROUTES — every entry is a real route, no page twice, every item has a sprite icon.

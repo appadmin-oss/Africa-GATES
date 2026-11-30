@@ -26,7 +26,7 @@ class PartnersController
         $rows = $base->orderByDesc('id')->limit(200)->get()->map(fn($r)=>(array)$r)->all();
 
         return $this->view->render($res, 'admin/partners/index.twig', [
-            'page_title' => 'Partner Enquiries — Admin',
+            'page_title' => 'Partner enquiries — Admin',
             'admin_page' => 'partners',
             'rows'       => $rows,
             'filters'    => ['status' => $status],

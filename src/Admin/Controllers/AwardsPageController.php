@@ -85,7 +85,7 @@ class AwardsPageController
         }
 
         return $this->view->render($res, 'admin/awards-page.twig', [
-            'page_title' => 'Awards Page — Admin',
+            'page_title' => 'Awards page — Admin',
             'admin_page' => 'awards_page',
             'sections'   => $sections,
         ]);

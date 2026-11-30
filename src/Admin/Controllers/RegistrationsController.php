@@ -62,7 +62,7 @@ class RegistrationsController
         $total = $pg['total']; $pages = $pg['pages']; $page = $pg['page'];
 
         return $this->view->render($res, 'admin/registrations/index.twig', [
-            'page_title' => 'Event Registrations — Admin',
+            'page_title' => 'Event registrations — Admin',
             'admin_page' => 'registrations',
             'rows'       => $rows,
             'events'     => $events,

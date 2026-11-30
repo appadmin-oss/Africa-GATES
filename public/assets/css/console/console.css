@@ -111,12 +111,15 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
 .cn-nav__top, .cn-nav__group { display: flex; flex-direction: column; gap: 1px; }
 .cn-nav__label { padding: 0 10px 4px; font-size: var(--cn-fs-11-5); font-weight: 500; color: var(--cn-faint); }
 .cn-nav__fold {
-  display: flex; align-items: center; gap: 6px; height: 22px; margin-bottom: 2px; padding: 0 10px;
+  /* Group headings are signposts, not decoration: a step stronger than they were (they read
+     as faint captions, so the eye found eight unlabelled stacks), still quieter than items. */
+  display: flex; align-items: center; gap: 6px; height: 24px; margin-bottom: 2px; padding: 0 10px;
+  font-size: var(--cn-fs-12); font-weight: 600; color: var(--cn-ink-3);
   border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-align: start;
 }
 .cn-nav__fold:hover { color: var(--cn-ink); }
 .cn-nav__fold-l { flex: 1; }
-.cn-nav__chev { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--cn-dur-toggle) ease-out; }
+.cn-nav__chev { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--cn-dur-toggle) var(--cn-ease-out); }
 /* The sum shows only on a closed group; an open one shows each page's own count. */
 .cn-nav__num { display: none; font: 400 var(--cn-fs-11)/1 var(--cn-mono); color: var(--cn-faint); }
 .cn-nav__num--urgent { color: var(--cn-red); }
@@ -128,14 +131,20 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
   position: relative; display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px;
   border: 0; border-radius: 8px; background: transparent; cursor: pointer; text-align: start;
   color: var(--cn-ink-2) !important; text-decoration: none; font-size: var(--cn-fs-13-5); font-weight: 500;
-  transition: background-color var(--cn-dur-toggle) ease-out;
+  transition: background-color var(--cn-dur-toggle) var(--cn-ease-out), transform var(--cn-dur-press) var(--cn-ease-out);
 }
+.cn-nav__i:active { transform: scale(.98); }
 .cn-nav__i svg { flex: none; width: 16px; height: 16px; opacity: .85; }
 .cn-nav__i:hover { background: var(--cn-hover); }
 .cn-nav__i[aria-current="page"] {
   background: var(--cn-surface); box-shadow: var(--cn-sh-current); color: var(--cn-ink) !important; font-weight: 600;
 }
 .cn-nav__i[aria-current="page"] svg { opacity: 1; }
+/* Where you are, at a glance down the rail: the house green as a short bar on the current
+   row, on top of the lifted fill — the fill alone was a white row on a near-white rail. */
+.cn-nav__i[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px;
+  border-radius: 0 3px 3px 0; background: var(--cn-green); }
+
 .cn-nav__l { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cn-nav__n { flex: none; display: inline-flex; align-items: center; gap: 5px; font: 400 var(--cn-fs-11-5)/1 var(--cn-mono); color: var(--cn-faint); }
 .cn-nav__n--urgent { color: var(--cn-red); }
