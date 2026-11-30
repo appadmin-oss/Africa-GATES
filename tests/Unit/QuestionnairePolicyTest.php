@@ -42,13 +42,14 @@ final class QuestionnairePolicyTest extends TestCase
             'voting_close' => '2026-06-01 23:59:00',
             'results_date' => '2026-07-15 12:00:00',
         ]);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     private function submission(int $id, string $status = 'draft', array $over = []): void
     {
         DB::table('gates_nominees')->insert([
             'id' => $id, 'category_id' => 0, 'name' => 'Nominee ' . $id, 'status' => 'approved',
-        ]);
+        ]); $this->shortlistNominees();
         DB::table('gates_nominee_submissions')->insert($over + [
             'id' => $id, 'nominee_id' => $id, 'programme_id' => 1, 'cycle_id' => self::CYCLE,
             'status' => $status, 'invite_token' => str_repeat((string) $id, 32),

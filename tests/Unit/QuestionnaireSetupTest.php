@@ -216,4 +216,14 @@ final class QuestionnaireSetupTest extends TestCase
         $this->assertNotSame('', $out, 'no model answering must still leave the interviewer the facts');
         $this->assertStringContainsString('groq', $ai->urls[0] ?? '', 'the free tier is asked first');
     }
+
+    public function test_only_a_shortlisted_nominee_can_be_sent_the_questionnaire(): void
+    {
+        DB::table('gates_nominees')->insert(['id' => 9771, 'category_id' => self::CAT, 'name' => 'Below the cut', 'status' => 'approved']);
+        $this->assertFalse(\AfricaGates\Services\QuestionnaireService::open(9771)['ok'], 'a nominee off the shortlist was asked');
+        $this->assertNotContains(9771, array_map('intval', array_column(\AfricaGates\Services\QuestionnaireService::candidates(), 'id')));
+
+        $this->shortlistNominees(9771);
+        $this->assertTrue(\AfricaGates\Services\QuestionnaireService::open(9771)['ok']);
+    }
 }

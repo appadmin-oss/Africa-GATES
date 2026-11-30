@@ -65,6 +65,7 @@ final class QuestionnaireIntroTest extends TestCase
             'country_code' => 'GH', 'reason' => 'x', 'nominator_name' => 'K',
             'nominator_email' => 'k@example.org', 'status' => 'approved',
             'reference' => 'AFG-NOM-9901']);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     /** @return array{0:int,1:string} */

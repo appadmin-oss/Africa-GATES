@@ -69,6 +69,7 @@ final class AttentionBoardTest extends TestCase
             'nominator_email' => 'k@example.org', 'status' => 'approved',
             'reference' => 'AFG-NOM-9801',
         ]);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     /** @return array<string,array<string,mixed>> keyed by item key */

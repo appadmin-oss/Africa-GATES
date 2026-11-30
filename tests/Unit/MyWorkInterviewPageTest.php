@@ -58,6 +58,7 @@ final class MyWorkInterviewPageTest extends TestCase
             'description' => 'x', 'criterion_id' => 9810, 'required' => 1, 'sort_order' => 1]);
         S::forget();
         $_SESSION = [];
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     public function test_the_interview_draws_the_conversation_and_both_ways_out(): void

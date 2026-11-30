@@ -334,6 +334,18 @@ final class ShortlistService
     }
 
     /**
+     * The one clause for "only nominees on a PUBLISHED shortlist": a subquery of their ids, to
+     * hand to whereIn(). The questionnaire's every door (open, candidates, invite, bulk send,
+     * reminders, disqualification) uses this, so they cannot disagree about who is in.
+     */
+    public static function publishedNomineeIds(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('gates_shortlist_entries AS se')
+            ->join('gates_shortlists AS sl', 'sl.id', '=', 'se.shortlist_id')
+            ->where('sl.status', 'published')->select('se.nominee_id');
+    }
+
+    /**
      * Is this nominee on a published shortlist? One query, for the badge on a nominee card.
      */
     public static function isShortlisted(int $nomineeId): bool

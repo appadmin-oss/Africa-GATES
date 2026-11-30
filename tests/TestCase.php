@@ -676,4 +676,28 @@ abstract class TestCase extends BaseTestCase
             $pdo->exec($stmt);
         }
     }
+
+    /**
+     * Put nominees on a PUBLISHED shortlist (one per category, created if missing). The
+     * questionnaire asks only shortlisted nominees (QuestionnaireService::open), so a fixture
+     * that opens one must say who made the cut. No ids: every nominee that exists right now.
+     */
+    protected function shortlistNominees(int ...$ids): void
+    {
+        $q = \Illuminate\Database\Capsule\Manager::table('gates_nominees AS n')
+            ->leftJoin('gates_award_categories AS c', 'c.id', '=', 'n.category_id');
+        if ($ids !== []) $q->whereIn('n.id', $ids);
+        foreach ($q->get(['n.id', 'n.category_id', 'c.cycle_id']) as $n) {
+            $db = \Illuminate\Database\Capsule\Manager::table('gates_shortlists');
+            $sl = (clone $db)->where('category_id', (int) $n->category_id)->where('status', 'published')->value('id');
+            if (!$sl) {
+                $sl = (clone $db)->insertGetId(['cycle_id' => (int) ($n->cycle_id ?? 0), 'category_id' => (int) $n->category_id,
+                    'status' => 'published', 'published_at' => date('Y-m-d H:i:s'), 'entry_count' => 0, 'considered' => 0]);
+            }
+            $e = \Illuminate\Database\Capsule\Manager::table('gates_shortlist_entries');
+            if (!(clone $e)->where('shortlist_id', $sl)->where('nominee_id', (int) $n->id)->exists()) {
+                (clone $e)->insert(['shortlist_id' => $sl, 'nominee_id' => (int) $n->id, 'rank_no' => 1, 'nominee_name' => 'x']);
+            }
+        }
+    }
 }

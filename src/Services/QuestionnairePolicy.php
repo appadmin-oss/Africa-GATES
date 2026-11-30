@@ -215,6 +215,8 @@ final class QuestionnairePolicy
             ->where('s.cycle_id', $cycleId)
             ->whereIn('s.status', ['draft', 'withdrawn'])
             ->where(fn ($q) => $q->whereNull('s.is_test')->orWhere('s.is_test', 0))
+            // Never disqualify somebody who was not on the shortlist: they were not asked.
+            ->whereIn('s.nominee_id', ShortlistService::publishedNomineeIds())
             ->get(['s.id', 's.nominee_id', 's.reminded_at', 'n.name']);
 
         // ── NOBODY IS TAKEN WITHOUT HAVING BEEN WARNED ───────────────────────

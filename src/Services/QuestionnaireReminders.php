@@ -240,6 +240,8 @@ final class QuestionnaireReminders
                 // Warning somebody about a deadline for a questionnaire they have not been
                 // asked to fill in is how a platform teaches people to ignore its mail.
                 ->whereNotNull('s.invited_at')
+                // A nominee no longer on a published shortlist is not chased.
+                ->whereIn('s.nominee_id', ShortlistService::publishedNomineeIds())
                 ->where(fn ($q) => $q->whereNull('s.reminded_at')->orWhere('s.reminded_at', '<', $openedAt))
                 ->orderBy('s.id')
                 ->limit(max(0, $limit))

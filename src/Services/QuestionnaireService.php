@@ -360,6 +360,14 @@ final class QuestionnaireService
         if (!empty($n->merged_into)) {
             return ['ok' => false, 'message' => 'That nominee has been merged into another profile.'];
         }
+        // ── ONLY THE SHORTLIST IS ASKED ──────────────────────────────────────
+        // The questionnaire builds the dossier a judging panel reads, and the panel judges the
+        // published shortlist only (JudgeShortlistOnlyTest). Asking a nominee below the cut for
+        // an evening's work that no judge will ever read is a promise this platform would break.
+        if (!ShortlistService::isShortlisted($nomineeId)) {
+            return ['ok' => false, 'message' => 'Only shortlisted nominees are asked. Publish the '
+                                              . 'shortlist for this category first (Shortlists).'];
+        }
 
         $existing = DB::table('gates_nominee_submissions')
             ->where('nominee_id', $nomineeId)
@@ -1342,6 +1350,10 @@ final class QuestionnaireService
                                               . 'nominee would.'];
         }
 
+        if (!ShortlistService::isShortlisted((int) $s->nominee_id)) {
+            return ['ok' => false, 'message' => 'This nominee is not on a published shortlist, so they '
+                                              . 'are not sent the questionnaire.'];
+        }
         $nominee = (string) (DB::table('gates_nominees')->where('id', (int) $s->nominee_id)->value('name') ?? '');
         $link    = self::url($id);
         $sent    = [];
@@ -1495,6 +1507,7 @@ final class QuestionnaireService
                 ->orderBy('n.name')->limit($limit)
                 ->select('n.id', 'n.name', 'c.title as category');
             if ($has) $q->whereNotIn('n.id', $has);
+            $q->whereIn('n.id', ShortlistService::publishedNomineeIds());
             return $q->get()->map(fn ($r) => (array) $r)->all();
         } catch (\Throwable) { return []; }
     }

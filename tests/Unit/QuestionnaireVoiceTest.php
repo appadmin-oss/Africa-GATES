@@ -77,6 +77,7 @@ final class QuestionnaireVoiceTest extends TestCase
             'nominator_name' => 'Kofi', 'nominator_email' => 'k@example.org',
             'status' => 'approved', 'reference' => 'AFG-NOM-9601',
         ]);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     protected function tearDown(): void

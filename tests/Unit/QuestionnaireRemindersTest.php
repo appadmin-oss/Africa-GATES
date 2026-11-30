@@ -76,6 +76,7 @@ final class QuestionnaireRemindersTest extends TestCase
         DB::table('gates_award_categories')->insert([
             'id' => 1, 'cycle_id' => self::CYCLE, 'slug' => 'c', 'title' => 'C', 'sort_order' => 1,
         ]);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     protected function tearDown(): void
@@ -90,7 +91,7 @@ final class QuestionnaireRemindersTest extends TestCase
     {
         DB::table('gates_nominees')->insert([
             'id' => $id, 'category_id' => 1, 'name' => 'Nominee ' . $id, 'status' => 'approved',
-        ]);
+        ]); $this->shortlistNominees();
         DB::table('gates_nominations')->insert([
             'id' => $id, 'cycle_id' => self::CYCLE, 'category_id' => 1,
             'nominee_name' => 'Nominee ' . $id, 'nominee_email' => 'n' . $id . '@example.org',

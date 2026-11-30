@@ -88,6 +88,7 @@ final class QuestionnaireInterviewTest extends TestCase
                 'sort_order' => $i + 1]);
         }
         S::forget();
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     private function open(): array

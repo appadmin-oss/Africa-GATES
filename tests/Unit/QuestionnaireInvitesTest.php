@@ -45,6 +45,7 @@ final class QuestionnaireInvitesTest extends TestCase
         DB::table('gates_award_categories')->insert([
             'id' => 1, 'cycle_id' => self::CYCLE, 'slug' => 'c', 'title' => 'Category', 'sort_order' => 1,
         ]);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     /**
@@ -61,7 +62,7 @@ final class QuestionnaireInvitesTest extends TestCase
     {
         DB::table('gates_nominees')->insert([
             'id' => $id, 'category_id' => 1, 'name' => 'Nominee ' . $id, 'status' => 'approved',
-        ]);
+        ]); $this->shortlistNominees();
         if ($email !== '') {
             DB::table('gates_nominations')->insert([
                 'cycle_id' => self::CYCLE, 'category_id' => 1,

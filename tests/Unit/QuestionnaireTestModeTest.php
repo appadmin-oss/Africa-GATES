@@ -72,6 +72,7 @@ final class QuestionnaireTestModeTest extends TestCase
             'nominator_name' => 'Kofi', 'nominator_email' => 'k@example.org',
             'status' => 'approved', 'reference' => 'AFG-NOM-9701',
         ]);
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     /** Fill in and send a test, the way an admin rehearsing would. @return array{0:int,1:string} */

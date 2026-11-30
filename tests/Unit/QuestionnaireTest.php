@@ -79,6 +79,7 @@ final class QuestionnaireTest extends TestCase
                 'description' => 'x', 'weight' => 25, 'sort_order' => $i + 1, 'is_active' => 1,
             ]);
         }
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     private function open(): array

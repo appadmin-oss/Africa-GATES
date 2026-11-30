@@ -55,6 +55,7 @@ final class InterviewerToolsTest extends TestCase
         S::saveOutcome(self::PROG, null, ['slug' => 'scale', 'label' => 'How far it reaches',
             'description' => 'x', 'criterion_id' => 9910, 'required' => 1, 'sort_order' => 1]);
         S::forget();
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     // ══ asking for a file ═══════════════════════════════════════════════════

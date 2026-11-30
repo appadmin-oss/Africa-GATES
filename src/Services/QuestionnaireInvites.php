@@ -114,6 +114,8 @@ final class QuestionnaireInvites
 
         $programmeIds = array_values(array_filter(array_map('intval', $programmeIds)));
         if ($programmeIds !== []) $q->whereIn('s.programme_id', $programmeIds);
+        // Only the published shortlist is ever sent the questionnaire.
+        $q->whereIn('s.nominee_id', ShortlistService::publishedNomineeIds());
 
         if ($audience === 'not_submitted') $q->whereIn('s.status', ['draft', 'withdrawn']);
         if ($audience === 'never_invited') $q->whereNull('s.invited_at');
