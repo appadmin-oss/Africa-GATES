@@ -1,6 +1,7 @@
 # Love Exchange: implementation plan for the operational framework
 
-**Owner:** Programme Director, Love Exchange (to be named in the console) · **Version:** 1.0 · **Version date:** 30 Nov 2026
+**Owner:** Programme Director, Love Exchange (to be named in the console) · **Version:** 1.1 · **Version date:** 30 Nov 2026
+**Changes in 1.1:** designed to grow one station at a time (§1A) and to leave Africa GATES without a rebuild (§1B, §10).
 **Source:** *LOVE EXCHANGE — Operational Framework, Accountability, Safety & Documentation* (owner, 30 Nov 2026)
 **Applies the standard:** the organisation's Five Operating Tests. Each capability below names its evidence, and
 nothing moves from "campaign" to "operations" on four out of five.
@@ -45,6 +46,156 @@ operations switch.** The page, the waitlist and need registration stay live.
 
 ---
 
+## 1A. Growing progressively: from one station to many regions
+
+The pilot is 7 stations in one Lagos local government area. The plan has to hold at 50 stations, then several
+states, without a redesign. Three rules make that possible.
+
+**1. The hierarchy goes in on day one, with one row at each level.**
+
+```
+programme (Love Exchange)  →  region (Alimosho, Lagos)  →  station (Ayobo–CACENTRE …)
+```
+
+- Tables: `lx_programmes`, `lx_regions` and `lx_stations`. Every station has a `region_id`, and every region has
+  a `programme_id`.
+- Role scope is `station | region | programme`, never a bare "all". A Programme Director's "all" is a scope on the
+  programme row. That means a second programme, or a franchise partner running their own, needs no change to the
+  permission code.
+- Region-level things are columns on the region, not constants in the code:
+  - currency (`NGN`)
+  - approval thresholds (§3.3)
+  - pilot targets
+  - the complaint line
+  - the data protection law that applies
+
+  Amounts are stored in **minor units plus a currency code**, never as "kobo" in a column name.
+
+**2. Each station graduates through levels, under its own readiness register.**
+
+The single global switch is replaced. A station is at one level at a time:
+
+| Level | The station may | It must have confirmed |
+|---|---|---|
+| 0 · Campaign | Register needs, givers and ambassadors | Named manager, a 2FA-enabled account, the complaint route |
+| 1 · In kind | Publish verified needs and take goods, time and skills | Verification trained, custody log, collection codes, independent confirmation |
+| 2 · Money | Restricted gifts, purchases, supplier payments | Finance controls, dual approvers, a reconciliation passed for one month at level 1 |
+| 3 · Full | Higher thresholds, cash with the safeguarding step | One quarter clean at level 2: no open critical incident, 100% reconciled |
+
+- The framework's 12 controls split across the levels. Programme-wide controls, such as the finance policy and
+  the safeguarding officer, are confirmed once on the programme row, and every station inherits them.
+- A new station opens at level 0 on the day it's created and climbs on evidence. **Adding station 8, or station
+  80, is a form, a register and a promotion. It needs no deploy.**
+- A station can be demoted, for example after a critical incident, and that's recorded with its reason.
+  Demotion freezes new work at the higher level. Work already in flight finishes under the rules it started
+  under.
+
+**3. The design assumes 10× the pilot, and doesn't build for 1000×.**
+
+- **Indexes:** every list is `(station_id, status, created_at)`, and every queue is paginated by keyset, never by
+  `OFFSET`.
+- **Dashboards:** they read a daily rollup, `lx_daily_stats (date, station_id, metric, value)`, written by the
+  maintenance run. They never `COUNT(*)` the ledger, because a report that scans every row gets slower with
+  every gift, and nothing on screen tells anyone why. The rollup is recomputable from the event log, so a bad
+  day can be rebuilt rather than patched.
+- **Mail, SMS and WhatsApp:** they go out from a queue claimed with `BroadcastLog::claim()`, never inline in a
+  request. A station sending 200 collection codes on distribution day mustn't time out the page.
+- **Files:** evidence photos, invoices and receipts go through one storage port (`LexFiles`). They live on local
+  private disk today and can move to object storage with a setting.
+- **IDs:** per-scope sequences (§3.4) mean no global hot row. The counter is per year, per type and, for public
+  references, per station.
+
+## 1B. Built to leave: detaching Love Exchange from Africa GATES
+
+Love Exchange is expected to become its own platform, under its own domain, accounts and possibly its own legal
+entity. If that is planned for now, the move is a data migration plus a configuration change. If it isn't, it
+becomes a rewrite, carried out while stations are handing out food. The boundary is built in Phase 1 and held by
+a test.
+
+**Code lives in one module and touches the host only through ports.**
+
+```
+src/LoveExchange/            Domain, Services, Controllers, Console (station console)
+src/LoveExchange/Port/       Identity, Mailer, Messenger (SMS/WhatsApp), Payments, Files, Audit, Settings, Clock
+src/LoveExchange/Host/       GatesIdentity, GatesMailer, GatesPayments …  ← the only files that know Africa GATES
+templates/love-exchange/     its own templates, extending one layout file it owns
+routes/love-exchange.php     its own route file, mounted by src/routes.php in one line
+database/migrations/lx/      its own migrations, with their own ledger
+```
+
+- **The guard:** `LexBoundaryTest` sweeps `src/LoveExchange/` (excluding `Host/`) and fails on any reference to
+  an `AfricaGates\` class outside the module, any table not prefixed `lx_`, or any template outside its folder.
+  It is proven to fail before it's trusted (house rule).
+- **What detaching does:** the module is moved, and `Host/` is rewritten against the new platform's services.
+  Nothing else changes.
+
+**Its data is its own.**
+
+- **Tables:** they're prefixed `lx_`, not `gates_lx_`. The 27 Nov tables are renamed by a repair migration in
+  Phase 1, while they hold a few days' data, rather than in a year when they hold everything. All table names
+  come from one class, `LexTables`, so no query spells one by hand.
+- **No foreign key or join leaves the module.** A person is referenced by an **opaque subject id** plus their
+  email hash, issued by the Identity port, never by `gates_users.id`.
+  - Today the Gates adapter issues the subject id from the account.
+  - After detachment, the new platform's sign-in issues the same ids, migrated across in a mapping table.
+  - Africa GATES can stay a sign-in provider (OIDC) for a transition period, so nobody has to re-register.
+- **Settings** are namespaced `lx_*` and read through the Settings port, so they can be exported as a set.
+- **Public references are the identity of a record outside the database.** LEX IDs are what receipts, reports,
+  forms and the public see. Auto-increment ids never appear in a URL, an export key or a document, so a fresh
+  database on the other side can renumber freely.
+
+**Its money is its own from the first naira.**
+
+- **Settlement:** restricted gifts settle to a **dedicated Love Exchange bank account**, through a Paystack
+  subaccount or a separate merchant account, never the awards platform's balance.
+  - The framework already requires restricted funds to be kept apart.
+  - At detachment, a ledger with its own bank account is a handover. A ledger mixed into another platform's
+    settlements is an audit.
+- **Ledger tables:** donations, allocations and disbursements reference the gateway by its reference, not by
+  Africa GATES payment rows.
+
+**Its integrations are events, not calls.**
+
+- **The outbox:** the append-only event log (§3.9) doubles as an outbox, `lx_outbox (event, payload, created_at,
+  delivered_at)`.
+- **How Africa GATES hears about Love Exchange:** anything the awards side needs (a volunteer's hours, an impact
+  figure on the homepage, a points award) it gets by **reading the outbox**, never by Love Exchange calling into
+  Gates code.
+- **What detaching does to it:** the outbox becomes a signed webhook between two platforms, and both sides keep
+  working.
+
+**Its addresses and its brand are settings.**
+
+- **URLs:** every link is built by `LexUrl::to()` from a base URL setting (`/love-exchange` today).
+  - Moving to its own domain means changing the setting and adding one block of permanent redirects, **308** for
+    POSTs (the `/giving/apply` lesson).
+  - Old links in SMS, slips and receipts keep working.
+- **Mail and SMS templates:** they carry the programme's name and sender from the region and programme rows,
+  never "Africa GATES" typed into the text.
+- **Styles:** Love Exchange CSS uses design tokens only, with no typed colour, so the new platform supplies its
+  own token sheet and every page follows it. If its pages leaned on Africa GATES components, detachment would
+  mean redrawing them all.
+
+**Its staff console is its own surface.**
+
+- **Where it lives:** station staff are volunteers and coordinators, not Africa GATES administrators, so the
+  station console is `/stations` with its own layout, its own role system (§2.2) and its own navigation. It isn't
+  a group in the admin rail.
+- **What the admin console keeps:** a single read-only "Love Exchange" summary that reads the rollup.
+- **Why this is also the access answer:** giving 30 volunteers accounts on the awards console would put them one
+  permissions mistake away from votes and payouts.
+
+**It can be exported whole, and the round trip is tested from Phase 1.**
+
+- **The export:** `LexExport` produces one versioned bundle covering every `lx_` table, every file in the
+  storage port, the settings set and the subject-id map. It's checksummed and encrypted to a key the Programme
+  Director holds.
+- **How it's run:** there's no shell on production, so it runs from the station console, Director only, behind
+  a fresh 2FA, and every run is recorded.
+- **The test:** `LexExportRoundTripTest` exports, imports into an empty database and compares every row and file
+  hash. A detachment that has been rehearsed every week is a non-event. One attempted for the first time on the
+  day is a project.
+
 ## 2. Organisation in the system
 
 ### 2.1 Stations
@@ -53,9 +204,14 @@ hours, a collection point address (visible to staff, plus the receiver's own col
 **Staff names are data entered in the console, never typed in code or docs.**
 
 ### 2.2 Roles, given to an email address (the house pattern, `Services\Account\Roles`)
-A new table, `gates_lx_roles (email_hash, role, station_id NULL, granted_by, granted_at, revoked_at)`. The account
-that has verified that address holds the role, and the role is read on every request. A `station_id` of NULL
-means the role covers every station.
+A new table, `lx_roles (subject_id, email_hash, role, scope_type, scope_id, granted_by, granted_at,
+revoked_at)`.
+- **Scope:** `scope_type` is `station | region | programme` (§1A). "All" in the table below means the
+  programme scope.
+- **Who holds it:** the account that has verified that address, through the Identity port, and the role is read
+  on every request.
+- **The rules:** `LexRoles` is the only place that knows them. The station console never reads the admin
+  console's `Permissions`.
 
 | Role | Scope | Can | Can never |
 |---|---|---|---|
@@ -248,12 +404,15 @@ codes here are placeholders wherever the framework's numbering differs.
 
 ---
 
-## 5. The readiness register and the operations switch
+## 5. The readiness register and station levels
 
-- **The register:** `gates_lx_readiness` holds the framework's **12 launch controls** as rows: control, owner
-  role, evidence (upload or link), confirmed by, confirmed at. The framework reports 1 of 12 confirmed today.
-- **The switch:** the `/admin/love-exchange` home shows the register, and `lx_operations_open` **refuses to turn
-  on** while any row is unconfirmed. The one way past is a recorded exception from the executive sponsor, with
+- **The register:** `lx_readiness` holds the framework's **12 launch controls** as rows: control, scope
+  (programme or station), level it unlocks (§1A), owner role, evidence (upload or link), confirmed by, confirmed
+  at. The framework reports 1 of 12 confirmed today.
+- **The switch:** a station's level **refuses to rise** while any control for that level, its own or inherited
+  from the programme, is unconfirmed. "Full operations" in §0 means a station at level 2 or above. Until the
+  first station reaches level 1, the Phase 0 setting `lx_operations_open` is simply the programme-wide
+  ceiling. The one way past is a recorded exception from the executive sponsor, with
   its reason, its scope and an expiry. The org standard allows exceptions only in writing, and a switch that
   can't be overridden would push people to work outside the system.
 - **The ten non-negotiable laws** each become an invariant with a test that fails when the law is broken. Examples:
@@ -284,13 +443,14 @@ codes here are placeholders wherever the framework's numbering differs.
 | Phase | When | Ships | Done means |
 |---|---|---|---|
 | **0: Campaign guard** | **Tonight, before 1 Dec** | The `lx_operations_open` setting, defaulting to off. Offers, money-kind asks and publication are refused while it's off, and the page says "registrations are open, needs go live when the stations are ready". The waitlist and giver/ambassador sign-up stay live. | A test proves an offer and a money ask are refused with the switch off and accepted with it on |
-| **1: Foundations** | Week 1 | Station codes and display names, the roles table with station scoping and 2FA, the LEX ID sequences plus the ref-widening repair migration, receivers split from needs, category and urgency, assisted and nominated registration, the event log | A Station Manager can register, verify and approve a ≤₦10k need for their station only. Someone from another station can't see it. |
-| **2: Rules and verification** | Week 2 | The 5-test form, the threshold resolver, the approvals table, the duties checks, the 48-hour clock, anonymised publication | `LexDutiesTest` and the thresholds tests pass on SQLite **and** the MySQL parity run |
-| **3: Money** | Weeks 3–4 | Donations (5 channels), the three funds, many-to-many allocations, bank reconciliation, supplier disbursements with dual approval, the Paystack webhook with `stamp()` | A ₦150k need is funded by three donations, a supplier is paid, and reconciliation reads zero difference |
+| **1: Foundations** | Week 1 | **The module boundary and `LexBoundaryTest`, the ports with their Gates adapters, the `gates_lx_` → `lx_` rename, the programme, region and station hierarchy, the outbox, `LexExport` and its round-trip test**, then station codes and display names, the roles table with station scoping and 2FA, the LEX ID sequences plus the ref-widening repair migration, receivers split from needs, category and urgency, assisted and nominated registration, the event log | A Station Manager can register, verify and approve a ≤₦10k need for their station only. Someone from another station can't see it. |
+| **2: Rules and verification** | Week 2 | The `/stations` console and its layout, the 5-test form, the threshold resolver, the approvals table, the duties checks, the 48-hour clock, anonymised publication | `LexDutiesTest` and the thresholds tests pass on SQLite **and** the MySQL parity run |
+| **3: Money** | Weeks 3–4 | **The dedicated Love Exchange settlement account (Paystack subaccount)**, donations (5 channels), the three funds, many-to-many allocations, bank reconciliation, supplier disbursements with dual approval, the Paystack webhook with `stamp()` | A ₦150k need is funded by three donations, a supplier is paid, and reconciliation reads zero difference |
 | **4: Goods and fulfilment** | Week 4 | Item intake, the custody log, stock count, release authorisation, collection codes, independent confirmation, closure criteria | A need goes from registration to closure with no manual database edit |
 | **5: Safety and records** | Week 5 | Complaints, incidents, safeguarding referral and freezes, the forms registry (LEX-01…27), conflict declarations, retention | Every form in §4 has a screen, an owner and a version date |
-| **6: Oversight** | Week 6 | Dashboard and targets, weekly, monthly and quarterly reports, the public transparency page, the Auditor's read-only view, the readiness register and switch | The register reads 12/12 with evidence, and the switch turns on |
-| **Pilot operations** | After Phase 6 | One station first (the owner chooses which), then all seven | Two weeks of one station's metrics meet the framework's targets before the rest open |
+| **6: Oversight** | Week 6 | The daily rollup, station levels and promotion, dashboard and targets, weekly, monthly and quarterly reports, the public transparency page, the Auditor's read-only view, the readiness register and switch | The register reads 12/12 with evidence, and the switch turns on |
+| **Pilot operations** | After Phase 6 | Each station climbs levels 0 → 1 → 2 on its own evidence. No "all seven at once". | Each promotion is backed by its register and recorded |
+| **Detachment** | When the owner decides | The §10 runbook | A rehearsed export imports clean, old links redirect, nobody re-registers |
 
 ---
 
@@ -305,8 +465,12 @@ codes here are placeholders wherever the framework's numbering differs.
    - Tests for every law and every separation of duties.
    - The MySQL parity run before each phase merges, because the ref-width trap above only shows there.
 5. **Scale:**
-   - Stations are rows, roles are rows and thresholds are settings.
-   - An eighth station is data entry, not a code change.
+   - Stations, regions and programmes are rows. Roles are scoped rows. Thresholds, currency and targets are
+     region settings.
+   - An eighth station, or a second state, is data entry plus a promotion through the register, not a code
+     change.
+   - Reports read rollups, sends are queued, and IDs are per-scope sequences.
+   - Separability is held by `LexBoundaryTest` and rehearsed weekly by the export round trip.
 
 ## 9. Open questions for the owner
 1. **The LEX-01…27 list:** confirm the numbering and titles against the framework, as §4 is a proposed mapping.
@@ -318,3 +482,36 @@ codes here are placeholders wherever the framework's numbering differs.
 6. **General love fund at the campaign launch:** whether it takes money on 1 Dec, or nothing until operations.
    This plan assumes **nothing** until Phase 3, which is the conservative reading of "separate launching the
    campaign from authorising full operations".
+7. **The detachment target:** a new domain only, or a separate legal entity with its own bank account and data
+   controller registration under the NDPA. The second changes who signs the data processing terms and when
+   receivers must be told.
+8. **Settlement account:** confirm a dedicated Love Exchange account and Paystack subaccount before Phase 3.
+   §1B depends on it.
+
+---
+
+## 10. Detachment runbook (rehearsed, not improvised)
+
+1. **Freeze writes**, one station at a time:
+   - The station is put into read-only mode, which is a station level.
+   - Open collections finish first. A receiver holding a code is never stranded by a migration.
+2. **Export** with `LexExport`, from the console, Director plus a fresh 2FA. Verify the checksum.
+3. **Import** into the new platform, then run the same round-trip comparison the weekly test runs.
+4. **Identity:**
+   - Import the subject-id map.
+   - Africa GATES acts as an OIDC sign-in provider for a transition window, so staff and givers sign in with the
+     accounts they have.
+5. **Money:**
+   - Point the Paystack webhook of the Love Exchange subaccount at the new platform.
+   - The bank account doesn't change, because it was never shared.
+6. **Addresses:**
+   - Set `LexUrl`'s base to the new domain on the Gates side.
+   - The old base answers permanent redirects: 301 for GET, 308 for POST.
+7. **Outbox to webhook:** Africa GATES stops reading `lx_outbox` locally and subscribes to the new platform's
+   signed webhook for the same events.
+8. **Unfreeze** station by station, then retire the Gates adapters and the module from the Gates codebase.
+   Remove it from Gates only after a full reconciliation shows zero differences on the new side.
+9. **Tell people:**
+   - The privacy notice changes if the data controller changes (open question 7).
+   - Receivers are told in the channel they registered through.
+
