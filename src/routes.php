@@ -4594,6 +4594,8 @@ return function(App $app) {
         $a->get('/events/new',                   AdminEventsController::class.':form');
         $a->post('/events/new',                  AdminEventsController::class.':save');
         $a->get('/events/{id:[0-9]+}',           AdminEventsController::class.':form');
+        // The real ticket template with the editor's unsaved design — the design panel's preview.
+        $a->get('/events/{id:[0-9]+}/ticket-preview', AdminEventsController::class.':ticketPreview');
         $a->post('/events/{id:[0-9]+}',          AdminEventsController::class.':save');
         $a->post('/events/{id:[0-9]+}/delete',   AdminEventsController::class.':delete');
         $a->post('/events/{id:[0-9]+}/duplicate', AdminEventsController::class.':duplicate');

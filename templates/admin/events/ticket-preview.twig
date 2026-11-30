@@ -1,0 +1,9 @@
+{% extends 'pages/events/ticket.twig' %}
+{#
+  The ticket-design panel's preview: the REAL ticket template (pages/events/ticket.twig) with the
+  site's header, app bar and footer taken off, so the iframe in the editor shows the ticket and
+  nothing else. Everything the ticket draws comes from EventTicketDesign, exactly as it will.
+#}
+{% block header %}{% endblock %}
+{% block app_bar %}{% endblock %}
+{% block footer %}{% endblock %}

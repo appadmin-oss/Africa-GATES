@@ -51,6 +51,70 @@ class EventsController
         ] + $directory);
     }
 
+    /**
+     * GET /admin/events/{id}/ticket-preview — the REAL ticket, with the editor's unsaved choices.
+     *
+     * The ticket-design panel used to draw its own sketch "at a quarter of the detail", so an
+     * organiser judged a colour on something that was not the ticket — a different layout, no
+     * real QR, no tier, no rows — and found out what they had made only after a purchase. This
+     * renders templates/pages/events/ticket.twig itself, fed the query exactly as the save would
+     * be: every value through EventTicketDesign::fromForm() and forEvent(), the same validation
+     * as the stored ticket, so the preview cannot show anything the save would refuse. A sample
+     * attendee, a real QR of a sample code, nothing written. Shown in an iframe in the editor.
+     */
+    public function ticketPreview(Request $req, Response $res, array $args): Response
+    {
+        $event = DB::table('gates_site_events')->where('id', (int) ($args['id'] ?? 0))->first();
+        if (!$event) return $res->withStatus(404);
+
+        $q = $req->getQueryParams();
+        $row = (array) $event;
+        foreach (\AfricaGates\Services\EventTicketDesign::fromForm($q + ['ticket_rows' => (array) ($q['ticket_rows'] ?? [])]) as $k => $v) {
+            $row[$k] = $v;
+        }
+        // An absent checkbox is "off" to fromForm(); a preview opened with no query at all is the
+        // saved design, so only take the form's QR choice when the form said anything.
+        if (!array_key_exists('ticket_accent', $q)) $row['ticket_show_qr'] = $event->ticket_show_qr ?? 1;
+        $design = \AfricaGates\Services\EventTicketDesign::forEvent($row);
+
+        $tier = DB::table('gates_event_tiers')->where('event_id', (int) $event->id)->orderBy('sort_order')->first();
+        $code = 'ABCD2468';
+        $start = (string) ($event->event_date ?? '');
+        $reg = [
+            'reference' => 'preview', 'name' => 'Ada Obi', 'email' => 'ada@example.org', 'phone' => '',
+            'quantity' => 1, 'amount_naira' => (int) ($tier->price_naira ?? 0), 'status' => 'confirmed',
+            'ticket_code' => $code, 'seat_label' => '', 'checked_in_at' => null,
+            'created_at' => Carbon::now()->toDateTimeString(), 'tier' => (string) ($tier->name ?? ''),
+            'tier_id' => (int) ($tier->id ?? 0), 'event_id' => (int) $event->id,
+        ];
+        $swatch = null;
+        try {
+            if ($tier) $swatch = \AfricaGates\Services\EventTierPalette::forTier($tier, (object) $row);
+        } catch (\Throwable) {}
+
+        return $this->view->render($res, 'admin/events/ticket-preview.twig', [
+            'page_title'  => 'Ticket preview',
+            'meta_robots' => 'noindex, nofollow',
+            'hide_chrome' => true, 'flow_page' => true,
+            'reg'         => $reg,
+            'event'       => $row,
+            'tier_swatch' => $swatch,
+            'design'      => $design,
+            'days'        => null,
+            'when'        => $start !== '' ? [
+                'kick'  => \AfricaGates\Support\EventTime::at($event, $start, 'd.m.y'),
+                'date'  => \AfricaGates\Support\EventTime::at($event, $start, 'D j M Y'),
+                'doors' => \AfricaGates\Support\EventTime::zoned($event, $start, 'g:i a'),
+                'print' => \AfricaGates\Support\EventTime::zoned($event, $start, 'd M Y · g:i a'),
+            ] : null,
+            'where'       => trim(implode(', ', array_filter([(string) ($event->venue ?? ''), (string) ($event->location ?? '')]))),
+            'directions'  => '',
+            'qr'          => $design['show_qr'] ? \AfricaGates\Support\Qr::svg($code, 6, 'Sample ticket code') : null,
+            'can_manage'  => false,
+            'support_email' => '',
+        ])->withHeader('X-Robots-Tag', 'noindex, nofollow')->withHeader('Cache-Control', 'no-store');
+    }
+
     public function form(Request $req, Response $res, array $args = []): Response
     {
         $id = (int)($args['id'] ?? 0);

@@ -185,3 +185,17 @@
 .event-editor .af{min-width:0;width:100%}
 .event-editor .af__tab span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:640px){.event-editor{padding:16px}.event-editor .af__tab{gap:6px;font-size:var(--cn-fs-12)}.event-editor .af__step{overflow-wrap:anywhere}}
+
+/* The real-ticket preview (30 Nov 2026): the actual ticket template in a frame, sized to the
+   ticket by the editor's script so there is no scrollbar inside the panel. It dims while a new
+   version loads, so a half-second of the old colour never reads as the choice being ignored. */
+.tkp-wrap { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tkp-wrap__h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: var(--cn-fs-12-5); font-weight: 600; color: var(--cn-ink-3); }
+.tkp-wrap__h a { font-weight: 500; font-size: var(--cn-fs-12-5); }
+.tkp-frame { width: 100%; height: 760px; border: 1px solid var(--cn-line-card); border-radius: var(--cn-r-16);
+  background: var(--cn-ground); transition: opacity var(--cn-dur-toggle) var(--cn-ease-out); }
+.tkp-frame.is-busy { opacity: .55; }
+.tkp-wrap__none { margin: 0; padding: 28px 16px; border: 1px dashed var(--cn-line-strong); border-radius: var(--cn-r-16);
+  font-size: var(--cn-fs-13); color: var(--cn-ink-3); text-align: center; }
+.tkp-wrap__n { margin: 0; font-size: var(--cn-fs-12); color: var(--cn-soft); }

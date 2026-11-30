@@ -43,9 +43,11 @@
             when: row.event_date|default(''),
             venue: row.venue|default(''),
             showQr: design.show_qr,
+            previewBase: row.id|default(0) ? '/admin/events/' ~ row.id ~ '/ticket-preview' : '',
             art: { src: artwork_src|default(''), edit: artwork_edit|default({}),
                    ratio: artwork_ratio|default(1.5), on: artwork_missing is empty }
-         }|json_encode }})">
+         }|json_encode }})"
+         @input.debounce.400ms="refreshPreview()" @change="refreshPreview()">
       <input type="hidden" name="ticket_design_posted" value="1">
       <strong style="font-size:14px">The ticket <small style="font-weight:400;color:#8a9a9c">(what an attendee shows at the door)</small></strong>
       <p style="font-size:12px;color:#8a9a9c;margin:6px 0 12px">
@@ -269,46 +271,24 @@
           </p>
         </div>
 
-        {# ── the preview ────────────────────────────────────────────────────
-           Not the real template — it is a sketch at a quarter of the detail, and it exists
-           so a colour choice can be judged before saving. The QR is a placeholder grid
-           rather than a real symbol: generating one per keystroke would be a request per
-           keystroke, and what is being judged here is the colour, not the code. #}
-        <div style="min-width:0">
-          <span style="display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8a9a9c;margin-bottom:7px">Preview</span>
-          <div :class="theme === 'dark' ? 'tkp tkp--dark' : 'tkp'">
-            <div class="tkp__head" :style="'background:' + accent + ';color:' + ink()">
-              {# Cropped artwork wins over a pasted address, because that is the order the
-                 server resolves them in — a preview that disagreed would be worse than none. #}
-              <template x-if="art.src">
-                <span class="tkp__art" aria-hidden="true">
-                  <span class="tkp__stage" :style="artStage()">
-                    <img class="tka__img" :src="art.src" :style="artImg()" alt="" draggable="false">
-                  </span>
-                </span>
-              </template>
-              <template x-if="!art.src && shot()">
-                <img class="tkp__shot" :src="shot()" alt="" aria-hidden="true">
-              </template>
-              <template x-if="art.src || shot()">
-                <span class="tkp__scrim" :style="'background:linear-gradient(180deg,' + accent + 'F0,' + accent + 'FC)'"></span>
-              </template>
-              <div class="tkp__headin">
-                <span class="tkp__eyebrow">Admit one</span>
-                <strong class="tkp__title" x-text="title || 'Your event'"></strong>
-                <span class="tkp__when" x-text="[when, venue].filter(Boolean).join(' · ')"></span>
-              </div>
-            </div>
-            <div class="tkp__tear"><i></i></div>
-            <div class="tkp__stub">
-              <template x-if="showQr"><span class="tkp__qr" aria-hidden="true"></span></template>
-              <span class="tkp__code">ABCD-2468</span>
-              <template x-if="note"><span class="tkp__note" x-text="note"></span></template>
-            </div>
-            <div class="tkp__rows">
-              <span>Ada Obi</span><span>Ceremony</span>
-            </div>
-          </div>
+        {# ── the preview: THE REAL TICKET ──────────────────────────────────
+           It used to be a sketch drawn here "at a quarter of the detail" — a different layout,
+           a placeholder QR, no tier and no rows — so an organiser judged their choices on
+           something that was not the ticket. Now it is pages/events/ticket.twig itself,
+           rendered by /admin/events/{id}/ticket-preview from this form's unsaved values through
+           the same validation as the save (EventTicketDesign), refreshed as they type. A new
+           event has no id yet, so it shows the sketch's place-holder until it is saved once. #}
+        <div class="tkp-wrap">
+          <div class="tkp-wrap__h"><span>Preview — the real ticket</span>
+            <a x-show="previewSrc" :href="previewSrc" target="_blank" rel="noopener">Open full size</a></div>
+          <template x-if="previewSrc">
+            <iframe class="tkp-frame" :src="previewSrc" title="Ticket preview" loading="lazy"
+                    @load="frameLoaded($event)" :class="previewBusy && 'is-busy'"></iframe>
+          </template>
+          <template x-if="!previewSrc">
+            <p class="tkp-wrap__none">Save the event once and its real ticket appears here.</p>
+          </template>
+          <p class="tkp-wrap__n">Sample attendee and code. A newly uploaded picture shows here after you save.</p>
         </div>
       </div>
     </div>

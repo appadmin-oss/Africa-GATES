@@ -48,6 +48,29 @@ function tkDesign(seed){
     when:   (seed.when || '').slice(0, 16).replace('T', ' '),
     venue:  seed.venue  || '',
     showQr: seed.showQr !== false,
+    previewBase: seed.previewBase || '',
+    previewSrc: '',
+    previewBusy: false,
+    /* The real-ticket preview: this form's ticket fields, sent as the save would send them,
+       to an endpoint that renders the actual ticket template. Read from the FORM rather than
+       from this component's state, because the row checkboxes are plain inputs — a preview
+       built from a copy of the state would not move when one is ticked. */
+    refreshPreview(){
+      if (!this.previewBase) return;
+      const f = this.$el.closest('form');
+      if (!f) return;
+      const fd = new FormData(f), q = new URLSearchParams();
+      ['ticket_accent', 'ticket_theme', 'ticket_image', 'ticket_note'].forEach(k => q.set(k, fd.get(k) || ''));
+      fd.getAll('ticket_rows[]').forEach(v => q.append('ticket_rows[]', v));
+      if (fd.get('ticket_show_qr')) q.set('ticket_show_qr', '1');
+      const next = this.previewBase + '?' + q.toString();
+      if (next !== this.previewSrc) { this.previewBusy = true; this.previewSrc = next; }
+    },
+    frameLoaded(e){
+      this.previewBusy = false;
+      // Fit the frame to the ticket, so there is no inner scrollbar inside the panel.
+      try { const d = e.target.contentDocument; if (d) e.target.style.height = Math.min(1400, d.documentElement.scrollHeight) + 'px'; } catch (_) {}
+    },
 
     /* ── THE ARTWORK EDITOR ──────────────────────────────────────────────────
        State is THREE numbers — a zoom and the centre of the frame, as fractions of the
@@ -69,6 +92,7 @@ function tkDesign(seed){
     },
 
     init(){
+      this.$nextTick(() => this.refreshPreview());
       const e = (seed.art || {}).edit || {};
       const a = this.art;
       a.rotate     = [0, 90, 180, 270].indexOf(e.rotate | 0) >= 0 ? (e.rotate | 0) : 0;
