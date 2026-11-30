@@ -393,9 +393,9 @@ button.ag-list__row{ width:100%; cursor:pointer }
   position:fixed; inset:0; z-index:var(--ag-z-scrim);
   background:var(--ag-scrim);
   opacity:0; pointer-events:none;
-  transition:opacity var(--ag-dur-2) var(--ag-ease);
+  transition:opacity var(--ag-dur-exit) ease-in;
 }
-.ag-scrim[data-open]{ opacity:1; pointer-events:auto }
+.ag-scrim[data-open]{ opacity:1; pointer-events:auto; transition:opacity var(--ag-dur-2) var(--ag-ease-out) }
 
 .ag-sheet{
   position:fixed; left:0; right:0; bottom:0; z-index:var(--ag-z-sheet);
@@ -413,11 +413,14 @@ button.ag-list__row{ width:100%; cursor:pointer }
      every phone page — visible in a screenshot, invisible in the markup. The delay
      keeps the CLOSING slide on screen; without it the sheet vanishes on frame one. */
   visibility:hidden;
-  transition:transform var(--ag-dur-2) var(--ag-ease), visibility 0s linear var(--ag-dur-2);
+  /* Closing: quicker, and accelerating away (ease-in) — a sheet being dismissed should
+     simply go. Opening (below): the iOS sheet curve, so it arrives fast and settles, and a
+     sheet a finger let go of mid-drag continues on the same curve it was moving on. */
+  transition:transform var(--ag-dur-exit) cubic-bezier(.4,0,1,1), visibility 0s linear var(--ag-dur-exit);
 }
 .ag-sheet[data-open]{
   transform:none; visibility:visible;
-  transition:transform var(--ag-dur-2) var(--ag-ease), visibility 0s;
+  transition:transform var(--ag-dur-2) var(--ag-ease-sheet), visibility 0s;
 }
 .ag-sheet__grabber{
   flex:none; width:38px; height:5px; margin:var(--ag-sp-8) auto 2px;

@@ -12,8 +12,21 @@
 .nm-states__n { font-variant-numeric: tabular-nums; color: var(--cn-ink-3); }
 .nm-sum .ad-btn { margin-left: auto; }
 
-.nm-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 10px 14px;
-  background: var(--cn-panel); border: 1px solid var(--cn-line-card); border-radius: 10px; }
+/* The bulk bar exists only while something is ticked (30 Nov 2026): a bar of controls that
+   act on nothing is clutter above every list. It then sits at the bottom of the screen, where
+   the thumb and the eye already are after ticking down a list, and rises in on the strong
+   ease-out. Pure CSS (:has), so it needs no script and cannot fall out of step with the ticks. */
+.nm-bulk { display: none; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; padding: 10px 14px;
+  background: var(--cn-surface); border: 1px solid var(--cn-line-card); border-radius: var(--cn-r-16);
+  box-shadow: var(--cn-sh-toast); position: sticky; bottom: 16px; z-index: 5; }
+.cn-main:has(input[name="ids[]"]:checked) .nm-bulk { display: flex; animation: nmUp var(--cn-dur-toast) var(--cn-ease-out); }
+@keyframes nmUp { from { opacity: 0; transform: translateY(12px); } }
+.nm-tools { margin: 0 0 12px; }
+.nm-tools > summary { cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; font-size: var(--cn-fs-13);
+  font-weight: 600; color: var(--cn-ink-3); }
+.nm-tools > summary:hover { color: var(--cn-ink); }
+.nm-tools[open] > summary { margin-bottom: 8px; }
+.nm-tools__p { margin: 0 0 12px; font-size: var(--cn-fs-13); }
 .nm-bulk__n { font-size: var(--cn-fs-13); font-weight: 600; color: var(--cn-ink); }
 .nm-bulk__note { font-size: var(--cn-fs-12); color: var(--cn-ink-3); }
 .nm-pick { width: 36px; text-align: center; }

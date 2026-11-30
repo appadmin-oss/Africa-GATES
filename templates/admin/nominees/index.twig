@@ -52,22 +52,12 @@
 </div>
 {% endif %}
 
-{# BULK: approve, or send back to pending, every ticked row in one press. The ticks live
-   in the rows and join this form through form="bulkForm" — a form inside the table would
-   nest inside each row's own action forms, and the parser silently drops a nested form. #}
-<form id="bulkForm" class="nm-bulk" method="post" action="/admin/nominees/bulk">
-  <input type="hidden" name="_token" value="{{ csrf_token }}">
-  <span class="nm-bulk__n" data-nm-picked aria-live="polite">None ticked</span>
-  <label for="nm-bulk-act" class="sr-only">With the ticked nominees</label>
-  <select id="nm-bulk-act" name="bulk_action">
-    <option value="approve">Approve</option>
-    <option value="pending">Return to pending</option>
-  </select>
-  <button class="ad-btn ad-btn--sm ad-btn--primary" type="submit">Apply to ticked</button>
-  <span class="nm-bulk__note">Crowning a winner is never a bulk action — it is in each row's More menu.</span>
-</form>
 
-<p style="margin:0 0 12px;font-size:13px"><a href="/admin/nominees/duplicates">Duplicates and people counts</a> — who is entered twice, who stands in several categories, and how many people (not entries) were nominated and voted.</p>
+{# Duplicates and merging are occasional work, so they sit behind one disclosure rather than
+   two full-width panels above every list (30 Nov 2026). Open, they are exactly what they were. #}
+<details class="nm-tools">
+  <summary>Duplicates and merging</summary>
+  <p class="nm-tools__p"><a href="/admin/nominees/duplicates">Duplicates and people counts</a> — who is entered twice, who stands in several categories, and how many people (not entries) were nominated and voted.</p>
 {% if admin_role in ['superadmin','admin'] %}
 {# Merge duplicates: tick the rows that are the same person, choose which one to
    KEEP, then merge — votes + judge scores fold together. The inputs live in the
@@ -88,6 +78,7 @@
 </form>
 <div id="dupScanPanel" aria-live="polite" style="margin:0 0 12px"></div>
 {% endif %}
+</details>
 
 <div class="ad-card"><div class="ad-table-wrap">
   <table class="ad-table nm-table" id="nmTable">
@@ -202,6 +193,21 @@
     </tbody>
   </table>
 </div></div>
+
+{# BULK: approve, or send back to pending, every ticked row in one press. The ticks live
+   in the rows and join this form through form="bulkForm" — a form inside the table would
+   nest inside each row's own action forms, and the parser silently drops a nested form. #}
+<form id="bulkForm" class="nm-bulk" method="post" action="/admin/nominees/bulk">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  <span class="nm-bulk__n" data-nm-picked aria-live="polite">None ticked</span>
+  <label for="nm-bulk-act" class="sr-only">With the ticked nominees</label>
+  <select id="nm-bulk-act" name="bulk_action">
+    <option value="approve">Approve</option>
+    <option value="pending">Return to pending</option>
+  </select>
+  <button class="ad-btn ad-btn--sm ad-btn--primary" type="submit">Apply to ticked</button>
+  <span class="nm-bulk__note">Crowning a winner is never a bulk action — it is in each row's More menu.</span>
+</form>
 
 {% if pages is defined and pages > 1 %}
 {# `qs` is built by the controller (Filters::qs, url-encoded, every filter kept). This used to
