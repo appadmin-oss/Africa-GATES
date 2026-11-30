@@ -789,4 +789,40 @@ final class QuestionnaireInterviewTest extends TestCase
             'story (ask for one specific example)',
         ], $plan);
     }
+
+    // ══ spend: spam, repeats and the cheapest capable model (30 Nov 2026) ═════
+
+    public function test_the_same_message_twice_does_not_buy_a_second_model_call(): void
+    {
+        [, $token] = $this->open();
+        I::open($token);
+        $ai = $this->ai([['text' => 'How many farmers?'], ['text' => 'should never be called']]);
+        I::say($token, 'We run a seed bank in Jos.', $ai);
+        $r = I::say($token, '  we run a seed bank in jos. ', $ai);
+        $this->assertFalse($r['ok']);
+        $this->assertSame('repeat', $r['degraded']);
+        $this->assertSame(1, $ai->calls, 'a repeated message reached the model');
+    }
+
+    public function test_model_calls_are_capped_per_minute_per_submission(): void
+    {
+        [, $token] = $this->open();
+        I::open($token);
+        $ai = $this->ai(array_fill(0, 20, ['text' => 'And then?']));
+        $refused = null;
+        for ($k = 1; $k <= I::CALLS_PER_MINUTE + 2; $k++) {
+            $r = I::say($token, 'Answer number ' . $k . ' about the seed bank.', $ai);
+            if (!$r['ok'] && ($r['degraded'] ?? '') === 'busy') { $refused = $k; break; }
+        }
+        $this->assertSame(I::CALLS_PER_MINUTE + 1, $refused, 'the per-minute cap did not hold');
+        $this->assertSame(I::CALLS_PER_MINUTE, $ai->calls);
+    }
+
+    public function test_the_default_interview_model_is_the_small_one_and_takes_no_temperature(): void
+    {
+        $this->assertSame('claude-haiku-5-5', S::INTERVIEW_MODELS['anthropic']);
+        $this->assertFalse(AiService::claudeTakesSampling('claude-haiku-5-5'),
+            'Haiku 5 rejects a non-default temperature; sending one would 400 every turn');
+        $this->assertTrue(AiService::claudeTakesSampling('claude-haiku-4-5-20251001'));
+    }
 }

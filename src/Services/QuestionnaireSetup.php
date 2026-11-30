@@ -34,7 +34,7 @@ final class QuestionnaireSetup
     public const CAPABILITY = 'questionnaire.setup';
 
     /** How many past messages are sent back. Older ones are what the config now says. */
-    private const HISTORY = 16;
+    private const HISTORY = 10;
 
     private const MAX_ROUNDS = 3;
 
@@ -54,6 +54,18 @@ final class QuestionnaireSetup
                     'message' => 'The setup assistant needs an AI key (Anthropic, OpenAI, Gemini or Groq) '
                                . 'in Settings → AI, and AI switched on. Everything below can still be edited by hand.'];
         }
+        // Twenty turns in ten minutes per administrator, sixty a day per programme: setting a
+        // questionnaire up is a few minutes' conversation, and a loop or a held-down Enter key
+        // must not become a bill.
+        try {
+            $rl = new RateLimitService();
+            if (!$rl->check('qsetup:a' . $adminId, 'questionnaire.setup', 20, 600)
+                || !$rl->check('qsetup:p' . $programmeId, 'questionnaire.setup.day', 60, 86400)) {
+                return ['ok' => false, 'reply' => '', 'applied' => [],
+                        'message' => 'That is a lot of changes in a short time — give it a few minutes. '
+                                   . 'Everything so far is saved below.'];
+            }
+        } catch (\Throwable) {}
         $ai ??= AiService::boot();
 
         $messages = [
@@ -74,7 +86,7 @@ final class QuestionnaireSetup
             $reply = $ai->chat($messages, [
                 'tools' => self::tools(),
                 'route' => QuestionnaireStyle::AUTO_ORDER,
-                'max_tokens' => 1400, 'temperature' => 0.4,
+                'max_tokens' => 1000, 'temperature' => 0.4, 'effort' => 'low',
             ]);
             if ($reply === null) {
                 AiGateway::record(self::CAPABILITY, 'PROVIDER_ERROR', [

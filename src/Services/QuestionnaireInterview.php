@@ -70,13 +70,31 @@ use Illuminate\Support\Carbon;
 final class QuestionnaireInterview
 {
     /** Nominee turns kept in the prompt. Older ones are summarised by the ledger itself. */
-    private const PROMPT_TURNS = 40;
+    // 24, not 40: the ledger is re-stated every turn (outcomeBlock), so older turns are
+    // already summarised there — resending them is tokens spent on what the model was told.
+    private const PROMPT_TURNS = 24;
 
     /** One extra model call per turn, only to get prose after a silent tool call. */
     private const MAX_ROUNDS = 2;
 
     /** How long a single nominee turn may be. Longer is pasted, not spoken. */
-    public const MAX_SAY_CHARS = 6000;
+    // 3,000 characters (~500 words): room for a pasted paragraph about the work, not for a
+    // whole document pasted into a chat — that is what the upload is for, and every turn
+    // after it would carry the paste in the prompt.
+    public const MAX_SAY_CHARS = 3000;
+
+    /**
+     * ── SPAM AND RUNAWAY SPEND ──────────────────────────────────────────────
+     *
+     * Every turn is a paid model call, and the link is a credential that can be scripted. So
+     * model calls per submission are capped per minute and per day (RateLimitService, keyed on
+     * the submission, which is what the token identifies), a message identical to the one just
+     * sent is not sent to the model again, and the per-submission token ceiling still stands
+     * behind both. Checked in the SERVICE, so every door into a turn — say, amend, react —
+     * meets the same limit.
+     */
+    public const CALLS_PER_MINUTE = 6;
+    public const CALLS_PER_DAY    = 60;
 
     /** What a note to the team can be about. A kind, so the team can sort the urgent ones out. */
     public const NOTE_KINDS = ['human', 'withdraw', 'safeguarding', 'extension', 'records', 'other'];
@@ -161,6 +179,30 @@ final class QuestionnaireInterview
         if (self::tokensUsed($s) >= (int) $cfg['token_ceiling'])     return 'ceiling';
         if (self::nomineeTurnCount($env) >= (int) $cfg['max_turns']) return 'turns';
         return '';
+    }
+
+    /**
+     * May this submission spend another model call now? '' when yes, else the reason code.
+     * Counts the call as it allows it (RateLimitService::check is atomic), so two tabs racing
+     * cannot both slip under the cap.
+     */
+    public static function spendGate(object $s): string
+    {
+        try {
+            $rl = new RateLimitService();
+            $fp = 'qiv:' . (int) $s->id;
+            if (!$rl->check($fp, 'interview.turn.min', self::CALLS_PER_MINUTE, 60)) return 'busy';
+            if (!$rl->check($fp, 'interview.turn.day', self::CALLS_PER_DAY, 86400)) return 'daily';
+        } catch (\Throwable) {
+            // A limiter that cannot read its table must not stop a nominee mid-interview; the
+            // token ceiling and the platform's daily budget still stand behind this.
+        }
+        return '';
+    }
+
+    private static function fold(string $t): string
+    {
+        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $t)));
     }
 
     /** The style this SUBMISSION is running, which was decided when it opened. */
@@ -262,6 +304,19 @@ final class QuestionnaireInterview
                     'message' => self::degradedMessage($stop)] + self::state($token);
         }
 
+        // A double press or a scripted repeat: the same words as the last message are not a
+        // new answer, and must not buy a second model call.
+        $prev = '';
+        foreach (array_reverse((array) ($env['turns'] ?? [])) as $t) {
+            if ((string) ($t['role'] ?? '') === 'nominee') { $prev = (string) ($t['text'] ?? ''); break; }
+        }
+        if ($prev !== '' && self::fold($prev) === self::fold($said)) {
+            return ['ok' => false, 'degraded' => 'repeat', 'message' => self::degradedMessage('repeat')] + self::state($token);
+        }
+        if (($busy = self::spendGate($s)) !== '') {
+            return ['ok' => false, 'degraded' => $busy, 'message' => self::degradedMessage($busy)] + self::state($token);
+        }
+
         // ── the nominee's words, first, verbatim ─────────────────────────────
         //
         // And the model is NOT called if they did not land. Calling it anyway would produce a
@@ -313,7 +368,11 @@ final class QuestionnaireInterview
             $t0    = microtime(true);
             $reply = $ai->chat($messages, [
                 'tools' => $tools, 'route' => $route,
-                'max_tokens' => 900, 'temperature' => 0.5,
+                // 600: a reply is at most three sentences plus its tool calls.
+                'max_tokens' => 600, 'temperature' => 0.5,
+                // Low effort: short conversational turns on a small model. Thinking is billed as
+                // output on the current models, and this is the most frequent call on the platform.
+                'effort' => 'low',
             ]);
 
             if ($reply === null) {
@@ -826,6 +885,9 @@ final class QuestionnaireInterview
         // As the final USER message, clearly labelled: some providers treat a conversation
         // ending on the assistant as text to continue, and this is a new moment, not a sentence
         // to finish.
+        if (($busy = self::spendGate($s)) !== '') {
+            return ['ok' => false, 'degraded' => $busy, 'message' => self::degradedMessage($busy)] + self::state($token);
+        }
         $reply = self::runTurn($s, $cfg, $env, $ai, [[
             'role' => 'user',
             'content' => '[Platform notice — not the nominee\'s words] ' . (string) ($last['text'] ?? '')
@@ -1500,6 +1562,10 @@ final class QuestionnaireInterview
                        . 'have and send it, or finish in the form.',
             'sent'    => 'This has already gone to the judges.',
             'off'     => 'This questionnaire is answered in the form.',
+            'repeat'  => 'You already sent that — the reply is just above.',
+            'busy'    => 'That was quick — give it a few seconds and send again. Nothing is lost.',
+            'daily'   => 'That is enough for today. Everything is saved; come back tomorrow with the same '
+                       . 'link to carry on, or finish in the form now.',
             default   => 'That did not get through. Your answer is saved — try again.',
         };
     }

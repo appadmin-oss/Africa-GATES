@@ -78,14 +78,16 @@ final class QuestionnaireStyle
     /**
      * The model per provider for the interview, when the operator has not chosen one.
      *
-     * The platform-wide defaults are each provider's SMALL model, which suits a one-line
-     * suggestion. The interview is the record a panel reads, built from tool calls with exact
-     * quotes and a plan to follow — so it gets each provider's capable conversational model.
-     * An operator's own `ai_<provider>_model` setting always wins.
+     * The SMALLEST model each provider makes that still copies quotes exactly and follows a
+     * tool schema — a conversation of short turns does not need a large model, and every turn
+     * is paid for. Only where the platform's own default is weaker than that floor (Groq's 8B
+     * quotes loosely) is it raised; elsewhere the provider's small model IS the choice. The
+     * strongest provider is still tried first ({@see AUTO_ORDER}). An operator's own
+     * `ai_<provider>_model` setting always wins.
      */
     public const INTERVIEW_MODELS = [
-        'anthropic' => 'claude-sonnet-5-5',
-        'openai'    => 'gpt-4o',
+        'anthropic' => 'claude-haiku-5-5',
+        'openai'    => 'gpt-4o-mini',
         'groq'      => 'llama-3.3-70b-versatile',
     ];
 
@@ -168,7 +170,9 @@ final class QuestionnaireStyle
             // 18, not 40 (30 Nov 2026): about ten minutes. AI-moderated interviews that work run
             // 10–15 minutes, and the pace rule in the prompt plans two answers per outcome.
             'max_turns'       => max(4, (int) $pick('max_turns', 18)),
-            'token_ceiling'   => max(10_000, (int) $pick('token_ceiling', 120_000)),
+            // 60,000: an eighteen-message interview with a 24-turn window runs to roughly
+            // 40,000 tokens; the ceiling is a backstop against a runaway, not a budget to use.
+            'token_ceiling'   => max(10_000, (int) $pick('token_ceiling', 60_000)),
             'kb_token_budget' => max(0, (int) $pick('kb_token_budget', 3_000)),
             'route'           => (string) $pick('route', self::DEFAULT_ROUTE),
             // Whether a row exists at all, so the builder can say "using the platform default"

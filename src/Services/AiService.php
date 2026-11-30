@@ -785,7 +785,9 @@ class AiService
      */
     public static function claudeTakesSampling(string $model): bool
     {
-        return !preg_match('/claude-(?:fable|mythos)|claude-(?:opus|sonnet)-(?:[5-9]|\d{2})|claude-opus-4-[7-9]/', $model);
+        // Haiku 5+ too: it 400s on a non-default temperature, and the interview's own
+        // default is `claude-haiku-5-5` (QuestionnaireStyle::INTERVIEW_MODELS).
+        return !preg_match('/claude-(?:fable|mythos)|claude-(?:opus|sonnet|haiku)-(?:[5-9]|\d{2})|claude-opus-4-[7-9]/', $model);
     }
 
     /** The models that accept server-side refusal fallback in its `"default"` form. */

@@ -161,7 +161,7 @@ final class QuestionnaireAwardFacts
               . "rule, category description, judging criterion and event detail. Drop marketing language. "
               . "Never add anything that is not in the text. Plain sentences, no headings, no markdown."],
             ['role' => 'user', 'content' => AiGateway::fence($raw)],
-        ], ['route' => self::SUBAGENT_ROUTE, 'max_tokens' => 600, 'temperature' => 0.1, 'max_attempts' => 3]);
+        ], ['route' => self::SUBAGENT_ROUTE, 'max_tokens' => 600, 'temperature' => 0.1, 'max_attempts' => 3, 'effort' => 'low']);
 
         AiGateway::record(self::CAPABILITY, $reply ? 'OK' : 'PROVIDER_ERROR', [
             'subject_type' => 'programme', 'subject_id' => 0,
