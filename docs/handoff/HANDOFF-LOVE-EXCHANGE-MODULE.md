@@ -1,0 +1,157 @@
+# Handoff: Love Exchange module build (work in progress)
+
+**Date:** 30 Nov 2026 · **Branch:** `afv/loving-johnson-gu8b85` · **State:** WIP commit, **not tested, the suite will
+fail.** The owner stopped the session mid-build and asked for this handoff.
+
+Read first:
+1. `docs/handoff/PLAN-LOVE-EXCHANGE-OPERATIONS.md` (v1.2). This is the plan being built. §0, §1A, §1B and §7
+   matter most.
+2. `CLAUDE.md`, especially the MySQL/SQLite traps, the ENUM rule and "prove a sweep fails".
+
+## Owner decisions already made (don't re-ask)
+- **Build Love Exchange together with Africa GATES, but modular.** It must be able to detach later.
+- **Detachment target: a new domain, same legal entity** (plan §1B step A). A separate deployment is only an
+  option.
+- **Phase 0 guard first:** full operations stay OFF until switched on, and switching on is a written exception by
+  the owner.
+- Caveman-style short replies to the user ("caveman mode" is on until they say otherwise).
+
+## Open questions still waiting on the owner
+These are in the plan, §9:
+- the real LEX-01…27 form list
+- the wording of the 12 readiness controls
+- which station opens first
+- where the encryption key lives
+- how collection codes are delivered (SMS, WhatsApp or printed)
+- whether the general love fund takes money on 1 Dec
+- the dedicated bank account and Paystack subaccount (explained to the user as: a second organisation account
+  used only for Love Exchange)
+- the domain name and who controls its DNS
+
+**Urgent:** the Phase 0 guard has to reach production before the 1 Dec campaign launch. Until it's deployed,
+production still lets the public offer on needs and ask for money.
+
+---
+
+## What is done in this WIP commit
+
+**Code moved into the module**, using `git mv` so history follows. Namespace `AfricaGates\LoveExchange`:
+
+| Was | Now |
+|---|---|
+| `src/Services/LoveExchange.php` | `src/LoveExchange/Needs.php` (class `Needs`) |
+| `src/Services/ExchangeLaunch.php` | `src/LoveExchange/Launch.php` (class `Launch`) |
+| `src/Controllers/LoveExchangeController.php` | `src/LoveExchange/Http/PublicController.php` |
+| `src/Admin/Controllers/LoveExchangeController.php` | `src/LoveExchange/Http/ConsoleController.php` |
+| `templates/pages/love-exchange.twig` | `templates/love-exchange/landing.twig` |
+| `templates/pages/love-exchange/*.twig` | `templates/love-exchange/*.twig` |
+
+The admin template stays at `templates/admin/love-exchange.twig`, because the console's type and colour guards
+read `admin/`.
+
+References were rewritten with perl in `src/routes.php`, `config/container.php`, `src/Support/Maintenance.php`,
+the four LX tests and the template comments. **Check them**, as the rewrite was mechanical.
+
+**New module files:**
+
+| File | What it is |
+|---|---|
+| `Tables.php` | Every `lx_` table name once, plus `ALL` in export order |
+| `Module.php` | Static registry: `settings()` and `mailer()`, defaulting to Gates adapters |
+| `Port/` | `Mailer`, `Settings` (`get`, `set`, `all`), `Identity` (`staff()` with subject, id, email, can_write and owner; `member()`), `Audit`, `Throttle` |
+| `Host/` | `GatesMailer` (wraps a nullable OtpService and EmailOptOut), `GatesSettings` (refuses non-`lx_` keys; `all()` uses `LIKE 'lx%'` plus a PHP prefix check, deliberately with no escaped LIKE), `GatesIdentity` (subjects `gates:admin:N` and `gates:user:N`), `GatesAudit`, `GatesThrottle` |
+| `Operations.php` | Phase 0 switch, setting `lx_operations_open`, default off. `set()` is owner only, and turning it on needs a reason of at least 10 characters. Records `operations.opened` / `operations.closed` events. |
+| `Ids.php` | LEX ids (`LEX-RCV-00001`, `LEX-ND-2026-00001`, …), public ref `LEX-2026-AYB-001` and station `LEX-ST-AYB`, all claimed from `lx_sequences` inside a transaction |
+| `Events.php` | Append-only `lx_events`. Events listed in `Events::OUTBOX` are also written to `lx_outbox` with public data only. Has `undelivered()` and a claimed `delivered()`. |
+| `Roles.php` | 8 roles, scoped station, region or programme, given to an email (hashed `lx-role\|email`). Has `grant`, `revoke` (reason required, the row is kept), `held`, `can`, `stationsFor` and `covers`. **Not yet wired to access control.** |
+| `Export.php` | `bundle()` and `import()` into empty tables only, with a SHA-256 per table |
+
+**Migration `database/migrations/2027_06_16_lx_module.php`:**
+- renames `gates_lx_*` to `lx_*`
+- MySQL only: widens `ref` to VARCHAR(32), as a repair guarded on the live width
+- adds `lx_programmes` and `lx_regions`, seeding Love Exchange and Alimosho NGN
+- adds station columns `region_id`, `code`, `display_name` and `level`, and seeds the codes AYB, EGB, IKT, IJY,
+  IGD, MSN and IDM (display names Ayobo–CACENTRE and Egbeda–CACENTRE)
+- adds `lx_receivers`
+- adds need columns `lex_id`, `public_ref`, `receiver_id`, `category`, `urgency`, `value_minor`, `currency`,
+  `channel` and `registered_by`
+- adds `lx_sequences`, `lx_events`, `lx_outbox` and `lx_roles`
+- backfills LEX ids and receivers for existing needs
+
+**`Needs.php` changes:**
+- table constants throughout
+- `kinds()` hides money while operations are off, and `validateAsk` refuses money then
+- `storeAsk` creates or links a receiver, assigns `lex_id` in one transaction and records `need.registered`
+- `check()` assigns `public_ref` on publish and records an event
+- `openNeeds()` and `publicNeed()` return nothing while operations are off
+- `offer()` and `accept()` are refused while operations are off
+- events on decline, accept, release, hand-over, thank and withdraw
+- new `categorise()`, with category and urgency separate and value in minor units
+- `queue()` adds the station code and the category and urgency labels
+
+**`Launch.php` changes:** address normalising and hashing now go through `Module::mailer()`, and `sweep()` takes
+a `Port\Mailer`.
+
+## What is NOT done (the next agent's list, in order)
+
+1. **Write `src/LoveExchange/Receivers.php`.** `Needs::storeAsk` calls
+   `Receivers::findOrCreate(int $stationId, string $name, string $phone, string $email, string $channel,
+   ?string $registeredBy): int`, and the class doesn't exist yet.
+   - Its `phone_key` **must** equal the migration's: `hash('sha256', 'lx-phone|' . substr(<digits only>, -10))`.
+     Keep one function and have the migration's formula documented against it.
+   - New receivers get `Ids::next(Ids::RECEIVER)`.
+2. **`Launch::opensAt()` and `setOpensAt()`** still read and write `gates_settings` directly. Move them to
+   `Module::settings()`. Note that `setOpensAt` writes `updated_at`/`updated_by`, which `Port\Settings::set` doesn't
+   carry.
+3. **`Export::bundle()`:** `lx_sequences` has no `id`, so order it by `scope` then `year`. `order()` currently
+   returns only `scope`.
+4. **The controllers still reach into the host.**
+   - `PublicController` uses `Notifier`, `OtpService`, `RateLimitService` and `UserAccountService`. Change its
+     constructor to take `Port\Mailer`, `Port\Throttle` and `Port\Identity`.
+   - `ConsoleController` uses `AuditService` and `Permissions`. It should take `Port\Audit` and `Port\Identity`.
+   - Move the `/love-exchange` landing closure out of `routes.php` into `PublicController::landing()`.
+   - Add a `src/LoveExchange/Routes.php` with `publicRoutes($g)` and `consoleRoutes($a)`, and replace the inline
+     blocks in `src/routes.php` (around lines 2758–2786 and 5055–5057) with one line each.
+   - Wire `config/container.php`: the factories for both controllers and for each port, plus
+     `Module::useMailer(new GatesMailer($c->get(OtpService::class)))` when the container is built.
+   - `Maintenance.php` line ~208 must pass `new \AfricaGates\LoveExchange\Host\GatesMailer($this->mailer())` to
+     `Launch::sweep`.
+5. **Console actions** in `ConsoleController::act`:
+   - `operations`: `Operations::set`, with the staff from Identity and a reason
+   - `categorise`: category, urgency and naira converted to kobo
+
+   Then the admin template: a switch panel showing the state, plus the reason field, and a categorise form per
+   need. Pass the actor subject to `decline` and `handOver`.
+6. **Public templates.**
+   - `ask.twig` must list `Needs::kinds()`, not `KINDS`.
+   - `needs.twig` and `need.twig` must say `Operations::CLOSED_WORDS` while closed, not render an empty list or
+     a 404.
+   - Show `public_ref` where a reference is shown.
+7. **Tests to fix.**
+   - The four LX tests still query `gates_lx_*`: change them to `lx_*` or, better, `Tables::`.
+   - `ExchangeLaunchTest`'s fake OtpService must be wrapped in `GatesMailer` before `sweep()`.
+   - Tests that offer or accept must switch operations on in `setUp`, with `gates_settings` key
+     `lx_operations_open` = `1`.
+   - Add a test that money, offers and publication are refused while operations are off. That is Phase 0's
+     "done means".
+8. **New tests** (each one broken first, then restored, before it's trusted):
+   - `LexBoundaryTest`: `src/LoveExchange/` excluding `Host/` must not reference `AfricaGates\` outside the
+     module, except an allowlist with reasons (`Support\SchemaHas`, `SchemaIndex`, `ClientIp`, `SiteUrl`,
+     `DisplayTime`, `Ics`). It must also allow no table literal outside `Tables`, and no template outside
+     `love-exchange/` and `admin/love-exchange.twig`.
+   - `LexIdsTest`: formats, per-year restart, per-station public refs, and the backfill continuing the same
+     series.
+   - `LexOperationsTest`: owner only, reason required, events written.
+   - `LexRolesTest`: scope coverage station, region and programme; revoke keeps the row.
+   - `LexExportRoundTripTest`: export, truncate, import, compare every table digest.
+   - A migration test: the rename on a database that already has `gates_lx_*` rows.
+9. **Run the suite** (`mv .env` away, clear `var/data` locks; see CLAUDE.md). Then run `php scripts/build-min.php`
+   if any CSS or JS changed. Then `scripts/mysql-parity.sh --filter 'Lex|LoveExchange'`: the ref-width repair and
+   `insertOrIgnore` sequences only prove themselves on MySQL.
+10. **Update `docs/CODEBASE-INDEX.md`** and the CLAUDE.md sections that name `Services\LoveExchange`, then commit
+    and push.
+
+After that, Phase 1 continues as plan §7 describes:
+- the `/stations` console with its own layout, using `Roles` for access and 2FA for `Roles::PRIVILEGED`
+- assisted and nominated registration
+- the 5-test verification form and the threshold resolver (Phase 2)

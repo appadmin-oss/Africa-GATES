@@ -219,7 +219,7 @@
           <span class="lx-way__ic lx-m-clover">{{ m.ico(I.people, 26) }}</span>
         </a></li>
         <li class="lx-rv"><a class="lx-way lx-way--ex" href="/love-exchange/exchange">
-          {# The chip reads the SETTING through ExchangeLaunch::countdown(): "Opens in 4 days",
+          {# The chip reads the SETTING through Launch::countdown(): "Opens in 4 days",
              "Opens tomorrow at 09:00", "Open now" — or "Coming soon" while no date is set. #}
           <span class="lx-soon">{% if exchange_opening.state == 'open' %}{{ 'Open now'|trans }}{% elseif exchange_opening.state == 'soon' %}{{ 'Opens %when%'|trans({'%when%': exchange_opening.phrase}) }}{% else %}{{ 'Coming soon'|trans }}{% endif %}</span>
           <span class="lx-way__t">{{ 'I exchange'|trans }}</span>

@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use AfricaGates\Admin\Controllers\LoveExchangeController;
+use AfricaGates\LoveExchange\Http\ConsoleController;
 use AfricaGates\Admin\Services\AuditService;
-use AfricaGates\Services\LoveExchange;
+use AfricaGates\LoveExchange\Needs;
 use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\ResponseInterface;
@@ -22,7 +22,7 @@ use Tests\TestCase;
  */
 final class LoveExchangeAdminTest extends TestCase
 {
-    private LoveExchangeController $c;
+    private ConsoleController $c;
 
     protected function setUp(): void
     {
@@ -30,7 +30,7 @@ final class LoveExchangeAdminTest extends TestCase
         $builder = new ContainerBuilder();
         $builder->addDefinitions(dirname(__DIR__, 2) . '/config/container.php');
         $container = $builder->build();
-        $this->c = new LoveExchangeController($container->get(Twig::class), $container->get(AuditService::class));
+        $this->c = new ConsoleController($container->get(Twig::class), $container->get(AuditService::class));
         $_SESSION = ['admin_id' => 7, 'admin_role' => 'superadmin', 'admin_name' => 'Coordinator'];
     }
 
@@ -51,13 +51,13 @@ final class LoveExchangeAdminTest extends TestCase
 
     private function ask(string $summary, string $kind = 'item'): array
     {
-        return LoveExchange::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'mosan')->value('id'),
+        return Needs::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'mosan')->value('id'),
             'kind' => $kind, 'summary' => $summary, 'name' => 'Funke Adeyemi', 'phone' => '0806 111 2222', 'agree' => '1']);
     }
 
     public function test_the_queue_draws_every_tab_empty_and_full(): void
     {
-        foreach (array_keys(LoveExchangeController::TABS) as $tab) $this->page($tab);
+        foreach (array_keys(ConsoleController::TABS) as $tab) $this->page($tab);
 
         $a = $this->ask('Help painting a classroom wall', 'time');
         $b = $this->ask('Rent support this month', 'money');
@@ -78,7 +78,7 @@ final class LoveExchangeAdminTest extends TestCase
         $this->assertSame('/admin/love-exchange?tab=check', $res->getHeaderLine('Location'));
         $this->assertSame('checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
 
-        $o = LoveExchange::offer($r['ref'], ['name' => 'Emeka', 'phone' => '0802 333 4444', 'what' => 'Timber and an afternoon', 'agree' => '1']);
+        $o = Needs::offer($r['ref'], ['name' => 'Emeka', 'phone' => '0802 333 4444', 'what' => 'Timber and an afternoon', 'agree' => '1']);
         $offerId = (int) DB::table('gates_lx_offers')->where('ref', $o['ref'])->value('id');
         $open = $this->page('open');
         $this->assertStringContainsString('Accept this offer', $open);

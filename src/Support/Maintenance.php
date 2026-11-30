@@ -205,7 +205,7 @@ final class Maintenance
             // Love Exchange's one launch mail: nothing until the opening SETTING has passed,
             // then everybody confirmed on the waiting list, each row claimed before it sends.
             $ran[] = ['love-exchange-launch', $this->task('love-exchange-launch',
-                fn() => \AfricaGates\Services\ExchangeLaunch::sweep($this->mailer()))];
+                fn() => \AfricaGates\LoveExchange\Launch::sweep($this->mailer()))];
             // The Supporter Spotlight's messages (SpotlightMail): yesterday's Champion of the Day
             // once DailyChampion has announced it, last week's Mobiliser on Monday, and a first place in
             // the top supporters. Every tick, cheap when nothing is new; each is CLAIMED first.

@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit;
 
-use AfricaGates\Services\ExchangeLaunch;
-use AfricaGates\Services\LoveExchange;
+use AfricaGates\LoveExchange\Launch;
+use AfricaGates\LoveExchange\Needs;
 use Carbon\Carbon;
 use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as DB;
@@ -101,11 +101,11 @@ final class LoveExchangeRoutesTest extends TestCase
 
     public function test_giving_through_the_form_and_the_public_page_never_names_anybody(): void
     {
-        $r = LoveExchange::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'idimu')->value('id'),
+        $r = Needs::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'idimu')->value('id'),
             'kind' => 'item', 'summary' => 'A pair of school shoes, size 34', 'name' => 'Chiamaka Eze',
             'phone' => '0807 444 0101', 'detail' => 'Lives behind the market', 'agree' => '1']);
         $this->assertSame(404, $this->get('/love-exchange/needs/' . $r['ref'])->getStatusCode(), 'unchecked is not public');
-        LoveExchange::check((int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id'), 3);
+        Needs::check((int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id'), 3);
 
         $list = (string) $this->get('/love-exchange/needs')->getBody();
         $page = (string) $this->get('/love-exchange/needs/' . $r['ref'])->getBody();
@@ -130,17 +130,17 @@ final class LoveExchangeRoutesTest extends TestCase
         $this->assertSame(422, $this->post('/love-exchange/exchange', ['email' => 'nope'])->getStatusCode());
 
         $token = (string) DB::table('gates_lx_waitlist')->value('token');
-        $this->assertSame(0, ExchangeLaunch::waiting());
+        $this->assertSame(0, Launch::waiting());
         $show = $this->get('/love-exchange/exchange/' . $token . '/confirm');
         $this->assertSame(200, $show->getStatusCode());
         $this->assertStringContainsString('noindex', $show->getHeaderLine('X-Robots-Tag'));
-        $this->assertSame(0, ExchangeLaunch::waiting(), 'a mail scanner fetching the link confirms nothing');
+        $this->assertSame(0, Launch::waiting(), 'a mail scanner fetching the link confirms nothing');
         $this->post('/love-exchange/exchange/' . $token . '/confirm', []);
-        $this->assertSame(1, ExchangeLaunch::waiting());
+        $this->assertSame(1, Launch::waiting());
         $this->assertStringContainsString('You are on the list', (string) $this->get('/love-exchange/exchange/' . $token . '/confirm')->getBody());
 
         $this->post('/love-exchange/exchange/' . $token . '/stop', []);
-        $this->assertSame(0, ExchangeLaunch::waiting());
+        $this->assertSame(0, Launch::waiting());
         $this->assertSame(404, $this->get('/love-exchange/exchange/' . str_repeat('a', 32) . '/confirm')->getStatusCode());
     }
 
@@ -153,8 +153,8 @@ final class LoveExchangeRoutesTest extends TestCase
         $this->assertStringNotContainsString('name="email"', $form, 'nothing to type');
 
         $this->post('/love-exchange/exchange', ['email' => 'someone-else@example.org']);
-        $this->assertSame(1, ExchangeLaunch::waiting(), 'on the list at once: the account already proved the address');
-        $this->assertNull(ExchangeLaunch::forEmail('someone-else@example.org'), 'a posted field never replaces the account');
+        $this->assertSame(1, Launch::waiting(), 'on the list at once: the account already proved the address');
+        $this->assertNull(Launch::forEmail('someone-else@example.org'), 'a posted field never replaces the account');
         $this->assertStringContainsString('You are on the list. We will email bola@example.org once', (string) $this->get('/love-exchange/exchange?sent=1')->getBody());
         $this->assertStringContainsString('Take me off the list', (string) $this->get('/love-exchange/exchange')->getBody(), 'and every later visit says so');
 
@@ -162,7 +162,7 @@ final class LoveExchangeRoutesTest extends TestCase
         DB::table('gates_users')->where('id', $id)->update(['email' => 'new@example.org', 'email_verified' => 0]);
         $this->assertStringContainsString('value="new@example.org"', (string) $this->get('/love-exchange/exchange')->getBody());
         $this->post('/love-exchange/exchange', ['email' => 'new@example.org']);
-        $this->assertNull(ExchangeLaunch::forEmail('new@example.org')->confirmed_at);
+        $this->assertNull(Launch::forEmail('new@example.org')->confirmed_at);
     }
 
     public function test_the_countdown_and_the_door_read_the_setting(): void
@@ -171,7 +171,7 @@ final class LoveExchangeRoutesTest extends TestCase
         $this->assertSame(404, $this->get('/love-exchange/exchange/opening.ics')->getStatusCode());
 
         $at = Carbon::now('Africa/Lagos')->addDays(12)->setTime(0, 0);
-        ExchangeLaunch::setOpensAt($at->format('Y-m-d\TH:i'), 1);
+        Launch::setOpensAt($at->format('Y-m-d\TH:i'), 1);
         $page = (string) $this->get('/love-exchange/exchange')->getBody();
         $this->assertStringContainsString('data-opens="' . $at->copy()->utc()->format('Y-m-d\TH:i:s\Z') . '"', $page);
         $this->assertMatchesRegularExpression('/data-lx-d>1[12]</', $page);
@@ -181,7 +181,7 @@ final class LoveExchangeRoutesTest extends TestCase
         $this->assertSame(200, $ics->getStatusCode());
         $this->assertStringContainsString('DTSTART:' . $at->copy()->utc()->format('Ymd\THis\Z'), (string) $ics->getBody());
 
-        ExchangeLaunch::setOpensAt(Carbon::now('Africa/Lagos')->subMinute()->format('Y-m-d\TH:i'), 1);
+        Launch::setOpensAt(Carbon::now('Africa/Lagos')->subMinute()->format('Y-m-d\TH:i'), 1);
         $this->assertStringContainsString('Open now', (string) $this->get('/love-exchange')->getBody());
     }
 
@@ -202,9 +202,9 @@ final class LoveExchangeRoutesTest extends TestCase
             'name' => 'Tunde Bakare', 'phone' => '0805 222 3333', 'agree' => '1']);
         $this->assertSame(303, $ok->getStatusCode(), 'eight refused presses must not lock out the real request');
 
-        $ref = LoveExchange::ask(['station_id' => (int) $station, 'kind' => 'item', 'summary' => 'A school bag for a nine year old',
+        $ref = Needs::ask(['station_id' => (int) $station, 'kind' => 'item', 'summary' => 'A school bag for a nine year old',
             'name' => 'Ife', 'phone' => '0805 999 0000', 'agree' => '1'])['ref'];
-        LoveExchange::check((int) DB::table('gates_lx_needs')->where('ref', $ref)->value('id'), 3);
+        Needs::check((int) DB::table('gates_lx_needs')->where('ref', $ref)->value('id'), 3);
         for ($i = 0; $i < 8; $i++) $this->assertSame(422, $fixed('/love-exchange/needs/' . $ref, ['what' => ''])->getStatusCode());
         $this->assertSame(303, $fixed('/love-exchange/needs/' . $ref, ['name' => 'Kemi', 'phone' => '0803 111 2222',
             'what' => 'A blue school bag', 'agree' => '1'])->getStatusCode());

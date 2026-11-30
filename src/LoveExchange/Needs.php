@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace AfricaGates\Services;
+namespace AfricaGates\LoveExchange;
 
 use AfricaGates\Support\SchemaHas;
 use Carbon\Carbon;
@@ -30,7 +30,7 @@ use Illuminate\Database\Capsule\Manager as DB;
  * Statuses: submitted → (first_checked →) checked → matched → handed_over → closed;
  * declined and withdrawn end it early. VARCHAR, so a new state never truncates on MySQL.
  */
-final class LoveExchange
+final class Needs
 {
     /** What can be given. Money is one gift among many, and always a larger need. */
     public const KINDS = [
@@ -67,9 +67,19 @@ final class LoveExchange
         self::ST_WITHDRAWN => 'Withdrawn by you',
     ];
 
+    /** The kinds a person may ask for today: money only once full operations are on ({@see Operations}). */
+    public static function kinds(): array
+    {
+        return Operations::open() ? self::KINDS : array_diff_key(self::KINDS, ['money' => true]);
+    }
+
+    /** Categories (stage 2 of the framework) — what the need is FOR. Urgency is separate. */
+    public const CATEGORIES = ['survival' => 'Survival', 'livelihood' => 'Livelihood', 'learning' => 'Learning'];
+    public const URGENCIES  = ['critical' => 'Critical', 'high' => 'High', 'normal' => 'Normal'];
+
     public static function ready(): bool
     {
-        return SchemaHas::table('gates_lx_needs');
+        return SchemaHas::table(Tables::NEEDS);
     }
 
     // ── stations ─────────────────────────────────────────────────────────────────────
@@ -77,13 +87,13 @@ final class LoveExchange
     /** @return list<object> active stations, in the page's order */
     public static function stations(): array
     {
-        if (!SchemaHas::table('gates_lx_stations')) return [];
-        return DB::table('gates_lx_stations')->where('active', 1)->orderBy('sort_order')->orderBy('name')->get()->all();
+        if (!SchemaHas::table(Tables::STATIONS)) return [];
+        return DB::table(Tables::STATIONS)->where('active', 1)->orderBy('sort_order')->orderBy('name')->get()->all();
     }
 
     private static function station(int $id): ?object
     {
-        return DB::table('gates_lx_stations')->where('id', $id)->where('active', 1)->first() ?: null;
+        return DB::table(Tables::STATIONS)->where('id', $id)->where('active', 1)->first() ?: null;
     }
 
     // ── Ask ──────────────────────────────────────────────────────────────────────────
@@ -107,6 +117,7 @@ final class LoveExchange
         $e = [];
         if (!self::station($v['station_id'])) $e['station_id'] = 'Choose the Love Station nearest you.';
         if (!isset(self::KINDS[$v['kind']])) $e['kind'] = 'Choose what kind of help you need.';
+        elseif (!isset(self::kinds()[$v['kind']])) $e['kind'] = 'Requests for money open when the Love Stations are ready to receipt them. Choose another kind of help, or talk to your station.';
         if (mb_strlen($v['summary']) < 8) $e['summary'] = 'Say in a few words what you need, like “School uniform for a 9-year-old”.';
         elseif (mb_strlen($v['summary']) > 160) $e['summary'] = 'Keep the short description under 160 characters.';
         elseif (self::identifies($v['summary'], $v['name'], $v['phone'])) $e['summary'] = 'Leave your name and number out of the short description — everybody can read it.';
@@ -136,23 +147,32 @@ final class LoveExchange
     private static function storeAsk(array $v, ?string $ipHash): array
     {
         $token = bin2hex(random_bytes(24));
-        $ref   = self::newRef('gates_lx_needs', 'LX');
-        DB::table('gates_lx_needs')->insert([
-            'ref' => $ref, 'station_id' => $v['station_id'], 'kind' => $v['kind'],
-            'summary' => $v['summary'], 'detail' => $v['detail'] !== '' ? $v['detail'] : null,
-            'name' => $v['name'], 'phone' => $v['phone'], 'email' => $v['email'] !== '' ? $v['email'] : null,
-            'larger' => $v['kind'] === 'money' ? 1 : 0, 'status' => self::ST_SUBMITTED,
-            'owner_token_hash' => hash('sha256', $token), 'ip_hash' => $ipHash,
-            'created_at' => Carbon::now()->toDateTimeString(),
-        ]);
-        return ['ok' => true, 'ref' => $ref, 'token' => $token];
+        $ref   = self::newRef(Tables::NEEDS, 'LX');
+        $now   = Carbon::now()->toDateTimeString();
+        $lex   = DB::transaction(static function () use ($v, $ipHash, $token, $ref, $now): string {
+            $receiver = Receivers::findOrCreate($v['station_id'], $v['name'], $v['phone'], $v['email'], 'self', null);
+            $lex = Ids::next(Ids::NEED);
+            DB::table(Tables::NEEDS)->insert([
+                'ref' => $ref, 'lex_id' => $lex, 'receiver_id' => $receiver, 'channel' => 'self',
+                'station_id' => $v['station_id'], 'kind' => $v['kind'],
+                'summary' => $v['summary'], 'detail' => $v['detail'] !== '' ? $v['detail'] : null,
+                'name' => $v['name'], 'phone' => $v['phone'], 'email' => $v['email'] !== '' ? $v['email'] : null,
+                'larger' => $v['kind'] === 'money' ? 1 : 0, 'status' => self::ST_SUBMITTED,
+                'owner_token_hash' => hash('sha256', $token), 'ip_hash' => $ipHash,
+                'created_at' => $now,
+            ]);
+            Events::record('need', $lex, 'need.registered', null, self::ST_SUBMITTED, 'receiver', '', ['channel' => 'self'],
+                ['station' => self::stationCode($v['station_id']), 'kind' => $v['kind']]);
+            return $lex;
+        });
+        return ['ok' => true, 'ref' => $ref, 'token' => $token, 'lex_id' => $lex];
     }
 
     /** The need behind a private link, or null. */
     public static function mine(string $token): ?object
     {
         if (!self::ready() || !preg_match('/^[a-f0-9]{48}$/', $token)) return null;
-        return DB::table('gates_lx_needs')->where('owner_token_hash', hash('sha256', $token))->first() ?: null;
+        return DB::table(Tables::NEEDS)->where('owner_token_hash', hash('sha256', $token))->first() ?: null;
     }
 
     // ── Check (station) ──────────────────────────────────────────────────────────────
@@ -165,7 +185,7 @@ final class LoveExchange
      */
     public static function check(int $needId, int $adminId, bool $larger = false): array
     {
-        $n = DB::table('gates_lx_needs')->where('id', $needId)->first();
+        $n = DB::table(Tables::NEEDS)->where('id', $needId)->first();
         if (!$n) return [false, 'That request no longer exists.'];
         $now = Carbon::now()->toDateTimeString();
         $isLarger = (bool) $n->larger || $larger;
@@ -173,29 +193,35 @@ final class LoveExchange
         if ($n->status === self::ST_SUBMITTED) {
             $next = $isLarger ? self::ST_FIRST : self::ST_CHECKED;
             $set = ['status' => $next, 'larger' => $isLarger ? 1 : 0, 'first_check_by' => $adminId, 'first_check_at' => $now, 'updated_at' => $now];
-            if ($next === self::ST_CHECKED) $set['published_at'] = $now;
-            $done = DB::table('gates_lx_needs')->where('id', $needId)->where('status', self::ST_SUBMITTED)->update($set) > 0;
+            if ($next === self::ST_CHECKED) $set += self::publication($n, $now);
+            $done = DB::table(Tables::NEEDS)->where('id', $needId)->where('status', self::ST_SUBMITTED)->update($set) > 0;
             if (!$done) return [false, 'Somebody changed it a moment ago — reload the queue.'];
-            return [true, $isLarger ? 'Checked once. A larger need waits for a second coordinator.' : 'Checked and published. Neighbours can now offer.'];
+            self::event($n, $next === self::ST_CHECKED ? 'need.published' : 'need.checked', $n->status, $next, self::staff($adminId),
+                '', $next === self::ST_CHECKED ? ['public_ref' => $set['public_ref'] ?? null] : []);
+            return [true, $isLarger ? 'Checked once. A larger need waits for a second coordinator.' : self::publishedWords()];
         }
         if ($n->status === self::ST_FIRST) {
             // Two PEOPLE, not two clicks: the second check is worth nothing from the first checker.
             if ((int) $n->first_check_by === $adminId) return [false, 'A second coordinator has to check a larger need — not the one who checked it first.'];
-            $done = DB::table('gates_lx_needs')->where('id', $needId)->where('status', self::ST_FIRST)
-                ->update(['status' => self::ST_CHECKED, 'second_check_by' => $adminId, 'second_check_at' => $now, 'published_at' => $now, 'updated_at' => $now]) > 0;
-            return $done ? [true, 'Second check done. Published.'] : [false, 'Somebody changed it a moment ago — reload the queue.'];
+            $pub = self::publication($n, $now);
+            $done = DB::table(Tables::NEEDS)->where('id', $needId)->where('status', self::ST_FIRST)
+                ->update(['status' => self::ST_CHECKED, 'second_check_by' => $adminId, 'second_check_at' => $now, 'updated_at' => $now] + $pub) > 0;
+            if (!$done) return [false, 'Somebody changed it a moment ago — reload the queue.'];
+            self::event($n, 'need.published', self::ST_FIRST, self::ST_CHECKED, self::staff($adminId), '', ['public_ref' => $pub['public_ref'] ?? null]);
+            return [true, 'Second check done. ' . self::publishedWords()];
         }
         return [false, 'Only a request waiting for its check can be checked.'];
     }
 
     /** @return array{0:bool,1:string} */
-    public static function decline(int $needId, string $reason): array
+    public static function decline(int $needId, string $reason, ?string $actor = null): array
     {
         $reason = self::line($reason);
         if (mb_strlen($reason) < 4) return [false, 'Say why — the person who asked reads it.'];
-        $done = DB::table('gates_lx_needs')->where('id', $needId)
+        $done = DB::table(Tables::NEEDS)->where('id', $needId)
             ->whereIn('status', [self::ST_SUBMITTED, self::ST_FIRST, self::ST_CHECKED])
             ->update(['status' => self::ST_DECLINED, 'decline_reason' => mb_substr($reason, 0, 300), 'updated_at' => Carbon::now()->toDateTimeString()]) > 0;
+        if ($done) self::event((object) ['id' => $needId], 'need.declined', null, self::ST_DECLINED, $actor, $reason);
         return $done ? [true, 'Declined. The person sees your reason on their link.'] : [false, 'Only an open request can be declined.'];
     }
 
@@ -204,22 +230,22 @@ final class LoveExchange
     /** @return list<object> checked needs open for offers, public fields only */
     public static function openNeeds(?string $stationSlug = null, ?string $kind = null): array
     {
-        if (!self::ready()) return [];
-        $q = DB::table('gates_lx_needs as n')->join('gates_lx_stations as s', 's.id', '=', 'n.station_id')
+        if (!self::ready() || !Operations::open()) return [];
+        $q = DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
             ->where('n.status', self::ST_CHECKED);
         if ($stationSlug !== null && $stationSlug !== '') $q->where('s.slug', $stationSlug);
         if ($kind !== null && isset(self::KINDS[$kind])) $q->where('n.kind', $kind);
         return $q->orderByDesc('n.published_at')->orderByDesc('n.id')->limit(200)
-            ->get(['n.ref', 'n.kind', 'n.summary', 'n.published_at', 's.name as station', 's.slug as station_slug', 's.area'])->all();
+            ->get(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.published_at', 's.name as station', 's.slug as station_slug', 's.area'])->all();
     }
 
     /** One need for the public: checked or later, public fields only. */
     public static function publicNeed(string $ref): ?object
     {
-        if (!self::ready()) return null;
-        return DB::table('gates_lx_needs as n')->join('gates_lx_stations as s', 's.id', '=', 'n.station_id')
+        if (!self::ready() || !Operations::open()) return null;
+        return DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
             ->where('n.ref', $ref)->whereIn('n.status', self::PUBLIC)
-            ->first(['n.ref', 'n.kind', 'n.summary', 'n.status', 'n.published_at', 'n.closed_at', 'n.thank_note', 's.name as station', 's.area']) ?: null;
+            ->first(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.status', 'n.published_at', 'n.closed_at', 'n.thank_note', 's.name as station', 's.area']) ?: null;
     }
 
     /**
@@ -230,7 +256,8 @@ final class LoveExchange
      */
     public static function offer(string $needRef, array $in, ?string $ipHash = null): array
     {
-        $n = DB::table('gates_lx_needs')->where('ref', $needRef)->first();
+        if (!Operations::open()) return ['ok' => false, 'errors' => ['need' => Operations::CLOSED_WORDS]];
+        $n = DB::table(Tables::NEEDS)->where('ref', $needRef)->first();
         if (!$n || $n->status !== self::ST_CHECKED) {
             return ['ok' => false, 'errors' => ['need' => 'This need is no longer open — a neighbour may already be giving. See what else is needed.']];
         }
@@ -238,8 +265,8 @@ final class LoveExchange
         if ($e) return ['ok' => false, 'errors' => $e];
         $v = self::offerValues($in);
 
-        $ref = self::newRef('gates_lx_offers', 'LG');
-        DB::table('gates_lx_offers')->insert([
+        $ref = self::newRef(Tables::OFFERS, 'LG');
+        DB::table(Tables::OFFERS)->insert([
             'need_id' => (int) $n->id, 'ref' => $ref, 'name' => $v['name'], 'phone' => $v['phone'],
             'email' => $v['email'] !== '' ? $v['email'] : null, 'what' => $v['what'],
             'status' => 'offered', 'ip_hash' => $ipHash, 'created_at' => Carbon::now()->toDateTimeString(),
@@ -275,37 +302,41 @@ final class LoveExchange
         /** The station accepts one offer: the need is matched and stops taking offers. @return array{0:bool,1:string} */
     public static function accept(int $offerId, int $adminId): array
     {
-        $o = DB::table('gates_lx_offers')->where('id', $offerId)->first();
+        $o = DB::table(Tables::OFFERS)->where('id', $offerId)->first();
         if (!$o || $o->status !== 'offered') return [false, 'Only a new offer can be accepted.'];
+        if (!Operations::open()) return [false, 'Offers are accepted once full operations are on.'];
         $now = Carbon::now()->toDateTimeString();
-        $claimed = DB::table('gates_lx_needs')->where('id', $o->need_id)->where('status', self::ST_CHECKED)
+        $claimed = DB::table(Tables::NEEDS)->where('id', $o->need_id)->where('status', self::ST_CHECKED)
             ->update(['status' => self::ST_MATCHED, 'updated_at' => $now]) > 0;
         if (!$claimed) return [false, 'This need is not open any more — another offer may have been accepted.'];
-        DB::table('gates_lx_offers')->where('id', $offerId)->update(['status' => 'accepted', 'accepted_at' => $now, 'decided_by' => $adminId]);
+        DB::table(Tables::OFFERS)->where('id', $offerId)->update(['status' => 'accepted', 'accepted_at' => $now, 'decided_by' => $adminId]);
+        self::event((object) ['id' => (int) $o->need_id], 'need.matched', self::ST_CHECKED, self::ST_MATCHED, self::staff($adminId), '', ['offer' => (string) $o->ref]);
         return [true, 'Accepted. Call the giver and the person who asked to arrange the hand-over at the station.'];
     }
 
     /** An accepted offer fell through: back to the queue, and the need opens again. @return array{0:bool,1:string} */
     public static function release(int $offerId, int $adminId): array
     {
-        $o = DB::table('gates_lx_offers')->where('id', $offerId)->first();
+        $o = DB::table(Tables::OFFERS)->where('id', $offerId)->first();
         if (!$o || $o->status !== 'accepted') return [false, 'Only an accepted offer can be released.'];
         $now = Carbon::now()->toDateTimeString();
-        $reopened = DB::table('gates_lx_needs')->where('id', $o->need_id)->where('status', self::ST_MATCHED)
+        $reopened = DB::table(Tables::NEEDS)->where('id', $o->need_id)->where('status', self::ST_MATCHED)
             ->update(['status' => self::ST_CHECKED, 'updated_at' => $now]) > 0;
         if (!$reopened) return [false, 'The need has moved on — it is no longer waiting for this gift.'];
-        DB::table('gates_lx_offers')->where('id', $offerId)->update(['status' => 'released', 'decided_by' => $adminId]);
+        DB::table(Tables::OFFERS)->where('id', $offerId)->update(['status' => 'released', 'decided_by' => $adminId]);
+        self::event((object) ['id' => (int) $o->need_id], 'need.reopened', self::ST_MATCHED, self::ST_CHECKED, self::staff($adminId), '', ['offer' => (string) $o->ref]);
         return [true, 'Released. The need is open to offers again.'];
     }
 
     /** The gift changed hands at the station. @return array{0:bool,1:string} */
-    public static function handOver(int $needId): array
+    public static function handOver(int $needId, ?string $actor = null): array
     {
         $now = Carbon::now()->toDateTimeString();
-        $done = DB::table('gates_lx_needs')->where('id', $needId)->where('status', self::ST_MATCHED)
+        $done = DB::table(Tables::NEEDS)->where('id', $needId)->where('status', self::ST_MATCHED)
             ->update(['status' => self::ST_HANDED, 'handed_over_at' => $now, 'updated_at' => $now]) > 0;
         if (!$done) return [false, 'Only a matched need can be handed over.'];
-        DB::table('gates_lx_offers')->where('need_id', $needId)->where('status', 'accepted')->update(['status' => 'handed_over', 'handed_over_at' => $now]);
+        DB::table(Tables::OFFERS)->where('need_id', $needId)->where('status', 'accepted')->update(['status' => 'handed_over', 'handed_over_at' => $now]);
+        self::event((object) ['id' => $needId], 'need.handed_over', self::ST_MATCHED, self::ST_HANDED, $actor);
         return [true, 'Recorded as handed over. The need closes when the person who asked says thank you.'];
     }
 
@@ -321,11 +352,14 @@ final class LoveExchange
         }
         $note = self::line($note);
         $now = Carbon::now()->toDateTimeString();
-        $done = DB::table('gates_lx_needs')->where('id', $n->id)->whereIn('status', [self::ST_MATCHED, self::ST_HANDED])
+        $done = DB::table(Tables::NEEDS)->where('id', $n->id)->whereIn('status', [self::ST_MATCHED, self::ST_HANDED])
             ->update(['status' => self::ST_CLOSED, 'closed_at' => $now, 'updated_at' => $now,
                       'handed_over_at' => $n->handed_over_at ?? $now,
                       'thank_note' => $note !== '' ? mb_substr($note, 0, 500) : null]) > 0;
-        if ($done) DB::table('gates_lx_offers')->where('need_id', $n->id)->where('status', 'accepted')->update(['status' => 'handed_over', 'handed_over_at' => $now]);
+        if ($done) {
+            DB::table(Tables::OFFERS)->where('need_id', $n->id)->where('status', 'accepted')->update(['status' => 'handed_over', 'handed_over_at' => $now]);
+            self::event($n, 'need.closed', (string) $n->status, self::ST_CLOSED, 'receiver');
+        }
         return $done ? [true, 'Closed. Your thank-you goes to the neighbour who gave.'] : [false, 'It changed a moment ago — reload the page.'];
     }
 
@@ -334,13 +368,80 @@ final class LoveExchange
     {
         $n = self::mine($token);
         if (!$n) return [false, 'This link does not match a request.'];
-        $done = DB::table('gates_lx_needs')->where('id', $n->id)
+        $done = DB::table(Tables::NEEDS)->where('id', $n->id)
             ->whereIn('status', [self::ST_SUBMITTED, self::ST_FIRST, self::ST_CHECKED])
             ->update(['status' => self::ST_WITHDRAWN, 'updated_at' => Carbon::now()->toDateTimeString()]) > 0;
+        if ($done) self::event($n, 'need.withdrawn', (string) $n->status, self::ST_WITHDRAWN, 'receiver');
         return $done ? [true, 'Withdrawn. Nobody will offer for it now.'] : [false, 'A neighbour is already giving — talk to your station instead.'];
     }
 
-    // "I exchange" — its opening date and its waiting list — is ExchangeLaunch's.
+    // "I exchange" — its opening date and its waiting list — is Launch's.
+
+    // ── Categorise (stage 2: the station, at or after the check) ─────────────────────
+
+    /**
+     * What the need is for, how urgent it is, and what it is estimated to cost. Category and
+     * urgency are SEPARATE (the framework's rule): an urgent need for a school fee is still
+     * Learning, and sorting by one must never hide the other.
+     *
+     * The estimate is in MINOR units of the region's currency (kobo for NGN) — an integer, never
+     * a float: CLAUDE.md records what a float does to a TINYINT, and money deserves better.
+     *
+     * @return array{0:bool,1:string}
+     */
+    public static function categorise(int $needId, string $category, string $urgency, ?int $valueMinor, ?string $actor = null): array
+    {
+        if (!isset(self::CATEGORIES[$category])) return [false, 'Choose Survival, Livelihood or Learning.'];
+        if (!isset(self::URGENCIES[$urgency])) return [false, 'Choose how urgent it is.'];
+        if ($valueMinor !== null && ($valueMinor < 0 || $valueMinor > 100_000_000_00)) return [false, 'Enter the estimated cost in naira, or leave it empty.'];
+        $n = DB::table(Tables::NEEDS)->where('id', $needId)->first();
+        if (!$n) return [false, 'That request no longer exists.'];
+        if (in_array($n->status, [self::ST_CLOSED, self::ST_DECLINED, self::ST_WITHDRAWN], true)) return [false, 'A finished request is not re-categorised.'];
+        $currency = (string) (DB::table(Tables::STATIONS . ' as s')->join(Tables::REGIONS . ' as r', 'r.id', '=', 's.region_id')
+            ->where('s.id', (int) $n->station_id)->value('r.currency') ?: 'NGN');
+        DB::table(Tables::NEEDS)->where('id', $needId)->update(['category' => $category, 'urgency' => $urgency,
+            'value_minor' => $valueMinor, 'currency' => $valueMinor === null ? null : $currency,
+            'updated_at' => Carbon::now()->toDateTimeString()]);
+        self::event($n, 'need.categorised', (string) $n->status, (string) $n->status, $actor, '',
+            ['category' => $category, 'urgency' => $urgency, 'value_minor' => $valueMinor]);
+        return [true, 'Categorised.'];
+    }
+
+    /** The columns that publish a checked need: the time, and its anonymised public reference. @return array<string,string> */
+    private static function publication(object $n, string $now): array
+    {
+        $set = ['published_at' => $now];
+        $code = self::stationCode((int) $n->station_id);
+        if (($n->public_ref ?? null) === null && $code !== '') $set['public_ref'] = Ids::publicRef($code);
+        return $set;
+    }
+
+    private static function publishedWords(): string
+    {
+        return Operations::open() ? 'Checked and published. Neighbours can now offer.'
+            : 'Checked. It goes public when full operations start.';
+    }
+
+    private static function stationCode(int $stationId): string
+    {
+        return (string) DB::table(Tables::STATIONS)->where('id', $stationId)->value('code');
+    }
+
+    /** A console action's actor in the event log. The /stations console will pass a subject. */
+    private static function staff(int $adminId): string
+    {
+        return 'staff:' . $adminId;
+    }
+
+    /** @param array<string,scalar|null> $data */
+    private static function event(object $n, string $action, ?string $from, ?string $to, ?string $actor, string $reason = '', array $data = []): void
+    {
+        $row = isset($n->lex_id) ? $n : DB::table(Tables::NEEDS)->where('id', (int) $n->id)->first(['lex_id', 'ref', 'station_id', 'kind']);
+        if (!$row) return;
+        $ref = (string) ($row->lex_id ?: $row->ref);
+        Events::record('need', $ref, $action, $from, $to, $actor, $reason, $data,
+            ['station' => self::stationCode((int) $row->station_id), 'kind' => (string) $row->kind]);
+    }
 
     // ── the console's reads ──────────────────────────────────────────────────────────
 
@@ -349,7 +450,7 @@ final class LoveExchange
     {
         if (!self::ready()) return [];
         $out = [];
-        foreach (DB::table('gates_lx_needs')->selectRaw('status, COUNT(*) AS n')->groupBy('status')->get() as $r) $out[(string) $r->status] = (int) $r->n;
+        foreach (DB::table(Tables::NEEDS)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->get() as $r) $out[(string) $r->status] = (int) $r->n;
         return $out;
     }
 
@@ -357,18 +458,20 @@ final class LoveExchange
     public static function queue(array $statuses): array
     {
         if (!self::ready()) return [];
-        $rows = DB::table('gates_lx_needs as n')->join('gates_lx_stations as s', 's.id', '=', 'n.station_id')
+        $rows = DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
             ->whereIn('n.status', $statuses)->orderBy('n.created_at')->limit(300)
-            ->get(['n.*', 's.name as station'])->all();
+            ->get(['n.*', 's.name as station', 's.code as station_code'])->all();
         $offers = [];
         if ($rows) {
-            foreach (DB::table('gates_lx_offers')->whereIn('need_id', array_map(static fn ($r) => (int) $r->id, $rows))
+            foreach (DB::table(Tables::OFFERS)->whereIn('need_id', array_map(static fn ($r) => (int) $r->id, $rows))
                          ->orderBy('created_at')->get() as $o) $offers[(int) $o->need_id][] = $o;
         }
         foreach ($rows as $r) {
             $r->offers = $offers[(int) $r->id] ?? [];
             $r->kind_label = self::KINDS[$r->kind] ?? $r->kind;
             $r->status_words = self::STATUS_WORDS[$r->status] ?? $r->status;
+            $r->category_label = self::CATEGORIES[$r->category ?? ''] ?? null;
+            $r->urgency_label = self::URGENCIES[$r->urgency ?? ''] ?? null;
         }
         return $rows;
     }

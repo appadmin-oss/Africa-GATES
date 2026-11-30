@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace AfricaGates\Admin\Controllers;
+namespace AfricaGates\LoveExchange\Http;
 
 use AfricaGates\Admin\Services\AuditService;
 use AfricaGates\Admin\Support\Permissions;
-use AfricaGates\Services\ExchangeLaunch;
-use AfricaGates\Services\LoveExchange;
+use AfricaGates\LoveExchange\Launch;
+use AfricaGates\LoveExchange\Needs;
 use AfricaGates\Support\DisplayTime;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -21,15 +21,15 @@ use Slim\Views\Twig;
  * the reason that section exists — this page holds people's names and phone numbers. Writes
  * need canWrite, and every write is audited once against the record it changed.
  */
-final class LoveExchangeController
+final class ConsoleController
 {
     public const TABS = ['check' => 'To check', 'open' => 'Open and matched', 'handed' => 'Waiting for a thank-you', 'done' => 'Closed and declined'];
 
     private const TAB_STATUSES = [
-        'check'  => [LoveExchange::ST_SUBMITTED, LoveExchange::ST_FIRST],
-        'open'   => [LoveExchange::ST_CHECKED, LoveExchange::ST_MATCHED],
-        'handed' => [LoveExchange::ST_HANDED],
-        'done'   => [LoveExchange::ST_CLOSED, LoveExchange::ST_DECLINED, LoveExchange::ST_WITHDRAWN],
+        'check'  => [Needs::ST_SUBMITTED, Needs::ST_FIRST],
+        'open'   => [Needs::ST_CHECKED, Needs::ST_MATCHED],
+        'handed' => [Needs::ST_HANDED],
+        'done'   => [Needs::ST_CLOSED, Needs::ST_DECLINED, Needs::ST_WITHDRAWN],
     ];
 
     public function __construct(private readonly Twig $view, private readonly AuditService $audit) {}
@@ -38,18 +38,18 @@ final class LoveExchangeController
     {
         $tab = (string) ($req->getQueryParams()['tab'] ?? 'check');
         if (!isset(self::TABS[$tab])) $tab = 'check';
-        $ready = LoveExchange::ready();
-        $c = $ready ? LoveExchange::counts() : [];
+        $ready = Needs::ready();
+        $c = $ready ? Needs::counts() : [];
         $counts = [];
         foreach (self::TAB_STATUSES as $k => $sts) $counts[$k] = array_sum(array_map(static fn ($s) => $c[$s] ?? 0, $sts));
         return $this->view->render($res, 'admin/love-exchange.twig', [
             'page_title' => 'Love Exchange — Admin', 'admin_page' => 'love-exchange', 'topbar_title' => 'Love Exchange',
             'tab' => $tab, 'tabs' => self::TABS, 'counts' => $counts, 'ready' => $ready,
-            'rows' => $ready ? LoveExchange::queue(self::TAB_STATUSES[$tab]) : [],
+            'rows' => $ready ? Needs::queue(self::TAB_STATUSES[$tab]) : [],
             'me' => (int) ($_SESSION['admin_id'] ?? 0),
-            'waitlist' => ExchangeLaunch::tally(),
-            'opening' => ExchangeLaunch::countdown(),
-            'opens_input' => ($at = ExchangeLaunch::opensAt()) ? DisplayTime::forInput($at) : '',
+            'waitlist' => Launch::tally(),
+            'opening' => Launch::countdown(),
+            'opens_input' => ($at = Launch::opensAt()) ? DisplayTime::forInput($at) : '',
             'zone_abbr' => DisplayTime::abbr(),
             'flash_ok' => $this->take('lx_admin_ok'), 'flash_error' => $this->take('lx_admin_error'),
         ]);
@@ -67,12 +67,12 @@ final class LoveExchangeController
         $do = (string) ($b['do'] ?? '');
         $id = (int) ($b['id'] ?? 0);
         [$ok, $msg] = match ($do) {
-            'check'    => LoveExchange::check($id, $adminId, !empty($b['larger'])),
-            'decline'  => LoveExchange::decline($id, (string) ($b['reason'] ?? '')),
-            'accept'   => LoveExchange::accept($id, $adminId),
-            'release'  => LoveExchange::release($id, $adminId),
-            'handover' => LoveExchange::handOver($id),
-            'opens'    => ExchangeLaunch::setOpensAt((string) ($b['opens_at'] ?? ''), $adminId),
+            'check'    => Needs::check($id, $adminId, !empty($b['larger'])),
+            'decline'  => Needs::decline($id, (string) ($b['reason'] ?? '')),
+            'accept'   => Needs::accept($id, $adminId),
+            'release'  => Needs::release($id, $adminId),
+            'handover' => Needs::handOver($id),
+            'opens'    => Launch::setOpensAt((string) ($b['opens_at'] ?? ''), $adminId),
             default    => [false, 'That isn’t something this page can do.'],
         };
         if ($ok) {
