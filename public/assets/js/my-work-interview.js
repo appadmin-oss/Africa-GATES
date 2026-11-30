@@ -103,15 +103,20 @@
     li.appendChild(t);
     return li;
   }
+  // The whole log is redrawn from the server's state each time, so "new" has to be
+  // remembered: only turns past the last one already shown get the entrance, or every reply
+  // would replay the conversation's history as an animation.
+  var seenUpTo = null;
   function draw(turns) {
     if (!log) return;
+    var firstDraw = seenUpTo === null;
     log.textContent = '';
     if (intro) log.appendChild(intro);
     var last = null;
     turns.forEach(function (t) {
       if (t.role === 'event') { log.appendChild(el('li', 'iv__event', t.text)); return; }
       var me = t.role === 'nominee';
-      var li = el('li', 'iv__turn iv__turn--' + (me ? 'me' : 'them'));
+      var li = el('li', 'iv__turn iv__turn--' + (me ? 'me' : 'them') + (!firstDraw && t.i > seenUpTo && !me ? ' is-new' : ''));
       li.setAttribute('data-i', t.i); li.id = 'iv-t' + t.i;
       li.appendChild(el('p', 'iv__who', (me ? 'You' : who) + (t.amended ? ' · changed' : '')));
       li.appendChild(el('p', 'iv__text', t.text));
@@ -124,22 +129,33 @@
       (t.requests || []).forEach(function (r) { log.appendChild(askCard(r)); });
       last = t;
     });
+    if (turns.length) seenUpTo = Math.max(seenUpTo === null ? -1 : seenUpTo, turns[turns.length - 1].i);
     chips(last && last.role === 'interviewer' ? last.chips || [] : []);
     toBottom(true);
   }
   function chips(list) {
     if (!chipsBox) return;
     chipsBox.textContent = '';
-    list.forEach(function (c) {
-      var b = button(c, 'iv__chip'); b.addEventListener('click', function () { send(c); }); chipsBox.appendChild(b);
+    list.forEach(function (c, i) {
+      var b = button(c, 'iv__chip'); b.addEventListener('click', function () { send(c); });
+      b.style.setProperty('--i', i);   // a 30ms stagger, so a row of options reads as offered, not dumped
+      chipsBox.appendChild(b);
     });
   }
   function progress(p, ledger) {
     if (!p) return;
-    var words = p.met + ' of ' + p.total;
+    // Areas COVERED, not outcomes fully met: a part-answered outcome and one they said they
+    // cannot answer are both done from their side, and a counter stuck at "1 of 5" while they
+    // answer everything asked of them reads as failing.
+    var done = (p.covered !== undefined ? p.covered : p.met);
+    var words = done + ' of ' + p.total;
     root.querySelectorAll('[data-iv-left-n], [data-iv-left-count]').forEach(function (n) { n.textContent = words; });
     var n = root.querySelector('[data-iv-count]');
-    if (n) n.textContent = p.met + '/' + p.total;
+    if (n) n.textContent = done + '/' + p.total;
+    root.querySelectorAll('[data-iv-left]').forEach(function (pill) {
+      if (pill._done !== undefined && done > pill._done) { pill.classList.remove('is-bump'); void pill.offsetWidth; pill.classList.add('is-bump'); }
+      pill._done = done;
+    });
     if (!ledger) return;
     root.querySelectorAll('.iv__prog').forEach(function (rail) {
       rail.textContent = '';
@@ -205,7 +221,10 @@
     if (on && log) {
       typing = el('li', 'iv__turn iv__turn--them is-typing');
       typing.appendChild(el('p', 'iv__who', who));
-      typing.appendChild(el('p', 'iv__text', 'Writing…'));
+      var dots = el('p', 'iv__text iv__dots');
+      dots.appendChild(el('i')); dots.appendChild(el('i')); dots.appendChild(el('i'));
+      dots.appendChild(el('span', 'ag-sr', 'Writing…'));
+      typing.appendChild(dots);
       log.appendChild(typing); toBottom(true);
     }
   }

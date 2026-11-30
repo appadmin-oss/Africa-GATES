@@ -557,6 +557,11 @@ final class QuestionnairesController
             // wastes an afternoon.
             'live'       => QuestionnaireStyle::interviewPossible($programmeId),
             'route_default' => QuestionnaireStyle::DEFAULT_ROUTE,
+            // Which provider and model would actually hold the interview now, and which keys
+            // exist — so the model picker offers what can run and the header can name it.
+            'live_model' => QuestionnaireStyle::liveModel($programmeId),
+            'providers'  => $this->providerFlags(),
+            'setup_ready' => \AfricaGates\Services\AiGateway::available(\AfricaGates\Services\QuestionnaireSetup::CAPABILITY),
             'branch_conditions' => [
                 'answered'   => 'they answered it at all',
                 'blank'      => 'they left it blank',
@@ -566,6 +571,17 @@ final class QuestionnairesController
                 'no_number'  => 'their answer contained no figure',
             ],
         ]);
+    }
+
+    /** @return array<string,bool> provider => has a key */
+    private function providerFlags(): array
+    {
+        try {
+            $st = \AfricaGates\Services\AiService::boot()->status();
+        } catch (\Throwable) { $st = []; }
+        $out = [];
+        foreach (QuestionnaireStyle::AUTO_ORDER as $p) $out[$p] = (bool) ($st[$p] ?? false);
+        return $out;
     }
 
     private function criteria(int $programmeId): array
@@ -870,6 +886,46 @@ final class QuestionnairesController
             ? $n . ' outcomes copied in from the questions. Edit them freely.'
             : 'This programme already has its own outcomes.';
         return $this->back($res, '/admin/questionnaires/programme/' . $programmeId . '#outcomes');
+    }
+
+    /**
+     * One turn of the setup conversation. JSON in, JSON out; the page keeps the transcript.
+     *
+     * Every change the assistant makes is audited here, with the sentence it was made from,
+     * because a brief a live interview runs on should be traceable to who asked for it.
+     */
+    public function assistant(Request $req, Response $res, array $args): Response
+    {
+        $json = static function (Response $res, array $body, int $code = 200): Response {
+            $res->getBody()->write((string) json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            return $res->withHeader('Content-Type', 'application/json')->withStatus($code);
+        };
+        $role = (string) ($_SESSION['admin_role'] ?? '');
+        if (!in_array($role, ['superadmin', 'admin', 'moderator'], true)) {
+            return $json($res, ['ok' => false, 'message' => 'Your role can look at questionnaires but not change them.'], 403);
+        }
+        $programmeId = (int) ($args['id'] ?? 0);
+        if (!DB::table('gates_award_programmes')->where('id', $programmeId)->exists()) {
+            return $json($res, ['ok' => false, 'message' => 'That programme could not be found.'], 404);
+        }
+
+        $body = (array) $req->getParsedBody();
+        if ($body === [] && str_contains($req->getHeaderLine('Content-Type'), 'json')) {
+            $body = (array) (json_decode((string) $req->getBody(), true) ?: []);
+        }
+        $history = is_array($body['history'] ?? null) ? $body['history'] : [];
+        if (is_string($body['history'] ?? null)) {
+            $history = (array) (json_decode((string) $body['history'], true) ?: []);
+        }
+        $said  = (string) ($body['message'] ?? '');
+        $admin = (int) ($_SESSION['admin_id'] ?? 0);
+
+        $r = \AfricaGates\Services\QuestionnaireSetup::turn($programmeId, $history, $said, $admin);
+        if ($r['applied'] !== []) {
+            $this->audit?->record($admin, 'questionnaire.assistant', 'programme', $programmeId,
+                ['changes' => $r['applied'], 'asked' => mb_substr(trim($said), 0, 300)]);
+        }
+        return $json($res, $r);
     }
 
     // ══ rehearsal ════════════════════════════════════════════════════════════

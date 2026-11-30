@@ -329,15 +329,18 @@ window.cnPage = (function () {
           </nav>
         {% endif %}
 
+        {# An error stays where the work is, until it is read — inline, persistent, focusable.
+           A success is a toast (bottom of the screen, below): it confirms and gets out of the
+           way, rather than pushing the page down by a banner nobody needs to read twice.
+           "Reload this page" rather than "Try again": a GET cannot repeat the POST that failed,
+           and promising a retry it does not perform is how a second failure looks like a bug. #}
         {% if flash_error %}
           <div class="cn-error" role="alert" data-feedback-error tabindex="-1">
-            <span class="cn-error__t">That did not work</span>
+            <span class="cn-error__t">That did not go through</span>
             <span class="cn-error__m">{{ flash_error }}</span>
-            <a class="cn-pillbtn cn-pillbtn--sm" href="{{ shell.here|default('/admin/dashboard') }}">Try again</a>
+            <a class="cn-pillbtn cn-pillbtn--sm" href="{{ shell.here|default('/admin/dashboard') }}">Reload this page</a>
           </div>
         {% endif %}
-        {% if flash_ok %}<div class="cn-note" role="status">{{ flash_ok }}</div>{% endif %}
-        {% if flash_notice %}<div class="cn-note" role="status">{{ flash_notice }}</div>{% endif %}
 
         {% block content %}{% endblock %}
 
@@ -362,10 +365,11 @@ window.cnPage = (function () {
 
 {# ── OVERLAYS (§7) ─────────────────────────────────────────────────────────── #}
 
-{# Toast — a black pill at the bottom centre, 5.2 s, optional Undo. A flash from the
-   last request arrives as one; without script it simply stays. #}
+{# Toasts — a stack at the bottom centre, 5.2 s each (paused while hovered), optional Undo.
+   The last request's success arrives as one; without script it simply stays. #}
 <div class="cn-toasts" id="cnToasts" aria-live="polite">
-
+  {% if flash_ok %}<div class="cn-toast" role="status"><span class="cn-toast__m">{{ flash_ok }}</span></div>{% endif %}
+  {% if flash_notice %}<div class="cn-toast" role="status"><span class="cn-toast__m">{{ flash_notice }}</span></div>{% endif %}
 </div>
 
 {# Confirm with reason — the reason is for the audit log, and the confirm stays disabled

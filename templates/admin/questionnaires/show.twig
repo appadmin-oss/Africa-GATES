@@ -24,6 +24,10 @@
     border-radius:999px; padding:2px 8px }
   .qs-v{ margin-top:7px; font-size:14px; line-height:1.75; color:#3d5254; white-space:pre-wrap }
   .qs-v--none{ color:#98a5a7; font-style:italic }
+  .qs-facts{ margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px }
+  .qs-facts div{ display:flex; gap:6px }
+  .qs-facts dt{ color:var(--cn-soft) }
+  .qs-facts dd{ margin:0; color:var(--cn-ink) }
   .qs-work{ border:1px solid rgba(16,41,44,.13); border-radius:12px; padding:13px 15px;
     margin-top:10px; background:#fbfdfb }
   .qs-work h3{ margin:0; font-size:14px; color:#10292C }
@@ -193,7 +197,7 @@
     <div class="qs-a">
       <div class="qs-q">
         {{ o.label }}
-        <span class="qs-tag">{{ o.status == 'met' ? 'met' : (o.status == 'partial' ? 'part-answered' : 'not covered') }}</span>
+        <span class="qs-tag">{{ o.status == 'met' ? 'met' : (o.status == 'partial' ? 'part-answered' : (o.declined ? 'said they cannot answer' : 'not covered')) }}</span>
         {% if not o.required %}<span class="qs-tag">optional</span>{% endif %}
         {% if o.edited %}<span class="qs-tag">corrected by the nominee</span>{% endif %}
       </div>
@@ -203,6 +207,11 @@
           {% if o.summary and not o.edited %}Machine-derived heading: {{ o.summary }} · {% endif %}
           {% if o.turn is not null %}from turn {{ o.turn + 1 }}{% endif %}
         </div>
+        {% if o.facts|default([])|length %}
+          <dl class="qs-facts">
+            {% for k, v in o.facts %}<div><dt>{{ {'when': 'When', 'how_many': 'How many', 'who_can_confirm': 'Who can confirm'}[k] }}</dt><dd>“{{ v }}”</dd></div>{% endfor %}
+          </dl>
+        {% endif %}
       {% else %}
         <div class="qs-v qs-v--none">nothing recorded</div>
       {% endif %}

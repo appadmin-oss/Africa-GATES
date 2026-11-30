@@ -4427,6 +4427,9 @@ return function(App $app) {
         $a->post('/shortlists/category/{catId:[0-9]+}/inherit', AdminShortlistsController::class.':clearRule');
         $a->post('/shortlists/category/{catId:[0-9]+}/publish', AdminShortlistsController::class.':publish')
             ->add(new RoleMiddleware('superadmin', 'admin'));
+        // One press for every category not yet published — see ShortlistService::publishAll().
+        $a->post('/shortlists/publish-all',                     AdminShortlistsController::class.':publishAll')
+            ->add(new RoleMiddleware('superadmin', 'admin'));
         $a->post('/shortlists/category/{catId:[0-9]+}/withdraw', AdminShortlistsController::class.':withdraw')
             ->add(new RoleMiddleware('superadmin', 'admin'));
         $a->get('/shortlists/category/{catId:[0-9]+}.pdf',      AdminShortlistsController::class.':pdf')
@@ -4968,6 +4971,9 @@ return function(App $app) {
             $s->post('/programme/{id:[0-9]+}/outcomes', \AfricaGates\Admin\Controllers\QuestionnairesController::class.':saveOutcomes');
             $s->post('/programme/{id:[0-9]+}/outcomes/seed', \AfricaGates\Admin\Controllers\QuestionnairesController::class.':seedOutcomes');
             $s->post('/programme/{id:[0-9]+}/restore',  \AfricaGates\Admin\Controllers\QuestionnairesController::class.':restoreRow');
+            // Setting the questionnaire up by talking it through: the assistant writes the brief,
+            // the outcomes, rules and knowledge through tool calls, and the builder shows them.
+            $s->post('/programme/{id:[0-9]+}/assistant', \AfricaGates\Admin\Controllers\QuestionnairesController::class.':assistant');
             // Rehearsal. The pane drives a real test submission through the nominee's own
             // endpoints, so there is no second implementation of the interview to keep in
             // step — these two routes only set one up and act on what it found.

@@ -49,7 +49,23 @@ class NomineesController
             'status'   => in_array($status, self::STATUSES, true) ? $status : '',
             'q'        => mb_substr(trim((string)($p['q'] ?? '')), 0, 120),
             'sort'     => isset(self::SORTS[$sort]) ? $sort : 'votes',
+            // The Shortlisted tab. Only a PUBLISHED shortlist counts: a preview is live
+            // arithmetic, and showing it as a list of names would be announcing it here.
+            'view'     => (string)($p['view'] ?? '') === 'shortlisted' ? 'shortlisted' : '',
         ];
+    }
+
+    /**
+     * A query for every nominee id on a PUBLISHED shortlist, optionally within one cycle.
+     * One definition for the tab's list, its count and the row badge, so the three agree.
+     */
+    private static function publishedShortlistIds(?int $cycleId): \Illuminate\Database\Query\Builder
+    {
+        $q = DB::table('gates_shortlist_entries as se')
+            ->join('gates_shortlists as sl', 'sl.id', '=', 'se.shortlist_id')
+            ->where('sl.status', 'published')->select('se.nominee_id');
+        if ($cycleId) $q->where('sl.cycle_id', $cycleId);
+        return $q;
     }
 
     /** gates_nominees.status, exactly as the column allows it. */
@@ -66,6 +82,9 @@ class NomineesController
         if ($f['cycle'])    $base->where('cy.id', $f['cycle']);
         if ($f['category']) $base->where('c.id', $f['category']);
         if ($f['status'])   $base->where('n.status', $f['status']);
+        if (($f['view'] ?? '') === 'shortlisted') {
+            $base->whereIn('n.id', self::publishedShortlistIds($f['cycle'] ?: null));
+        }
         // Name, organisation or short line: an operator looking for "the Kano school" types
         // the school, not the teacher.
         if ($f['q'] !== '') {
@@ -130,13 +149,32 @@ class NomineesController
             return $a;
         })->all();
 
+        // ── THE SHORTLIST TAB, WHICH EXISTS ONLY ONCE THERE IS ONE ──────────────
+        //
+        // Counted under the same filters as the list (status and view aside), so the number
+        // on the tab is the number the tab shows. Zero published entries means no tab at all:
+        // a "Shortlisted 0" tab before anything is published reads as "nobody made it".
+        $shortCount = 0;
+        $shortIds   = [];
+        try {
+            $shortCount = (int) (clone self::filtered(['status' => '', 'view' => 'shortlisted'] + $f, $p)[0])
+                ->count('n.id');
+            $ids = $rows->map(fn ($r) => (int) $r->id)->all();
+            if ($ids) {
+                $shortIds = array_fill_keys(array_map('intval',
+                    self::publishedShortlistIds(null)->whereIn('se.nominee_id', $ids)->pluck('se.nominee_id')->all()), true);
+            }
+        } catch (\Throwable) {}
+        foreach ($rowsOut as &$ro) { $ro['shortlisted'] = isset($shortIds[(int) $ro['id']]); }
+        unset($ro);
+
         $cycles = DB::table('gates_award_cycles as c')
             ->join('gates_award_programmes as p','p.id','=','c.programme_id')
             ->select(['c.id','c.year','p.title'])->orderByDesc('c.year')->get();
 
         // Leading '&' so the existing template's `?page=N{{ qs }}` links keep every
         // active filter (previously `qs` was undefined — pagination dropped filters).
-        $keep = ['cycle' => $cycleId ?: '', 'category' => $f['category'] ?: '', 'status' => $status, 'q' => $q,
+        $keep = ['view' => $f['view'], 'cycle' => $cycleId ?: '', 'category' => $f['category'] ?: '', 'status' => $status, 'q' => $q,
             'sort' => $f['sort'] === 'votes' ? '' : $f['sort'], 'range' => $dateMeta['range'], 'from' => $dateMeta['from'], 'to' => $dateMeta['to']];
         $qsBuilt = Filters::qs($keep);
         // The categories a filter can name: the chosen cycle's, or — with no cycle chosen —
@@ -153,7 +191,11 @@ class NomineesController
             'admin_page' => 'nominees',
             'rows'       => $rowsOut,
             'cycles'     => $cycles->map(fn($r)=>(array)$r)->all(),
-            'filters'    => ['cycle' => $cycleId, 'category' => $f['category'], 'status' => $status, 'q' => $q, 'sort' => $f['sort'], 'range' => $dateMeta['range'], 'from' => $dateMeta['from'], 'to' => $dateMeta['to']],
+            'short_count' => $shortCount,
+            // The tab bar's links keep every other filter and change only the view.
+            'tab_qs'     => Filters::qs(['cycle' => $cycleId ?: '', 'category' => $f['category'] ?: '', 'q' => $q,
+                              'sort' => $f['sort'] === 'votes' ? '' : $f['sort']]),
+            'filters'    => ['view' => $f['view'], 'cycle' => $cycleId, 'category' => $f['category'], 'status' => $status, 'q' => $q, 'sort' => $f['sort'], 'range' => $dateMeta['range'], 'from' => $dateMeta['from'], 'to' => $dateMeta['to']],
             'categories' => $categories,
             'counts'     => array_map('intval', $counts),
             'statuses'   => self::STATUSES,

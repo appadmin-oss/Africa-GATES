@@ -120,7 +120,9 @@ final class QuestionnaireAdminRenderTest extends TestCase
 
         $html = $this->render('questions', ['id' => self::PROG]);
         $this->assertStringContainsString('cannot run', $html);
-        $this->assertStringContainsString('ai_openai_key', $html);
+        // Any provider will do now, and the screen must say so rather than naming one key —
+        // naming only OpenAI is what sent operators with a Gemini key to buy a second one.
+        $this->assertStringContainsString('Anthropic, OpenAI, Gemini or Groq', $html);
     }
 
     public function test_the_branching_controls_are_actually_on_the_screen(): void

@@ -157,7 +157,7 @@ final class QuestionnaireRehearsalTest extends TestCase
         $this->assertFalse($r['ok']);
         $this->assertStringNotContainsString('LOST', $r['message']);
         $this->assertStringContainsString('cannot run', $r['message']);
-        $this->assertStringContainsString('OpenAI key', $r['message']);
+        $this->assertStringContainsString('Anthropic, OpenAI, Gemini or Groq', $r['message']);
     }
 
     public function test_a_replay_leaves_no_test_submission_behind(): void

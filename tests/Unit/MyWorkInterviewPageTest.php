@@ -144,7 +144,7 @@ final class MyWorkInterviewPageTest extends TestCase
         $html = (string) $this->send('GET', '/my-work/' . $this->open())->getBody();
         $this->assertStringContainsString('data-entry="welcome"', $html);
         $this->assertStringContainsString('data-iv-pane="welcome"', $html);
-        foreach (['You are talking to an AI.', 'About 15 minutes.', 'Nothing is sent until you send it.',
+        foreach (['You are talking to an AI.', 'About 10 minutes.', 'Nothing is sent until you send it.',
                   'Switch to the form any time.', 'Start the conversation', 'Fill in the form instead', 'We never ask for money.'] as $line) {
             $this->assertStringContainsString($line, $html);
         }

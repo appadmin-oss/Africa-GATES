@@ -84,6 +84,16 @@
   --cn-dur-drawer: .18s;
   --cn-dur-toggle: .15s;
   --cn-toast-ms: 5200;
+  /* Curves (30 Nov 2026). The built-in `ease-out` is too weak to read as a response — an
+     element entering should arrive fast and settle; one leaving should simply go. So: a strong
+     ease-out for anything entering or answering a press, the iOS sheet curve for a drawer
+     (it follows a finger, then settles), and exits shorter than entrances. */
+  --cn-ease-out: cubic-bezier(.23, 1, .32, 1);
+  --cn-ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --cn-dur-toast: .4s;
+  --cn-dur-sheet: .36s;
+  --cn-dur-exit: .15s;
+  --cn-dur-press: .12s;
 
   /* Stacking, in the HTML's order. */
   --cn-z-side: 30;
@@ -100,5 +110,9 @@
     --cn-dur-modal: 0s;
     --cn-dur-drawer: 0s;
     --cn-dur-toggle: 0s;
+    --cn-dur-toast: 0s;
+    --cn-dur-sheet: 0s;
+    --cn-dur-exit: 0s;
+    --cn-dur-press: 0s;
   }
 }

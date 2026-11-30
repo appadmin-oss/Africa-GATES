@@ -130,6 +130,12 @@
   --ag-dur-1:200ms;                         /* opacity, colour */
   --ag-dur-2:260ms;                         /* collapse and expand, sheets */
   --ag-dur-3:500ms;                         /* celebration text rise */
+  /* 30 Nov 2026: a strong ease-out for anything ENTERING or answering a press — it arrives
+     fast and settles, which reads as a response; the default curve above reads as a delay.
+     A press is short; a leaving element is shorter than an arriving one. */
+  --ag-ease-out:cubic-bezier(.23,1,.32,1);
+  --ag-dur-press:120ms;                     /* :active squeeze and release */
+  --ag-dur-exit:160ms;                      /* something leaving */
 
   /* ── Layers · §6.7 ─────────────────────────────────────────────────────────
      sticky toolbars 4–6 · app bar 20 · buy/vote bars 30 · header 40 · Gee 60 ·

@@ -21,35 +21,117 @@
   function csrf() { return (document.querySelector('meta[name="csrf-token"]') || {}).content || ''; }
   var phone = window.matchMedia ? window.matchMedia('(max-width: 599px)') : { matches: false };
 
-  // ── TOAST (§7): a black pill at the bottom centre, 5.2 s, optional Undo ────────
+  // ── TOASTS (§7), rebuilt 30 Nov 2026 after Sonner ──────────────────────────
+  //
+  // A stack, not a column: the newest in front, at most three visible, older ones tucked a
+  // step smaller behind it. Hovering or focusing the stack fans it out and PAUSES every timer
+  // (and so does leaving the tab), because a message that vanishes while somebody is reading
+  // it is a message they did not get. A toast can be swiped down, and an error stays longer,
+  // is announced assertively and carries its own close button. agToast(msg, undo, opts) keeps
+  // its old two-argument shape, so every caller still works.
   var toastMs = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cn-toast-ms'), 10) || 5200;
   var toasts = document.getElementById('cnToasts');
-  function agToast(msg, undo) {
+  var tPaused = false;
+  var TOAST_GAP = 10, TOAST_PEEK = 12, TOAST_MAX = 3;
+  function tList() { return toasts ? [].slice.call(toasts.querySelectorAll('.cn-toast:not([data-state="out"])')).reverse() : []; }
+  function tLayout() {
+    var list = tList(), y = 0;
+    list.forEach(function (t, i) {
+      var h = t.offsetHeight || 44;
+      if (tPaused) {
+        t.style.setProperty('--y', (-y) + 'px'); t.style.setProperty('--s', '1');
+        y += h + TOAST_GAP;
+      } else {
+        t.style.setProperty('--y', (-i * TOAST_PEEK) + 'px');
+        t.style.setProperty('--s', String(1 - i * 0.05));
+      }
+      t.style.setProperty('--o', i < TOAST_MAX ? '1' : '0');
+      t.style.zIndex = String(100 - i);
+      t.setAttribute('aria-hidden', i < TOAST_MAX ? 'false' : 'true');
+    });
+  }
+  function tDismiss(t) {
+    if (!t || t.getAttribute('data-state') === 'out') return;
+    t.setAttribute('data-state', 'out');
+    t.style.setProperty('--y', (parseFloat(t.style.getPropertyValue('--y')) || 0) + 16 + 'px');
+    setTimeout(function () { t.remove(); tLayout(); }, 200);
+    tLayout();
+  }
+  function tArm(t, ms) {
+    t.setAttribute('data-armed', '');
+    t._left = ms; t._at = Date.now();
+    t._tick = setInterval(function () {
+      if (tPaused || document.hidden) { t._at = Date.now(); return; }
+      var now = Date.now(); t._left -= now - t._at; t._at = now;
+      if (t._left <= 0) { clearInterval(t._tick); tDismiss(t); }
+    }, 200);
+    // Swipe down to dismiss: past 40px, or a quick flick, it goes; otherwise it springs back.
+    var y0 = null, t0 = 0;
+    t.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('button')) return;
+      y0 = e.clientY; t0 = Date.now(); t.setAttribute('data-dragging', ''); t.setPointerCapture(e.pointerId);
+    });
+    t.addEventListener('pointermove', function (e) {
+      if (y0 === null) return;
+      var dy = Math.max(0, e.clientY - y0);
+      t.style.transform = 'translateY(' + dy + 'px)'; t.style.opacity = String(Math.max(0, 1 - dy / 120));
+    });
+    function end(e) {
+      if (y0 === null) return;
+      var dy = e.clientY - y0, v = dy / Math.max(1, Date.now() - t0);
+      y0 = null; t.removeAttribute('data-dragging'); t.style.transform = ''; t.style.opacity = '';
+      if (dy > 40 || v > 0.45) { clearInterval(t._tick); tDismiss(t); }
+    }
+    t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+  }
+  function agToast(msg, undo, opts) {
     if (!toasts) return;
+    opts = opts || {};
+    var err = opts.tone === 'error';
     var t = document.createElement('div');
-    t.className = 'cn-toast';
-    t.setAttribute('role', 'status');
+    t.className = 'cn-toast' + (err ? ' cn-toast--error' : '');
+    t.setAttribute('role', err ? 'alert' : 'status');
+    t.setAttribute('data-state', 'in');
     var s = document.createElement('span');
+    s.className = 'cn-toast__m';
     s.textContent = msg;
     t.appendChild(s);
     if (typeof undo === 'function') {
       var b = document.createElement('button');
       b.type = 'button';
-      b.textContent = 'Undo';
-      b.addEventListener('click', function () { t.remove(); undo(); });
+      b.textContent = opts.action || 'Undo';
+      b.addEventListener('click', function () { clearInterval(t._tick); tDismiss(t); undo(); });
       t.appendChild(b);
     }
+    if (err) {
+      var x = document.createElement('button');
+      x.type = 'button'; x.className = 'cn-toast__x'; x.setAttribute('aria-label', 'Dismiss'); x.textContent = '×';
+      x.addEventListener('click', function () { clearInterval(t._tick); tDismiss(t); });
+      t.appendChild(x);
+    }
     toasts.appendChild(t);
-    setTimeout(function () { t.remove(); }, toastMs);
+    tLayout();
+    // Two frames: one to lay it out below the edge, one to let it travel in.
+    requestAnimationFrame(function () { requestAnimationFrame(function () { t.removeAttribute('data-state'); tLayout(); }); });
+    tArm(t, opts.ms || (err ? toastMs * 2 : toastMs));
+    return t;
   }
   window.agToast = agToast;
+  if (toasts) {
+    var tSet = function (v) { if (tPaused === v) return; tPaused = v; tLayout(); };
+    toasts.addEventListener('pointerenter', function () { tSet(true); });
+    toasts.addEventListener('pointerleave', function () { if (!toasts.contains(document.activeElement)) tSet(false); });
+    toasts.addEventListener('focusin', function () { tSet(true); });
+    toasts.addEventListener('focusout', function (e) { if (!toasts.contains(e.relatedTarget)) tSet(false); });
+  }
   // A flash from the previous request arrives as a toast already in the markup — on a
   // full load, or appended by console-nav.js when a page is swapped in without one.
   function armToasts() {
     if (toasts) toasts.querySelectorAll('.cn-toast:not([data-armed])').forEach(function (t) {
-      t.setAttribute('data-armed', '');
-      setTimeout(function () { t.remove(); }, toastMs);
+      var err = t.classList.contains('cn-toast--error') || t.getAttribute('role') === 'alert';
+      tArm(t, err ? toastMs * 2 : toastMs);
     });
+    tLayout();
   }
   armToasts();
   document.addEventListener('cn:load', armToasts);
@@ -334,11 +416,41 @@
     // console-assistant.js owns the conversation; this only opens the drawer and hands it a question.
     if (window.cnAssist) { if (q) window.cnAssist.ask(q); window.cnAssist.focus(); }
   }
+  // Closing plays out: the drawer goes back to its edge (quicker than it came) and THEN is
+  // hidden, so it never blinks out. Focus returns at once — waiting for the animation to
+  // hand focus back would leave a keyboard user nowhere for a fifth of a second.
   function closeAssist() {
-    if (!drawer || drawer.hidden) return;
-    drawer.hidden = true; if (dScrim) dScrim.hidden = true;
+    if (!drawer || drawer.hidden || drawer.classList.contains('is-leaving')) return;
+    var still = document.documentElement.classList.contains('ag-rm') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    drawer.classList.add('is-leaving'); if (dScrim) dScrim.classList.add('is-leaving');
+    setTimeout(function () {
+      drawer.hidden = true; drawer.classList.remove('is-leaving'); drawer.style.removeProperty('--dx');
+      if (dScrim) { dScrim.hidden = true; dScrim.classList.remove('is-leaving'); }
+    }, still ? 0 : 200);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
+  // Swipe it back to its edge on a touch screen, as a phone's own sheets go: past a third of
+  // its width, or a quick flick, it closes; otherwise it settles back on the sheet curve.
+  if (drawer) (function () {
+    var x0 = null, t0 = 0;
+    drawer.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' || e.target.closest('input, textarea, button, a, select, [contenteditable]')) return;
+      x0 = e.clientX; t0 = Date.now();
+    });
+    drawer.addEventListener('pointermove', function (e) {
+      if (x0 === null) return;
+      var dx = e.clientX - x0;
+      if (dx < 6) return;
+      drawer.setAttribute('data-dragging', ''); drawer.style.setProperty('--dx', dx + 'px');
+    });
+    function end(e) {
+      if (x0 === null) return;
+      var dx = e.clientX - x0, v = dx / Math.max(1, Date.now() - t0);
+      x0 = null; drawer.removeAttribute('data-dragging');
+      if (dx > drawer.offsetWidth / 3 || v > 0.5) closeAssist(); else drawer.style.removeProperty('--dx');
+    }
+    drawer.addEventListener('pointerup', end); drawer.addEventListener('pointercancel', end);
+  })();
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-ag-do="assist-open"]')) { e.preventDefault(); openAssist(); return; }
     if (e.target.closest('[data-ag-do="assist-close"]')) { e.preventDefault(); closeAssist(); return; }

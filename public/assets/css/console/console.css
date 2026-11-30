@@ -169,7 +169,7 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
   position: absolute; z-index: var(--cn-z-menu); width: 280px;
   background: var(--cn-surface); border: 1px solid var(--cn-line); border-radius: var(--cn-r-12);
   box-shadow: var(--cn-sh-menu); padding: 6px; display: flex; flex-direction: column;
-  animation: cnIn var(--cn-dur-menu) ease-out;
+  animation: cnIn var(--cn-dur-menu) var(--cn-ease-out);
 }
 .cn-menu--up { bottom: calc(100% + 6px); left: 0; }
 .cn-menu__who {
@@ -350,6 +350,9 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
   text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .cn-btn:hover { border-color: var(--cn-ink); }
+/* A press answers at once: a slight squeeze on :active, released on the strong ease-out. */
+.cn-btn, .cn-send, .cn-roundbtn, .cn-pin-btn { transition: transform var(--cn-dur-press) var(--cn-ease-out), border-color var(--cn-dur-toggle); }
+.cn-btn:active:not(:disabled), .cn-send:active:not(:disabled), .cn-roundbtn:active, .cn-pin-btn:active { transform: scale(.97); }
 .cn-btn--primary { background: var(--cn-ink); border-color: var(--cn-ink); color: var(--cn-surface) !important; }
 .cn-btn--danger { color: var(--cn-red); }
 .cn-btn--danger-fill { background: var(--cn-red); border-color: var(--cn-red); color: var(--cn-surface) !important; }
@@ -524,21 +527,42 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
 .cn-rec__t { font-size: var(--cn-fs-12-5); font-weight: 600; color: var(--cn-ink-3); }
 
 /* ── overlays (§7) ───────────────────────────────────────────────────────────── */
-.cn-toasts { position: fixed; z-index: var(--cn-z-toast); bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; max-width: calc(100vw - 32px); pointer-events: none; }
+/* The toast stack (30 Nov 2026), after Sonner. Newest in front; older ones tuck behind it,
+   a step smaller and higher, so a burst of three reads as one message with history rather
+   than a column climbing the screen. Hover or focus fans them out and PAUSES every timer —
+   nobody should lose a message while reading it. A toast leaves faster than it arrived, and
+   can be swiped down. Positions are set by admin.js as --y/--s per toast; this file only says
+   how they move. */
+.cn-toasts { position: fixed; z-index: var(--cn-z-toast); bottom: 24px; left: 50%; width: min(420px, calc(100vw - 32px));
+  transform: translateX(-50%); height: 0; pointer-events: none; }
+.cn-toasts:has(.cn-toast) { pointer-events: auto; }
 .cn-toast {
-  pointer-events: auto; display: flex; align-items: center; gap: 16px; padding: 11px 12px 11px 18px;
-  border-radius: var(--cn-r-pill); background: var(--cn-ink); color: var(--cn-surface);
-  font-size: var(--cn-fs-13-5); box-shadow: var(--cn-sh-toast); animation: cnIn var(--cn-dur-modal) ease-out;
+  position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; width: max-content; max-width: 100%;
+  display: flex; align-items: center; gap: 14px; padding: 11px 12px 11px 18px;
+  border-radius: var(--cn-r-16); background: var(--cn-ink); color: var(--cn-surface);
+  font-size: var(--cn-fs-13-5); line-height: 1.4; box-shadow: var(--cn-sh-toast);
+  transform: translateY(var(--y, 0)) scale(var(--s, 1)); opacity: var(--o, 1); transform-origin: 50% 100%;
+  transition: transform var(--cn-dur-toast) var(--cn-ease-out), opacity var(--cn-dur-toast) var(--cn-ease-out);
+  touch-action: none; user-select: none;
 }
+.cn-toast[data-state="in"] { --y: 100%; --o: 0; }
+.cn-toast[data-state="out"] { --o: 0; transition-duration: var(--cn-dur-exit); }
+.cn-toast[data-dragging] { transition: none; }
 .cn-toast:only-child:not(:has(button)) { padding-right: 18px; }
+.cn-toast--error { background: var(--cn-red-ink); }
+.cn-toast__m { flex: 1; min-width: 0; }
 .cn-toast button {
-  padding: 5px 12px; border: 0; border-radius: var(--cn-r-pill); background: var(--cn-on-ink-fill);
+  flex: none; padding: 5px 12px; border: 0; border-radius: var(--cn-r-pill); background: var(--cn-on-ink-fill);
   color: var(--cn-surface); font-size: var(--cn-fs-13); font-weight: 600; cursor: pointer;
+  transition: transform var(--cn-dur-press) var(--cn-ease-out);
 }
+.cn-toast button:active { transform: scale(.96); }
+.cn-toast__x { width: 28px; height: 28px; padding: 0 !important; display: grid; place-items: center; background: transparent !important; opacity: .8; }
 
 .cn-confirm { z-index: var(--cn-z-modal); border: 0; padding: 20px; background: transparent; max-width: 524px; width: 100%; }
 .cn-confirm::backdrop { background: var(--cn-scrim); }
-.cn-confirm[open] { animation: cnIn var(--cn-dur-modal) ease-out; }
+.cn-confirm[open] { animation: cnPop var(--cn-dur-modal) var(--cn-ease-out); }
+@keyframes cnPop { from { opacity: 0; transform: scale(.96); } }
 .cn-confirm__card {
   background: var(--cn-surface); border-radius: var(--cn-r-20); box-shadow: var(--cn-sh-modal);
   display: flex; flex-direction: column; gap: 14px; padding: 22px;
@@ -554,12 +578,21 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
 .cn-confirm__reason input:focus { border-color: var(--cn-ink); box-shadow: 0 0 0 3px var(--cn-hover); }
 .cn-confirm__acts { display: flex; justify-content: flex-end; gap: 8px; }
 
-.cn-drawer-scrim { position: fixed; inset: 0; z-index: var(--cn-z-drawer); background: var(--cn-scrim-drawer); }
+.cn-drawer-scrim { position: fixed; inset: 0; z-index: var(--cn-z-drawer); background: var(--cn-scrim-drawer);
+  animation: cnFade var(--cn-dur-sheet) var(--cn-ease-drawer); transition: opacity var(--cn-dur-exit) ease-in; }
+/* A drawer comes in from the edge it lives on — not up from below like a toast — on the sheet
+   curve, and can be swiped back to that edge (admin.js). Leaving is quicker than arriving. */
 .cn-drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--cn-z-drawer); width: 400px; max-width: 100vw;
   background: var(--cn-surface); border-left: 1px solid var(--cn-line-card); box-shadow: var(--cn-sh-drawer);
-  display: flex; flex-direction: column; animation: cnIn var(--cn-dur-drawer) ease-out;
+  display: flex; flex-direction: column; animation: cnSlideIn var(--cn-dur-sheet) var(--cn-ease-drawer);
+  transform: translateX(var(--dx, 0)); transition: transform var(--cn-dur-sheet) var(--cn-ease-drawer);
 }
+.cn-drawer[data-dragging] { transition: none; }
+.cn-drawer.is-leaving { transform: translateX(100%); transition-duration: .2s; transition-timing-function: ease-in; }
+.cn-drawer-scrim.is-leaving { opacity: 0; }
+@keyframes cnSlideIn { from { transform: translateX(100%); } }
+@keyframes cnFade { from { opacity: 0; } }
 .cn-drawer__head { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--cn-line-row); }
 .cn-drawer__ht { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .cn-drawer__t { font-size: var(--cn-fs-15); font-weight: 600; }
@@ -589,7 +622,9 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
   background: transparent; overflow: visible;
 }
 .cn-pal::backdrop { background: var(--cn-scrim-palette); }
-.cn-pal[open] { animation: cnIn var(--cn-dur-menu) ease-out; }
+/* No entrance animation: the palette is opened from the keyboard many times a day, and an
+   animation on something that frequent reads as lag (Raycast, Linear). */
+.cn-pal[open] { animation: none; }
 .cn-pal__card { background: var(--cn-surface); border-radius: var(--cn-r-20); box-shadow: var(--cn-sh-palette); overflow: hidden; margin: 0; }
 .cn-pal__in {
   width: 100%; padding: 16px 18px; border: 0; border-bottom: 1px solid var(--cn-line-row);

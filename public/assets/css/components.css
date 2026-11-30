@@ -100,9 +100,12 @@
 .ag-btn--pill{ border-radius:var(--ag-r-pill) }
 .ag-btn--block{ width:100% }
 
-/* Pressed. NominationFlow.dc.html draws it as a 1px drop (`style-active` on its
-   primary). Transform only, never height, or the bar the button sits in reflows. */
-.ag-btn:is(:active,.is-active){ transform:translateY(1px) }
+/* Pressed: a slight squeeze, released on the strong ease-out — a press that answers at once
+   is what makes a button feel solid (it was a 1px drop, which reads on a mouse and not at all
+   under a thumb). Transform only, never height, or the bar the button sits in reflows. */
+.ag-btn{ transition-property:background-color, border-color, color, transform }
+.ag-btn:active{ transition-duration:var(--ag-dur-press); transition-timing-function:var(--ag-ease-out) }
+.ag-btn:is(:active,.is-active):not([disabled],[aria-disabled="true"]){ transform:scale(.97) }
 
 /* Disabled: tint fill, mute words (§6.1 names `--ag-mute` as THE disabled text).
    `aria-disabled` is styled as well as `[disabled]` because a button that is

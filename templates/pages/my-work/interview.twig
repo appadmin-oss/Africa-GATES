@@ -81,7 +81,7 @@
         </nav>
         {# Opens "What's left". Without the script it is a link to the read-back, which
            lists the same thing. #}
-        <a class="iv__pill" href="#iv-review" data-iv-left aria-haspopup="dialog"><span class="iv__pill-dot" aria-hidden="true"></span><span data-iv-left-n>{{ '%m% of %t%'|trans({'%m%': iv.progress.met, '%t%': iv.progress.total}) }}</span><span class="ag-sr"> {{ 'covered — see what is left'|trans }}</span></a>
+        <a class="iv__pill" href="#iv-review" data-iv-left aria-haspopup="dialog"><span class="iv__pill-dot" aria-hidden="true"></span><span data-iv-left-n>{{ '%m% of %t%'|trans({'%m%': iv.progress.covered|default(iv.progress.met), '%t%': iv.progress.total}) }}</span><span class="ag-sr"> {{ 'covered — see what is left'|trans }}</span></a>
       </div>
       {# One segment per outcome, from the ledger — never from a question index, so it moves in
          jumps when one answer settles several, and there is deliberately no percentage. #}
@@ -264,7 +264,7 @@
     <p class="mw__p">{{ 'A short conversation instead of a form.'|trans }}</p>
     <ol class="iv__facts">
       <li><b>{{ 'You are talking to an AI.'|trans }}</b> {{ 'It asks; you answer.'|trans }}</li>
-      <li><b>{{ 'About 15 minutes.'|trans }}</b> {{ 'Saved as you go.'|trans }}</li>
+      <li><b>{{ 'About 10 minutes.'|trans }}</b> {{ 'Saved as you go.'|trans }}</li>
       <li><b>{{ 'Nothing is sent until you send it.'|trans }}</b>{% if deadline %} {{ 'Due %d%.'|trans({'%d%': deadline}) }}{% endif %}</li>
       <li><b>{{ 'Switch to the form any time.'|trans }}</b> {{ 'Nothing is lost.'|trans }}</li>
     </ol>
@@ -296,15 +296,15 @@
     <div class="iv__sheet-in">
       <div class="iv__sheet-head">
         <h2 class="iv__sheet-h" id="iv-left-h">{{ 'What’s left'|trans }}</h2>
-        <span class="iv__sheet-n" data-iv-left-count>{{ '%m% of %t%'|trans({'%m%': iv.progress.met, '%t%': iv.progress.total}) }}</span>
+        <span class="iv__sheet-n" data-iv-left-count>{{ '%m% of %t%'|trans({'%m%': iv.progress.covered|default(iv.progress.met), '%t%': iv.progress.total}) }}</span>
       </div>
       <p class="mw__help">{{ 'A guide, not a score.'|trans }}</p>
       <ul class="iv__rows" data-iv-rows>
         {% for o in iv.ledger %}
-          <li class="iv__rowo iv__rowo--{{ o.status }}{% if not o.required %} is-optional{% endif %}">
+          <li class="iv__rowo iv__rowo--{{ o.status }}{% if o.declined|default(false) %} iv__rowo--declined{% endif %}{% if not o.required %} is-optional{% endif %}">
             <span class="iv__mark" aria-hidden="true"></span>
             <span class="iv__rowo-t"><b>{{ o.label }}</b>
-              <span class="iv__rowo-s">{% if o.status == 'met' %}{{ 'Done'|trans }}{% if o.quote %} · “{{ o.quote|length > 60 ? o.quote|slice(0, 60) ~ '…' : o.quote }}”{% endif %}{% elseif o.status == 'partial' %}{{ 'Part-answered'|trans }}{% elseif not o.required %}{{ 'Optional'|trans }}{% else %}{{ 'Not yet'|trans }}{% endif %}</span>
+              <span class="iv__rowo-s">{% if o.status == 'met' %}{{ 'Done'|trans }}{% if o.quote %} · “{{ o.quote|length > 60 ? o.quote|slice(0, 60) ~ '…' : o.quote }}”{% endif %}{% elseif o.status == 'partial' %}{{ 'Part-answered'|trans }}{% elseif o.declined|default(false) %}{{ 'You said you can’t answer this — that’s fine'|trans }}{% elseif not o.required %}{{ 'Optional'|trans }}{% else %}{{ 'Not yet'|trans }}{% endif %}</span>
             </span>
           </li>
         {% endfor %}

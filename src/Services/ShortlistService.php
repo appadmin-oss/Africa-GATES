@@ -279,6 +279,30 @@ final class ShortlistService
         });
     }
 
+    /**
+     * Publish every category in a cycle that has no published shortlist yet, in one press.
+     *
+     * Shortlisting a twelve-category edition used to mean twelve pages and twelve buttons.
+     * This walks the same {@see publish()} per category, so every rule, tie and refusal is the
+     * one already tested. Two things it will NOT do, on purpose: replace a list already
+     * published (republishing is a decision about one category, taken on its own page), and
+     * publish an empty list (publish() refuses, and the category is named as skipped).
+     *
+     * @return array{published:list<array{title:string,count:int}>,skipped:list<array{title:string,why:string}>}
+     */
+    public static function publishAll(int $cycleId, int $adminId, string $note = ''): array
+    {
+        $done = []; $skipped = [];
+        foreach (DB::table('gates_award_categories')->where('cycle_id', $cycleId)
+                     ->orderBy('sort_order')->orderBy('title')->get(['id', 'title']) as $c) {
+            if (self::published((int) $c->id) !== null) continue;
+            $r = self::publish($cycleId, (int) $c->id, $adminId, $note);
+            if ($r['ok']) $done[] = ['title' => (string) $c->title, 'count' => (int) $r['count'], 'id' => (int) $r['id']];
+            else          $skipped[] = ['title' => (string) $c->title, 'why' => (string) $r['message']];
+        }
+        return ['published' => $done, 'skipped' => $skipped];
+    }
+
     /** Withdraw a published shortlist. The entries stay; only its status changes. */
     public static function withdraw(int $shortlistId, int $adminId): bool
     {

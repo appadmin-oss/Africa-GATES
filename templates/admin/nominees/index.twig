@@ -2,7 +2,19 @@
 {% block topbar_title %}Nominees{% endblock %}
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/console/manage.css') }}">{% endblock %}
 {% block content %}
+{# THE SHORTLIST TAB appears only once a shortlist has been PUBLISHED under these filters —
+   a tab reading "Shortlisted 0" before anything is announced reads as "nobody made it". The
+   links keep every other filter and change only the view; data-tabs lets the console fetch
+   them ahead, so switching is instant. Managing the shortlist itself is on /admin/shortlists. #}
+{% if short_count > 0 or filters.view == 'shortlisted' %}
+<nav class="cn-related nm-views" aria-label="Which nominees" data-tabs="nominees">
+  <a class="cn-related__i" href="/admin/nominees{{ tab_qs ? '?' ~ tab_qs : '' }}"{% if filters.view != 'shortlisted' %} aria-current="page"{% endif %}>All nominees</a>
+  <a class="cn-related__i" href="/admin/nominees?view=shortlisted{{ tab_qs ? '&' ~ tab_qs : '' }}"{% if filters.view == 'shortlisted' %} aria-current="page"{% endif %}>Shortlisted <span class="nm-states__n">{{ short_count|number_format }}</span></a>
+  <a class="cn-related__i" href="/admin/shortlists">Manage shortlists</a>
+</nav>
+{% endif %}
 <form class="ad-filters" method="get" action="/admin/nominees" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+  {% if filters.view == 'shortlisted' %}<input type="hidden" name="view" value="shortlisted">{% endif %}
   <input type="search" name="q" value="{{ filters.q }}" placeholder="Name, organisation or short line…" aria-label="Search nominees">
   <select name="cycle" aria-label="Filter by cycle">
     <option value="">All cycles</option>
@@ -129,6 +141,7 @@
         <td>
           {% set chip = {'winner':'gold','runner_up':'blue','approved':'green','pending':'grey'}[r.status]|default('grey') %}
           <span class="ad-chip ad-chip--{{ chip }}">{{ r.status|replace({'_':' '})|capitalize }}</span>
+          {% if r.shortlisted %}<span class="ad-chip ad-chip--gold nm-short">Shortlisted</span>{% endif %}
         </td>
         <td class="col-actions">
           <a class="ad-btn ad-btn--xs" href="/admin/nominees/{{ r.id }}/edit" aria-label="Edit {{ r.name }}">Edit</a>

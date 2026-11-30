@@ -153,6 +153,33 @@ final class ShortlistsController
         return $this->to($res, "/admin/shortlists/category/{$cat->id}");
     }
 
+    /** Publish every not-yet-published category in the cycle at once. */
+    public function publishAll(Request $req, Response $res): Response
+    {
+        $b = (array) $req->getParsedBody();
+        $cycleId = (int) ($b['cycle_id'] ?? 0);
+        if ($cycleId <= 0 || !isset($this->cycles()[$cycleId])) return $this->back($res, 'Pick a cycle first.');
+
+        $admin = (int) ($_SESSION['admin_id'] ?? 0);
+        $r = ShortlistService::publishAll($cycleId, $admin, trim((string) ($b['note'] ?? '')));
+        foreach ($r['published'] as $p) {
+            $this->audit->record($admin, 'shortlist.publish', 'shortlist', $p['id'], ['bulk' => true]);
+        }
+        $n = count($r['published']);
+        $people = array_sum(array_column($r['published'], 'count'));
+        if ($n > 0) {
+            $_SESSION['flash_ok'] = $n . ' categor' . ($n === 1 ? 'y' : 'ies') . ' published — ' . $people
+                . ' nominee' . ($people === 1 ? '' : 's') . ' shortlisted. The lists are now fixed.';
+        }
+        if ($r['skipped'] !== []) {
+            $_SESSION['flash_error'] = 'Not published (nobody met the rule): '
+                . implode(', ', array_column($r['skipped'], 'title')) . '. Open each to adjust its rule.';
+        } elseif ($n === 0) {
+            $_SESSION['flash_error'] = 'Every category in this cycle already has a published shortlist.';
+        }
+        return $this->to($res, "/admin/shortlists?cycle={$cycleId}");
+    }
+
     public function withdraw(Request $req, Response $res, array $args): Response
     {
         $cat = $this->category_($args);

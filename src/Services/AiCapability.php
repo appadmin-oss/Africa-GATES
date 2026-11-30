@@ -1267,6 +1267,41 @@ final class AiCapability
                 'data_sent'       => 'A proposed role\'s name, description and permission list, and the event\'s title. Nothing about people.',
                 'data_purpose'    => 'To point out risky combinations of permissions to the owner deciding the role.',
             ]),
+            // Setting a questionnaire up by talking it through. An administrator describes the
+            // award in their own words and the assistant writes the brief, the opening line,
+            // the outcomes the interview must come away with, and any rules — each through a
+            // tool call the builder then shows as a change it can see and edit. REASON tier
+            // because it is drafting the brief a live interview runs on. Staff-only content:
+            // no nominee's words reach it.
+            'questionnaire.setup' => $c('questionnaire.setup', [
+                'purpose'         => 'assist',
+                'tier'            => self::TIER_REASON,
+                'model'           => self::primary(self::TIER_REASON),
+                'on_failure'      => self::FAIL_ANNOUNCE,
+                'advisory'        => true,
+                'max_tokens'      => 1400,
+                'calls_per_day'   => 400,
+                'tokens_per_day'  => 1_500_000,
+                'timeout'         => 40,
+                'max_attempts'    => 3,
+                'untrusted_input' => true,
+            ]),
+            // A free-tier sub-agent: condenses an award's own published details (programme,
+            // edition dates, category, criteria, linked event) into the interviewer's briefing
+            // when no knowledge base was written. FAST tier, routed to Groq then Gemini by the
+            // caller, cached per source hash — see QuestionnaireAwardFacts.
+            'questionnaire.award_digest' => $c('questionnaire.award_digest', [
+                'purpose'         => 'assist',
+                'tier'            => self::TIER_FAST,
+                'model'           => self::primary(self::TIER_FAST),
+                'on_failure'      => self::FAIL_DEGRADE,
+                'advisory'        => true,
+                'max_tokens'      => 600,
+                'calls_per_day'   => 500,
+                'tokens_per_day'  => 1_000_000,
+                'timeout'         => 15,
+                'max_attempts'    => 3,
+            ]),
             'admin.form_design' => $c('admin.form_design', [
                 'purpose'         => 'assist',
                 'tier'            => self::TIER_WRITE,

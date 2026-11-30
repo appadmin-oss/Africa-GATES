@@ -464,28 +464,54 @@ final class QuestionnaireInterviewTest extends TestCase
             'a nominee must never reach a dead end without being told where to go');
     }
 
-    public function test_without_the_openai_key_the_programme_falls_back_to_the_form(): void
+    public function test_with_no_capable_key_at_all_the_programme_falls_back_to_the_form(): void
     {
-        // The interview is pinned to OpenAI because the quote check needs a model that copies
-        // exactly. A deployment without that key must land in the guided form rather than in a
-        // pleasant conversation that records nothing.
+        // A deployment with no provider that can carry the interview's tool calls must land in
+        // the guided form rather than in an empty chat.
         DB::table('gates_settings')->where('key_name', 'ai_openai_key')->update(['value' => '']);
 
         $this->assertFalse(S::interviewPossible(self::PROG));
+        $this->assertNull(S::liveModel(self::PROG));
         $this->assertSame('form', S::styleFor(self::PROG));
         // The programme's INTENT is unchanged — this is a degradation, not a setting the
         // outage silently rewrote.
         $this->assertSame('interview', S::styleFor(self::PROG, live: false));
     }
 
-    public function test_a_key_for_some_other_provider_does_not_count(): void
+    /**
+     * The fault this replaces: the interview was pinned to OpenAI and REQUIRED its key, so a
+     * deployment paying for Gemini or Anthropic — every other AI feature working — served the
+     * form to every nominee of a programme configured for an interview. This test used to
+     * assert that behaviour by name ("a key for some other provider does not count").
+     */
+    public function test_a_key_for_any_capable_provider_runs_the_interview(): void
     {
-        // Gemini looks configured to every other AI feature here and cannot carry tool calls.
-        // Opening the interview on it would waste a nominee's evening before a deadline.
         DB::table('gates_settings')->where('key_name', 'ai_openai_key')->update(['value' => '']);
-        DB::table('gates_settings')->updateOrInsert(['key_name' => 'ai_gemini_key'],
-                                                    ['value' => 'gk-test']);
-        $this->assertFalse(S::interviewPossible(self::PROG));
+        foreach (['gemini' => 'ai_gemini_key', 'anthropic' => 'ai_anthropic_key', 'groq' => 'ai_groq_key'] as $p => $key) {
+            foreach (['ai_gemini_key', 'ai_anthropic_key', 'ai_groq_key'] as $k) {
+                DB::table('gates_settings')->updateOrInsert(['key_name' => $k], ['value' => '']);
+            }
+            DB::table('gates_settings')->updateOrInsert(['key_name' => $key], ['value' => 'k-test']);
+            $this->assertTrue(S::interviewPossible(self::PROG), "{$p} alone must be enough to hold the interview");
+            $this->assertSame($p, S::liveModel(self::PROG)['provider'] ?? null);
+            $this->assertSame(S::INTERVIEW, S::styleFor(self::PROG));
+        }
+    }
+
+    public function test_the_providers_best_at_exact_quoting_are_preferred(): void
+    {
+        // Groq comes first in the platform's general chain because it is free; for the
+        // interview, whose record is built from verbatim quotes, the strongest goes first.
+        DB::table('gates_settings')->updateOrInsert(['key_name' => 'ai_groq_key'], ['value' => 'g-test']);
+        DB::table('gates_settings')->updateOrInsert(['key_name' => 'ai_anthropic_key'], ['value' => 'a-test']);
+        $this->assertSame('anthropic', S::liveModel(self::PROG)['provider'] ?? null);
+        $this->assertSame(['anthropic', 'openai', 'gemini', 'groq'], S::routeFor(self::PROG));
+
+        // A programme's own pin goes first, and is a preference rather than a gate.
+        S::saveConfig(self::PROG, ['route' => 'groq:llama-3.3-70b-versatile']);
+        S::forget();
+        $this->assertSame('groq:llama-3.3-70b-versatile', S::routeFor(self::PROG)[0]);
+        $this->assertSame('groq', S::liveModel(self::PROG)['provider'] ?? null);
     }
 
     public function test_an_interview_already_under_way_says_why_rather_than_going_quiet(): void
@@ -664,5 +690,100 @@ final class QuestionnaireInterviewTest extends TestCase
         $this->assertNotEmpty($outcomes);
         $this->assertTrue($outcomes[0]['derived']);
         $this->assertContains('summary', array_column($outcomes, 'slug'));
+    }
+
+    public function test_a_quick_reply_carrying_a_figure_is_refused(): void
+    {
+        // People pick the number they are offered. A chip reading "About 200 people" is the
+        // interviewer answering for them, so a digit anywhere drops the option.
+        [, $token] = $this->open();
+        I::open($token);
+        I::say($token, 'We run a seed bank.', $this->ai([['text' => 'How many farmers use it?', 'calls' => [
+            ['suggest_replies', ['options' => ['About 200 farmers', 'I am not sure', 'Over 1,000', 'Ask me another way']]],
+        ]]]));
+        $env = I::state($token);
+        $chips = [];
+        foreach ((array) ($env['turns'] ?? []) as $t) if (isset($t['chips'])) $chips = $t['chips'];
+        $this->assertSame(['I am not sure', 'Ask me another way'], array_values($chips));
+    }
+
+    // ══ evidence facts and "I can't answer that" (30 Nov 2026) ═══════════════
+
+    public function test_facts_are_kept_only_when_they_are_the_nominees_own_words(): void
+    {
+        [$sub, $token] = $this->open();
+        I::open($token);
+        I::say($token, 'Since 2019 we have served about 300 farmers in Plateau, and the LGA chairman knows it.',
+            $this->ai([['text' => 'Thank you. Who keeps the register?', 'calls' => [
+                ['record_outcome', ['slug' => 'scale', 'status' => 'partial', 'summary' => 'Farmers served',
+                    'quote' => 'we have served about 300 farmers in Plateau',
+                    'facts' => ['when' => 'Since 2019', 'how_many' => '350 farmers', 'who_can_confirm' => 'the LGA chairman']]],
+            ]]]));
+        $row = array_column(L::forSubmission(Q::byToken($token)), null, 'slug')['scale'];
+        $this->assertSame(['when' => 'Since 2019', 'who_can_confirm' => 'the LGA chairman'], $row['facts'],
+            'a figure the nominee never said (350) must not reach the record');
+    }
+
+    public function test_an_outcome_they_cannot_answer_stops_blocking_completion(): void
+    {
+        [, $token] = $this->open();
+        I::open($token);
+        $this->assertFalse(L::progress(Q::byToken($token))['ready']);
+
+        // A model may not decide for them: no quote of theirs, nothing recorded.
+        I::say($token, 'Next question please.', $this->ai([['text' => 'Okay.', 'calls' => [
+            ['mark_unanswerable', ['slug' => 'scale', 'quote' => 'We never counted anything at all']]]]]));
+        $this->assertFalse(L::progress(Q::byToken($token))['ready']);
+
+        I::say($token, 'Honestly we never counted how many people, nobody wrote it down.',
+            $this->ai([['text' => 'That is fine. Tell me about one person it helped.', 'calls' => [
+                ['mark_unanswerable', ['slug' => 'scale', 'quote' => 'we never counted how many people']]]]]));
+        $s = Q::byToken($token);
+        $this->assertTrue(L::progress($s)['ready'], 'a declined required outcome must not hold up finishing');
+        $row = array_column(L::forSubmission($s), null, 'slug')['scale'];
+        $this->assertTrue($row['declined']);
+        $this->assertSame('unmet', $row['status'], 'declining is not evidence and must never read as met');
+    }
+
+    public function test_the_prompt_lists_what_is_still_missing_and_paces_the_interview(): void
+    {
+        [, $token] = $this->open();
+        I::open($token);
+        $ai = $this->ai([
+            ['text' => 'Thanks.', 'calls' => [['record_outcome', ['slug' => 'scale', 'status' => 'partial',
+                'summary' => 'x', 'quote' => 'We reach farmers across eight states', 'facts' => ['how_many' => 'eight states']]]]],
+            ['text' => 'And when did it start?'],
+        ]);
+        I::say($token, 'We reach farmers across eight states.', $ai);
+        I::say($token, 'Mostly maize growers.', $ai);
+        $system = implode("\n", array_map(static fn($m) => is_string($m['content'] ?? null) ? $m['content'] : '', $ai->lastMessages));
+        $this->assertStringContainsString('facts kept: how many = "eight states"', $system);
+        $this->assertStringContainsString('not yet said: when, who can confirm', $system);
+        $this->assertStringContainsString('Required outcomes still open:', $system);
+    }
+
+    public function test_a_fresh_programme_gets_a_short_interview(): void
+    {
+        S::saveConfig(9602, ['style' => S::INTERVIEW]);
+        S::forget();
+        $this->assertSame(18, S::config(9602)['max_turns'], 'a row saved without a length must not take the schema default of 40');
+    }
+
+    public function test_the_plan_puts_required_gaps_first_and_names_the_missing_fact(): void
+    {
+        $row = static fn(string $slug, string $status, bool $req, array $facts = [], bool $declined = false): array =>
+            ['slug' => $slug, 'status' => $status, 'required' => $req, 'facts' => $facts, 'declined' => $declined];
+        $plan = I::plan([
+            $row('story', 'unmet', false),
+            $row('funding', 'unmet', true, [], true),          // they said they cannot answer
+            $row('scale', 'partial', true, ['how_many' => 'about 300']),
+            $row('reach', 'unmet', true),
+            $row('done', 'met', true),
+        ]);
+        $this->assertSame([
+            'reach (ask for one specific example)',
+            'scale (still missing: when it happened)',
+            'story (ask for one specific example)',
+        ], $plan);
     }
 }

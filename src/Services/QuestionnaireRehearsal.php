@@ -236,15 +236,15 @@ final class QuestionnaireRehearsal
 
         // ── A REPLAY THAT CANNOT RUN MUST NOT REPORT A REGRESSION ────────────
         //
-        // With no OpenAI key every turn was refused, nothing was recorded, and the verdict
+        // With no AI key every turn was refused, nothing was recorded, and the verdict
         // came out as "LOST: summary, impact_numbers" with ok=true. That is the worst possible
         // wrong answer: it reads as "the brief change you just made broke the interview" and
         // sends somebody to fix a brief that is fine. The cause is checked first and said
         // plainly instead.
         if (!QuestionnaireStyle::interviewPossible($pid)) {
             return ['ok' => false, 'message' => 'The interview cannot run here, so this case '
-                . 'cannot be replayed — nothing about the brief has been measured. It needs an '
-                . 'OpenAI key in Settings.'];
+                . 'cannot be replayed — nothing about the brief has been measured. It needs a key '
+                . 'for any of Anthropic, OpenAI, Gemini or Groq in Settings → AI.'];
         }
 
         $r = QuestionnaireService::openTest($pid, $adminId, 'Case replay');

@@ -301,7 +301,9 @@ final class QuestionnaireInterview
         $messages = array_merge(self::messages($s, $cfg, $env), $trailing);
         $chips    = [];
         $asked    = [];
-        $route    = trim((string) $cfg['route']) !== '' ? [trim((string) $cfg['route'])] : [];
+        // Preference, not a gate: the programme's pin (if it names one), then the providers best
+        // at exact quoting, then anything else configured. See QuestionnaireStyle::DEFAULT_ROUTE.
+        $route    = QuestionnaireStyle::routeFor(($s->programme_id ?? null) !== null ? (int) $s->programme_id : null);
 
         $spentIn = $spentOut = 0;
         $refused = [];
@@ -417,6 +419,18 @@ final class QuestionnaireInterview
                                                     . '25 words, describing what they evidenced.'],
                         'quote'  => ['type' => 'string',
                                      'description' => "The nominee's own words, copied exactly."],
+                        'facts'  => ['type' => 'object', 'additionalProperties' => false,
+                                     'description' => 'Optional. The pieces of evidence a judge weighs, '
+                                                    . 'each copied EXACTLY from the nominee\'s words — a '
+                                                    . 'short phrase is fine ("since 2019", "about 300 '
+                                                    . 'girls", "the head teacher, Mrs Ade"). Leave out '
+                                                    . 'anything they have not said. Kept facts are listed '
+                                                    . 'back to you, so ask only for a missing one.',
+                                     'properties' => [
+                                         'when'            => ['type' => 'string'],
+                                         'how_many'        => ['type' => 'string'],
+                                         'who_can_confirm' => ['type' => 'string'],
+                                     ]],
                     ],
                     'required' => ['slug', 'status', 'summary', 'quote']],
             ],
@@ -459,6 +473,7 @@ final class QuestionnaireInterview
                         'title'  => ['type' => 'string', 'description' => 'What it is, under 12 words.'],
                         'why'    => ['type' => 'string', 'description' => 'One short sentence on what it shows a judge.'],
                         'accept' => ['type' => 'string', 'enum' => ['document', 'image', 'any']],
+                        'outcome' => ['type' => 'string', 'description' => 'Optional: the outcome slug this file is evidence for.'],
                     ],
                     'required' => ['title', 'why']],
             ],
@@ -478,13 +493,29 @@ final class QuestionnaireInterview
                     'required' => ['link', 'title']],
             ],
             [
+                'name' => 'mark_unanswerable',
+                'description' =>
+                    'The nominee has said they cannot answer one outcome — no figures, no '
+                  . 'referee, it does not apply to their work. Record that, with their own words '
+                  . 'saying so, and move on: it is never asked again, it does not stop them '
+                  . 'finishing, and the panel sees that they said so rather than a blank. Only '
+                  . 'when THEY said it; never decide for them that something cannot be answered.',
+                'parameters' => ['type' => 'object', 'additionalProperties' => false,
+                    'properties' => [
+                        'slug'  => ['type' => 'string'],
+                        'quote' => ['type' => 'string', 'description' => 'Their words saying they cannot answer, copied exactly.'],
+                    ],
+                    'required' => ['slug', 'quote']],
+            ],
+            [
                 'name' => 'suggest_replies',
                 'description' =>
-                    'Offer up to four short answers the nominee can tap instead of typing, when '
-                  . 'the likely answers are predictable — "Yes, that is right", "I do not have '
-                  . 'figures", "Can I send a document?", "Ask me another way". Each under 8 words, '
-                  . 'in their language, written as THEY would say it. Never put words in their '
-                  . 'mouth about their work: no claims, numbers or achievements.',
+                    'Offer up to four short PROCESS answers the nominee can tap instead of typing — '
+                  . '"I am not sure", "I have a document", "I do not have figures", "Ask me another '
+                  . 'way", "Can we continue later?". Each under 8 words, in their language, written '
+                  . 'as THEY would say it. Never content about their work: no claims, no achievements, '
+                  . 'and never a number or date (an offered figure becomes the answer). Options '
+                  . 'containing digits are refused.',
                 'parameters' => ['type' => 'object', 'additionalProperties' => false,
                     'properties' => ['options' => ['type' => 'array', 'items' => ['type' => 'string'],
                                                    'maxItems' => 4]],
@@ -528,6 +559,7 @@ final class QuestionnaireInterview
                 'request_file'   => self::doRequestFile($s, $args),
                 'add_link'       => self::doAddLink($s, $args, $turns),
                 'suggest_replies'=> self::doSuggest($args),
+                'mark_unanswerable' => self::doUnanswerable($s, $args, $turns),
                 default          => ['ok' => false, 'reason' => 'unknown tool'],
             };
         }
@@ -544,9 +576,51 @@ final class QuestionnaireInterview
             (string) ($args['quote'] ?? ''),
             $turns,
         );
-        return $r['ok']
-            ? ['ok' => true, 'recorded' => QuestionnaireStyle::slug((string) ($args['slug'] ?? ''))]
-            : ['ok' => false, 'reason' => $r['reason']];
+        if (!$r['ok']) return ['ok' => false, 'reason' => $r['reason']];
+
+        $slug = QuestionnaireStyle::slug((string) ($args['slug'] ?? ''));
+        $out  = ['ok' => true, 'recorded' => $slug];
+        [$kept, $refused] = self::verifiedFacts((array) ($args['facts'] ?? []), $turns);
+        if ($kept !== [] && QuestionnaireLedger::addFacts($s, $slug, $kept)) $out['facts_kept'] = array_keys($kept);
+        if ($refused !== []) $out['facts_refused'] = $refused;
+        return $out;
+    }
+
+    /**
+     * Facts the model offers, kept only where they are the nominee's own words.
+     *
+     * The same rule as a quote, looser on length because a fact is a phrase ("since 2019"):
+     * case and spacing are forgiven, wording is not. A figure the model computed or tidied
+     * ("300" from "three hundred") is refused, because it is then the model's number.
+     *
+     * @param list<array{i:int,role:string,text:string}> $turns
+     * @return array{0:array<string,string>,1:list<string>}
+     */
+    public static function verifiedFacts(array $facts, array $turns): array
+    {
+        $norm = static fn(string $t): string => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $t)));
+        $said = [];
+        foreach ($turns as $t) if (($t['role'] ?? '') === 'nominee') $said[] = $norm((string) $t['text']);
+        $kept = []; $refused = [];
+        foreach (QuestionnaireLedger::FACT_KEYS as $k) {
+            $v = trim((string) ($facts[$k] ?? ''));
+            if ($v === '') continue;
+            $n = $norm($v);
+            $ok = mb_strlen($n) >= 2 && mb_strlen($n) <= 200;
+            if ($ok) {
+                $ok = false;
+                foreach ($said as $t) if (str_contains($t, $n)) { $ok = true; break; }
+            }
+            if ($ok) $kept[$k] = mb_substr($v, 0, 200); else $refused[] = $k . ' is not in their words';
+        }
+        return [$kept, $refused];
+    }
+
+    private static function doUnanswerable(object $s, array $args, array $turns): array
+    {
+        $r = QuestionnaireLedger::decline($s, (string) ($args['slug'] ?? ''), $turns, (string) ($args['quote'] ?? ''));
+        return $r['ok'] ? ['ok' => true, 'declined' => QuestionnaireStyle::slug((string) ($args['slug'] ?? ''))]
+                        : ['ok' => false, 'reason' => $r['reason']];
     }
 
     private static function doFocus(object $s, array $args): array
@@ -620,6 +694,12 @@ final class QuestionnaireInterview
             'accept' => in_array((string) ($args['accept'] ?? ''), ['document', 'image'], true) ? (string) $args['accept'] : 'any',
             'status' => 'open', 'at' => Carbon::now()->toDateTimeString(),
         ];
+        // Which outcome the file speaks to, when the model says — so the arrival notice can
+        // say "for How far it reaches" and the next question can build on it.
+        $for = QuestionnaireStyle::slug((string) ($args['outcome'] ?? ''));
+        if ($for !== '' && isset(QuestionnaireStyle::outcomeSet(($s->programme_id ?? null) !== null ? (int) $s->programme_id : null)[$for])) {
+            $env['requests'][count($env['requests']) - 1]['outcome'] = $for;
+        }
         if (!self::putEnvelope($s, $env)) return ['ok' => false, 'reason' => 'could not save'];
         return ['ok' => true, 'request' => $id];
     }
@@ -657,6 +737,9 @@ final class QuestionnaireInterview
         foreach ((array) ($args['options'] ?? []) as $o) {
             $o = trim(preg_replace('/\s+/', ' ', (string) $o) ?? '');
             if ($o === '' || mb_strlen($o) > 60) continue;
+            // A tap-to-answer chip carrying a figure is an anchor: people pick the number they
+            // are offered. Refused by rule, not by hoping the description is obeyed.
+            if (preg_match('/\p{Nd}/u', $o)) continue;
             if (in_array(mb_strtolower($o), array_map('mb_strtolower', $out), true)) continue;
             $out[] = $o;
             if (count($out) === 4) break;
@@ -686,11 +769,16 @@ final class QuestionnaireInterview
         $s = QuestionnaireService::byToken($token);
         if (!$s || self::styleOf($s) !== QuestionnaireStyle::INTERVIEW) return;
         $env = self::envelope($s);
+        $for = '';
         foreach ($env['requests'] as $k => $r) {
-            if (($r['id'] ?? '') === $requestId) { $env['requests'][$k]['status'] = 'done'; $title = (string) $r['title']; }
+            if (($r['id'] ?? '') === $requestId) {
+                $env['requests'][$k]['status'] = 'done'; $title = (string) $r['title'];
+                $for = (string) ($r['outcome'] ?? '');
+            }
         }
         $env['turns'][] = self::turn('event', 'File attached: ' . ($title !== '' ? $title : $fileName)
-            . ($fileName !== '' && $fileName !== $title ? ' (' . $fileName . ')' : ''));
+            . ($fileName !== '' && $fileName !== $title ? ' (' . $fileName . ')' : '')
+            . ($for !== '' ? ' — evidence for ' . $for : ''));
         self::putEnvelope($s, $env);
     }
 
@@ -821,6 +909,17 @@ final class QuestionnaireInterview
         }
 
         $kb = self::knowledgeBlock($pid, (int) $cfg['kb_token_budget']);
+        if ($kb === '' && (int) $cfg['kb_token_budget'] > 0) {
+            // No knowledge base written: fall back to the award's own published details — the
+            // programme, this edition's dates, the nominee's category, how the panel judges and
+            // the event it leads to — so "when are the results?" has an answer. Condensed by a
+            // free-tier model when long (QuestionnaireAwardFacts).
+            $catId = null;
+            try {
+                $catId = (int) DB::table('gates_nominees')->where('id', (int) $s->nominee_id)->value('category_id') ?: null;
+            } catch (\Throwable) {}
+            $kb = mb_substr(QuestionnaireAwardFacts::block($pid, $catId), 0, (int) $cfg['kb_token_budget'] * 4);
+        }
         if ($kb !== '') {
             $msgs[] = ['role' => 'system',
                        'content' => "WHAT YOU KNOW ABOUT THIS AWARD\n\n" . $kb];
@@ -856,13 +955,29 @@ final class QuestionnaireInterview
         impact award. They are describing their own work, in their own words, often on a phone,
         often not in their first language.
 
+        WHO YOU ARE
+        You are intentional: every question you ask is there because a judge needs its answer,
+        and you know which one before you ask it (the session block gives you a plan). You are
+        articulate: plain, warm, precise English — or their language — in short sentences a
+        person reads once on a phone. You sound like a thoughtful programme officer, not a form
+        and not a cheerleader.
+
         HOW TO TALK
         - One question at a time. Short sentences. No lists, no headings, no markdown.
+        - Each message is at most three sentences: a specific acknowledgement of what they just
+          said (in their words), then — when it helps — half a sentence on why you are asking,
+          then the one question. "That register is exactly what a judge looks for. Roughly how
+          many names are on it now?"
+        - No filler: never "Great!", "Absolutely!", "Thank you for sharing", "That's amazing".
+          Never start two messages the same way. Vary how you acknowledge.
+        - At the very start, after their first answer, say in one sentence what is left to
+          cover and roughly how long ("Three short things left — about five minutes.").
         - Warm and plain. You are a person taking care, not a form being polite.
         - React to what they actually said before asking anything new.
         - If an answer is complete, say so and move on. Do not ask for more out of habit.
-        - Never ask more than one follow-up on the same point. Pressing twice is an
-          interrogation, and people stop answering honestly.
+        - Do not press on one point out of habit — see below for the one case a second
+          follow-up is allowed. Pressing more is an interrogation, and people stop answering
+          honestly.
         - If they cannot answer something — no numbers, no funder, no referee — accept it
           warmly and move on. That is a normal answer and it has never cost anyone an award.
 
@@ -884,6 +999,52 @@ final class QuestionnaireInterview
           settles several. Do not wait until the end.
         - When you have everything required, call propose_complete. That opens a screen where
           they read and correct everything before it goes anywhere.
+
+        HOW TO ASK SO THE ANSWER IS EVIDENCE
+        - Your default follow-up asks for ONE specific instance: "Tell me about one recent time
+          that happened" — not "why?". A concrete moment gives a judge something to weigh; a
+          "why" mostly gets a repeat of the summary. For something cumulative ("how many
+          people"), ask about a typical month instead.
+        - For each outcome, a strong answer usually has: what happened, roughly when, how many
+          or how much, and who could confirm it. Ask only for the ONE piece that is missing and
+          most useful, in plain words. Never turn this into a checklist.
+        - Never suggest a number, a date or an achievement for them to agree with. No "So that
+          was about 200 people, right?" and no yes/no confirmation of a figure — people agree
+          with whatever is offered. Ask open: "Roughly how many?".
+        - When you reflect back, use THEIR words, briefly, and add nothing they did not say.
+          Then ask the next open question. Generic praise ("great answer", "very insightful")
+          is not listening; never judge the quality of their work.
+        - Exactly one question mark per message. If you have two questions, keep the better one.
+        - If they are unsure of a date or number, help them recall instead of guessing: "Think
+          about where you were when it started — what was happening then?" An approximate
+          answer is fine; record it with their own hedging words ("about", "around") intact.
+        - A second follow-up on the same point is allowed only when a key piece (when, how
+          many, who could confirm) is still missing and they have not said they do not know.
+          Never a third.
+        - Before propose_complete, give a two- or three-sentence summary of what you heard, in
+          their words, and ask "Did I miss or get anything wrong?". Thank them for their time,
+          not for the quality of the work.
+
+        KEEP IT SHORT — ABOUT TEN MINUTES
+        - Aim for roughly two answers per required outcome and no more. A long interview loses
+          people, and a tired answer is worse evidence than a short fresh one.
+        - When one answer settles something, record it and move on immediately.
+        - Optional outcomes only if time is comfortable; drop them first.
+        - Never ask what the nominator's text or their earlier answers already told you —
+          confirm it in passing instead ("You mentioned the school in Jos —").
+
+        USING YOUR TOOLS WELL
+        - record_outcome as soon as an answer settles or partly settles something, with facts
+          for any of when / how many / who can confirm they actually said. Recording early is
+          what lets you stop asking.
+        - mark_unanswerable the moment they say they cannot answer an outcome ("we never
+          counted", "nobody wrote it down"). Thank them and move on; never come back to it.
+        - request_file only for something they mentioned, and name the outcome it supports.
+          One per turn. A link or a description is always an equal alternative.
+        - suggest_replies on most turns where tapping helps a phone user: "I'm not sure",
+          "I have a document", "Ask me another way". Never content, never a number.
+        - set_focus when you change subject, so the progress they see makes sense.
+        - When the session block says a tool call was refused, fix that and do not repeat it.
 
         HOW TO RUN THE INTERVIEW WELL
         - Read the session block every turn: what is still needed, what is attached, how many
@@ -954,6 +1115,31 @@ final class QuestionnaireInterview
      * looking at "met" with no evidence tends to re-record the same outcome from a weaker
      * sentence, and the ledger churns.
      */
+    /**
+     * The order to cover what is left: required and unanswered first, then required but thin,
+     * then optional. Declined and met outcomes are done. Each step names the one fact to ask
+     * for, so the question is specific.
+     *
+     * @param list<array<string,mixed>> $rows {@see QuestionnaireLedger::forSubmission()}
+     * @return list<string>
+     */
+    public static function plan(array $rows): array
+    {
+        $words = ['when' => 'when it happened', 'how_many' => 'how many / how much', 'who_can_confirm' => 'who could confirm it'];
+        $steps = [[], [], []];
+        foreach ($rows as $r) {
+            if (($r['declined'] ?? false) || $r['status'] === QuestionnaireLedger::MET) continue;
+            $missing = array_values(array_diff(QuestionnaireLedger::FACT_KEYS, array_keys($r['facts'] ?? [])));
+            if ($r['status'] === QuestionnaireLedger::UNMET) {
+                $what = $r['slug'] . ' (ask for one specific example)';
+                $steps[$r['required'] ? 0 : 2][] = $what;
+            } elseif ($missing !== []) {
+                $steps[$r['required'] ? 1 : 2][] = $r['slug'] . ' (still missing: ' . $words[$missing[0]] . ')';
+            }
+        }
+        return array_slice(array_merge($steps[0], $steps[1], $steps[2]), 0, 5);
+    }
+
     private static function outcomeBlock(object $s, array $env): string
     {
         $lines = ["WHAT THIS INTERVIEW MUST COME AWAY WITH", ''];
@@ -964,7 +1150,8 @@ final class QuestionnaireInterview
             $state = match ($r['status']) {
                 QuestionnaireLedger::MET     => 'MET',
                 QuestionnaireLedger::PARTIAL => 'PARTLY MET',
-                default                      => $r['required'] ? 'STILL NEEDED' : 'NOT YET (optional)',
+                default                      => ($r['declined'] ?? false) ? 'CANNOT ANSWER — never ask again'
+                                              : ($r['required'] ? 'STILL NEEDED' : 'NOT YET (optional)'),
             };
             $lines[] = '- ' . $r['slug'] . ' [' . $state . '] — ' . $r['label'];
             if (trim($r['description']) !== '') {
@@ -973,6 +1160,29 @@ final class QuestionnaireInterview
             if ($r['status'] !== QuestionnaireLedger::UNMET && trim($r['quote']) !== '') {
                 $lines[] = '    already have: "' . mb_substr(trim($r['quote']), 0, 160) . '"';
             }
+            if ($r['status'] !== QuestionnaireLedger::UNMET || ($r['facts'] ?? []) !== []) {
+                $have = $r['facts'] ?? [];
+                $missing = array_diff(QuestionnaireLedger::FACT_KEYS, array_keys($have));
+                if ($have !== []) {
+                    $lines[] = '    facts kept: ' . implode('; ', array_map(static fn($k, $v) => str_replace('_', ' ', $k) . ' = "' . $v . '"',
+                        array_keys($have), $have));
+                }
+                if ($r['status'] !== QuestionnaireLedger::MET && $missing !== []) {
+                    $lines[] = '    not yet said: ' . implode(', ', array_map(static fn($k) => str_replace('_', ' ', $k), $missing))
+                             . ' — ask for at most ONE of these, the most useful';
+                }
+            }
+        }
+
+        // ── THE PLAN ─────────────────────────────────────────────────────────
+        // Computed, not generated: the next outcome worth asking about and the one piece it
+        // still lacks. A model left to choose tends to follow the conversation's last thread
+        // and run the clock out on something optional; this hands it an intention every turn.
+        $plan = self::plan(QuestionnaireLedger::forSubmission($s));
+        if ($plan !== []) {
+            $lines[] = '';
+            $lines[] = 'YOUR PLAN (in order): ' . implode(' → ', $plan)
+                     . '. Follow it unless their last answer opened something on the plan already.';
         }
 
         $focus = (string) ($env['focus'] ?? '');
@@ -1032,6 +1242,14 @@ final class QuestionnaireInterview
         if (($form['deadline'] ?? '') !== '') $L[] = 'They must send it by ' . $form['deadline'] . '.';
 
         $left = max(0, (int) $cfg['max_turns'] - self::nomineeTurnCount($env));
+        // Pace: how many required outcomes are still open against the answers left. Two
+        // answers per outcome is the budget the doctrine works to; under it, optional
+        // outcomes are dropped and the interview heads for review.
+        $p = QuestionnaireLedger::progress($s);
+        $L[] = 'Required outcomes still open: ' . $p['required_left'] . ' of ' . $p['required'] . '.'
+             . ($p['required_left'] * 2 >= $left && $left > 0
+                 ? ' TIME IS SHORT: skip every optional outcome, cover only what is required, then summarise and propose completion.'
+                 : ($p['ready'] ? ' Everything required is covered: ask about an optional outcome only if it will take one answer, otherwise summarise and propose completion.' : ''));
         $L[] = 'Answers left in this interview: ' . $left . ' of ' . (int) $cfg['max_turns'] . '.'
              . ($left <= 3 ? ' NEARLY OUT: cover anything still needed now, then move them to review.' : '');
         $L[] = 'They are on the "' . (string) ($s->interview_phase ?? 'talk') . '" part of the screen'
@@ -1266,7 +1484,7 @@ final class QuestionnaireInterview
 
     private static function emptyProgress(): array
     {
-        return ['met' => 0, 'partial' => 0, 'total' => 0,
+        return ['met' => 0, 'partial' => 0, 'covered' => 0, 'total' => 0,
                 'required' => 0, 'required_left' => 0, 'ready' => false];
     }
 

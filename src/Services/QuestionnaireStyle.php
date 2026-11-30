@@ -52,26 +52,65 @@ final class QuestionnaireStyle
     public const CAPABILITY = 'questionnaire.interview';
 
     /**
-     * The interview runs on OpenAI.
+     * The interview runs on whichever capable model this deployment has a key for.
      *
-     * ── WHY THIS ONE FEATURE NAMES A PROVIDER WHEN NOTHING ELSE HERE DOES ────
+     * ── WHY IT IS NO LONGER PINNED TO ONE PROVIDER ───────────────────────────
      *
-     * Every other AI capability on this platform is written to take whichever key is
-     * configured, because every other one is advisory: a follow-up suggestion from a smaller
-     * model is a slightly worse suggestion. This one builds the record a judging panel reads,
-     * and it does it through tool calls whose quotes must be copied EXACTLY. A model that
-     * quotes approximately produces a ledger of rejected calls and an interview that never
-     * converges — which reads to the nominee as a conversation that is not listening.
+     * It used to be `openai:gpt-4o-mini`, and {@see interviewPossible()} required an OpenAI key
+     * specifically. So a deployment that had paid for Anthropic or Gemini — every other AI
+     * feature here working — served the guided form to every nominee of a programme configured
+     * for an interview, and the builder said "this will not run" about a platform with keys.
+     * That was the questionnaire's headline fault: set up an interview, get a form.
      *
-     * So the route is pinned, and {@see interviewPossible()} requires the pinned provider's key
-     * specifically. No key, no interview: the programme falls back to the guided form and the
-     * page says so. That is a better failure than a conversation held by a model that cannot
-     * hold it.
-     *
-     * The pin is overridable per programme from the builder, for a deployment that has paid for
-     * something else. It is a default, not a law.
+     * The reason for the pin was real and is kept as an ORDER rather than a gate: the interview
+     * records evidence through tool calls whose quotes must be copied exactly, and the small
+     * fast models quote loosely. So `auto` tries the providers best at exact quoting first
+     * ({@see AUTO_ORDER}) and the general key-priority chain — which puts Groq first because it
+     * is free — only after them. A programme can still name a `provider:model`; that becomes the
+     * first hop, and every other configured provider follows it rather than the interview
+     * switching off when that one key is missing.
      */
-    public const DEFAULT_ROUTE = 'openai:gpt-4o-mini';
+    public const DEFAULT_ROUTE = 'auto';
+
+    /** Preference when the route is `auto`: strongest at verbatim quoting first. */
+    public const AUTO_ORDER = ['anthropic', 'openai', 'gemini', 'groq'];
+
+    /**
+     * The ordered hops to hand {@see AiService::chat()} for one programme.
+     *
+     * A named pin first (if any), then every tool-capable provider in {@see AUTO_ORDER}.
+     * AiService drops hops with no key and appends anything else configured, so this decides
+     * preference, never availability.
+     *
+     * @return list<string>
+     */
+    public static function routeFor(?int $programmeId): array
+    {
+        $pin = trim((string) (self::config($programmeId)['route'] ?? self::DEFAULT_ROUTE));
+        $out = [];
+        if ($pin !== '' && strtolower($pin) !== self::DEFAULT_ROUTE) $out[] = $pin;
+        foreach (self::AUTO_ORDER as $p) $out[] = $p;
+        return $out;
+    }
+
+    /**
+     * Which provider and model would hold the interview right now, for the builder to say so.
+     *
+     * @return array{provider:string,model:string}|null null when no tool-capable key is configured
+     */
+    public static function liveModel(?int $programmeId = null): ?array
+    {
+        try {
+            $ai = AiService::boot();
+        } catch (\Throwable) { return null; }
+        foreach (self::routeFor($programmeId) as $spec) {
+            $parts = explode(':', $spec, 2);
+            $p = strtolower(trim($parts[0]));
+            if (!in_array($p, AiService::TOOL_PROVIDERS, true) || !$ai->hasProvider($p)) continue;
+            return ['provider' => $p, 'model' => $ai->modelFor($p, $parts[1] ?? null)];
+        }
+        return null;
+    }
 
     /**
      * Config for a programme, with every field resolved: its own row, else the platform row,
@@ -108,7 +147,9 @@ final class QuestionnaireStyle
             'greeting'        => (string) $pick('greeting', self::DEFAULT_GREETING),
             'persona'         => (string) $pick('persona', ''),
             'closing'         => (string) $pick('closing', ''),
-            'max_turns'       => max(4, (int) $pick('max_turns', 40)),
+            // 18, not 40 (30 Nov 2026): about ten minutes. AI-moderated interviews that work run
+            // 10–15 minutes, and the pace rule in the prompt plans two answers per outcome.
+            'max_turns'       => max(4, (int) $pick('max_turns', 18)),
             'token_ceiling'   => max(10_000, (int) $pick('token_ceiling', 120_000)),
             'kb_token_budget' => max(0, (int) $pick('kb_token_budget', 3_000)),
             'route'           => (string) $pick('route', self::DEFAULT_ROUTE),
@@ -126,10 +167,10 @@ final class QuestionnaireStyle
      * unavailable is the moment somebody opens it.
      */
     public const DEFAULT_GREETING =
-        'Thank you for making the time. I am going to ask you about your work, in your own '
-      . 'words — there are no right answers here and nothing you say reaches the judges until '
-      . 'you have read it back and sent it yourself. To start: what is the work you would most '
-      . 'want a panel to understand?';
+        'Thank you for making the time — this takes about ten minutes. I will ask a few short '
+      . 'questions about your work, in your own words; there are no right answers, and nothing '
+      . 'reaches the judges until you have read it back and sent it yourself. To start: what is '
+      . 'the work you would most want a panel to understand?';
 
     /**
      * Which style ONE programme runs right now.
@@ -149,29 +190,18 @@ final class QuestionnaireStyle
     /**
      * Can a live interview run at all on this deployment?
      *
-     * Two questions, not one. The gateway answers the switches and the daily budget. This adds
-     * the one it cannot see: is the key for the PINNED provider actually configured?
+     * Two questions. The gateway answers the switches and the daily budget. This adds the one
+     * it cannot see: is ANY provider that can carry the interview's tool calls configured?
      *
-     * That is deliberately stricter than "any provider is configured". A route pinned to a
-     * provider with no key would fall to whatever else is configured, and a small fast model
-     * can carry the tool calls this one is built on yet quotes too loosely to be useful.
-     * (Gemini was once excluded here because it had no tool adapter; it has one now, see
-     * AiService::TOOL_PROVIDERS.) Either way the interview would open, hold a
-     * pleasant conversation, record nothing, and never explain itself — which is the worst
-     * available outcome, because it wastes a nominee's evening before a deadline.
-     *
-     * Failing here instead sends them to the guided form with an explanation.
+     * It used to ask for the pinned provider's key specifically, which turned a missing OpenAI
+     * key into "no interview" on deployments with a perfectly good Anthropic or Gemini key. See
+     * {@see DEFAULT_ROUTE}. With no capable key at all it still fails here, and the programme
+     * falls back to the guided form with an explanation rather than opening an empty chat.
      */
     public static function interviewPossible(?int $programmeId = null): bool
     {
         if (!AiGateway::available(self::CAPABILITY)) return false;
-        $provider = self::routeProvider($programmeId);
-        if (!in_array($provider, AiService::TOOL_PROVIDERS, true)) return false;
-        try {
-            return AiService::boot()->hasProvider($provider);
-        } catch (\Throwable) {
-            return false;
-        }
+        return self::liveModel($programmeId) !== null;
     }
 
     /** The provider half of the configured route pin, e.g. 'openai'. */
@@ -313,8 +343,10 @@ final class QuestionnaireStyle
                 DB::table('gates_questionnaire_config')->where('id', (int) $existing->id)
                     ->update($data + ['updated_at' => $now]);
             } else {
+                // The column's DEFAULT is 40 (a forty-message interview); a row created without a
+                // length must get the platform's, not the schema's.
                 DB::table('gates_questionnaire_config')->insert(
-                    $data + ['programme_id' => $programmeId, 'created_at' => $now]);
+                    $data + ['max_turns' => 18, 'programme_id' => $programmeId, 'created_at' => $now]);
             }
             self::$configCache = null;
             return true;

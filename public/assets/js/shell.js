@@ -372,8 +372,39 @@
     openSheet: openSheet
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* The flash rail (partials/flash.twig). A confirmation leaves on its own after a few
+     seconds — the clock stops while it is hovered or focused, and while the tab is hidden —
+     and any message can be closed. An error is never timed: it is the one somebody must read.
+     Bound to each message itself, so a page swap (ag:load) only arms the new ones. */
+  function flashes() {
+    document.querySelectorAll('.ag-flash:not([data-flash-armed])').forEach(function (f) {
+      f.setAttribute('data-flash-armed', '');
+      function leave() {
+        if (f.classList.contains('is-leaving')) return;
+        f.classList.add('is-leaving');
+        setTimeout(function () { var rail = f.parentNode; f.remove(); if (rail && !rail.children.length) rail.remove(); }, 180);
+      }
+      var x = f.querySelector('[data-flash-close]');
+      if (x) x.addEventListener('click', leave);
+      if (!f.hasAttribute('data-flash-auto')) return;
+      var left = 6000, paused = false, at = Date.now();
+      f.addEventListener('pointerenter', function () { paused = true; });
+      f.addEventListener('pointerleave', function () { paused = false; at = Date.now(); });
+      f.addEventListener('focusin', function () { paused = true; });
+      f.addEventListener('focusout', function () { paused = false; at = Date.now(); });
+      var tick = setInterval(function () {
+        if (!f.isConnected) { clearInterval(tick); return; }
+        var now = Date.now();
+        if (paused || document.hidden) { at = now; return; }
+        left -= now - at; at = now;
+        if (left <= 0) { clearInterval(tick); leave(); }
+      }, 250);
+    });
+  }
+  document.addEventListener('ag:load', flashes);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { boot(); flashes(); });
+  else { boot(); flashes(); }
 
   /* The service worker (public/sw.js): our own page when the network drops, and the
      fingerprinted files kept on this device. Registered after load so it never competes

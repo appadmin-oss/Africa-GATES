@@ -613,6 +613,17 @@
 .ag-flash--error{ color:var(--ag-error) }
 .ag-flash--ok > svg{ color:var(--ag-green-deep) }
 .ag-flash--notice > svg{ color:var(--ag-info) }
+/* It arrives — a short rise on the strong ease-out, so a message that appears after a redirect
+   is noticed rather than mistaken for part of the page — and a confirmation leaves on its own
+   (shell.js), paused while hovered or focused. An ERROR never leaves by itself: it is the
+   one message somebody has to act on. Each can be closed. */
+.ag-flash{ animation:agFlashIn var(--ag-dur-2) var(--ag-ease-out) both }
+.ag-flash.is-leaving{ opacity:0; transform:translateY(-4px); transition:opacity var(--ag-dur-exit) ease-in, transform var(--ag-dur-exit) ease-in }
+.ag-flash > span{ flex:1; min-width:0 }
+.ag-flash__x{ flex:none; display:grid; place-items:center; width:44px; height:44px; margin:-12px -12px -12px 0;
+  border:0; border-radius:var(--ag-r-10); background:transparent; color:var(--ag-soft); cursor:pointer }
+.ag-flash__x:is(:hover,:focus-visible){ background:var(--ag-tint); color:var(--ag-ink) }
+@keyframes agFlashIn{ from{ opacity:0; transform:translateY(-6px) } }
 
 
 /* ══ Breakpoint ownership ═════════════════════════════════════════════════════
