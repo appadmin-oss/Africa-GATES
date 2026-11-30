@@ -39,7 +39,7 @@
 {% block content %}
 {% if readiness %}
 {% set todo = readiness|filter(i => i.state == 'todo')|length %}
-<section class="ad-card rd" aria-labelledby="rd-h" style="margin-bottom:14px">
+<section class="ad-card rd u-mb14" aria-labelledby="rd-h">
   <div class="ad-card__head"><div class="ad-card__title" id="rd-h">{{ todo ? todo ~ ' thing' ~ (todo == 1 ? '' : 's') ~ ' to do before this edition is ready' : 'This edition is ready' }}<small>Worked out from the edition itself — it updates as you fix things</small></div></div>
   <ul class="rd__list">
     {% for i in readiness %}
@@ -62,27 +62,27 @@
          which phase the site was really in — and the phase is COMPUTED from
          these dates, not from the dropdown. `drifted` means the cached column
          disagrees with the dates; the dates win everywhere that matters. #}
-      <div class="ad-card" style="margin-bottom:14px">
+      <div class="ad-card u-mb14">
         <div class="ad-card__head">
           <div class="ad-card__title">Current phase<small>Computed from the date windows below — this is what the public site does</small></div>
           <span class="ad-chip ad-chip--{{ phase.is_open ? 'green' : (phase.is_finished ? 'grey' : 'gold') }}">{{ phase.label }}</span>
         </div>
         <div class="ad-card__body">
-          <p style="margin:0;font-size:14px;color:var(--cn-ink)">{{ phase.detail }}</p>
-          <p style="margin:8px 0 0;font-size:13px;color:var(--cn-soft)">
+          <p class="u-m0 u-fs14 u-c-ink">{{ phase.detail }}</p>
+          <p class="u-m0 u-mt8 u-fs13 u-c-soft">
             Votes accepted: <strong>{{ phase.is_voting_open ? 'yes' : 'no' }}</strong> ·
             Nominations accepted: <strong>{{ phase.is_nominations_open ? 'yes' : 'no' }}</strong>
             {% if cycle.next_boundary_at %} · Next change <strong>{{ cycle.next_boundary_at|date('j M Y, H:i') }}</strong>{% endif %}
           </p>
           {% if window_error|default(null) %}
-          <div class="ad-flash ad-flash--err" role="alert" style="margin:14px 0 0">
+          <div class="ad-flash ad-flash--err u-m0 u-mt14" role="alert">
             ⚠ The saved dates are out of order: {{ window_error }} The site follows the dates, so
             this edition is behaving as the latest date that has passed says. Correct the dates below
             and save.
           </div>
           {% endif %}
           {% if phase.drifted %}
-          <div class="ad-flash ad-flash--err" role="alert" style="margin:14px 0 0">
+          <div class="ad-flash ad-flash--err u-m0 u-mt14" role="alert">
             ⚠ The stored status column says <code>{{ phase.stored_status }}</code> but the dates compute
             <code>{{ phase.phase }}</code>. The dates are authoritative for voting and nominations, so the
             site is behaving correctly — but reports and lists reading the column will be wrong until the
@@ -101,18 +101,18 @@
          to the letter's editor, and it used to vanish whole when the status could not be
          read (votingLetterStatus() logs and returns null), taking the editor with it. #}
       {% set _vl = voting_letter|default(null) %}
-      <div class="ad-card" style="margin-bottom:14px">
+      <div class="ad-card u-mb14">
         <div class="ad-card__head">
           <div class="ad-card__title">Nominee voting letter<small>Sent automatically to every approved nominee while voting is open</small></div>
           {% if _vl %}<span class="ad-chip ad-chip--{{ not _vl.on ? 'grey' : (_vl.voting ? 'green' : 'gold') }}">{{ not _vl.on ? 'Off' : (_vl.voting ? 'Sending' : 'Waits for voting') }}</span>{% endif %}
         </div>
         <div class="ad-card__body">
           {% if not _vl %}
-          <p style="margin:0;font-size:14px;color:var(--cn-ink)">
+          <p class="u-m0 u-fs14 u-c-ink">
             Whether letters have gone out could not be read just now; the reason is in the server's error log under [voting-letter]. The letter itself can still be written and previewed.
           </p>
           {% else %}
-          <p style="margin:0;font-size:14px;color:var(--cn-ink)">
+          <p class="u-m0 u-fs14 u-c-ink">
             On the ballot: <strong>{{ _vl.ballot|default(0) }}</strong> ·
             Verified nominees: <strong>{{ _vl.verified }}</strong> ·
             Letters sent: <strong>{{ _vl.sent }}</strong>{% if _vl.voting and _vl.on %} ·
@@ -120,35 +120,35 @@
             {% if _vl.failed %} · Failed: <strong>{{ _vl.failed }}</strong>{% endif %}
           </p>
           {% if _vl.audience|default('ballot') == 'verified' and _vl.unverified|default(0) > 0 %}
-          <p style="margin:8px 0 0;font-size:13px;color:var(--cn-ink)">
+          <p class="u-m0 u-mt8 u-fs13 u-c-ink">
             <strong>{{ _vl.unverified }} {{ _vl.unverified == 1 ? 'nominee has' : 'nominees have' }} not verified</strong>, so they receive no letter.
             To write to every approved nominee, choose “Every approved nominee on the ballot” in <a href="/admin/settings#f-vl_title">Settings</a>.
           </p>
           {% endif %}
           {% if _vl.unreachable %}
-          <p style="margin:8px 0 0;font-size:13px;color:var(--cn-soft)">
+          <p class="u-m0 u-mt8 u-fs13 u-c-soft">
             {{ _vl.unreachable }} verified {{ _vl.unreachable == 1 ? 'nominee has' : 'nominees have' }} no
             address we can be sure is theirs, so no letter is sent to them.
           </p>
           {% endif %}
           {% endif %}
-          <p style="margin:8px 0 0;font-size:13px">
+          <p class="u-m0 u-mt8 u-fs13">
             <a href="/admin/programmes/{{ programme.id }}/cycle/letter?cycle={{ cycle.id }}"><strong>Write or change the letter</strong></a>
             · <a href="/admin/programmes/{{ programme.id }}/cycle/voting-letter?cycle={{ cycle.id }}">See it as a PDF</a>
             · Signatory, who receives it and on/off are in <a href="/admin/settings#f-vl_title">Settings</a>.
           </p>
           {% if _vl and _vl.held|default('') %}
-          <p class="ad-callout ad-callout--warn" style="margin:10px 0 0">{{ _vl.held }}</p>
+          <p class="ad-callout ad-callout--warn u-m0 u-mt10">{{ _vl.held }}</p>
           {% endif %}
           {% if _vl and _vl.correction_due|default(0) > 0 %}
           {# A letter stated a community-return rule this edition no longer runs
              (NomineeVotingNotice::correctionPlan()). The correction says so, apologises, states
              the rule and reissues the letter; it is sent only from here, with a reason. #}
-          <p class="ad-callout ad-callout--warn" style="margin:10px 0 0">
+          <p class="ad-callout ad-callout--warn u-m0 u-mt10">
             <strong>{{ _vl.correction_due }} {{ _vl.correction_due == 1 ? 'nominee was' : 'nominees were' }} sent the letter before this edition’s community-return rule changed</strong>,
             so {{ _vl.correction_due == 1 ? 'their letter states' : 'their letters state' }} a rule the edition does not run.
           </p>
-          <p style="margin:10px 0 0">
+          <p class="u-m0 u-mt10">
             <button class="ad-btn" type="submit" formnovalidate data-confirm="Send the correction to {{ _vl.correction_due }} {{ _vl.correction_due == 1 ? 'nominee' : 'nominees' }}? It says the earlier letter was wrong, states the rule that applies, and attaches a corrected letter."
                     formaction="/admin/programmes/{{ programme.id }}/cycle/voting-letter/correct?cycle={{ cycle.id }}">Send the correction to {{ _vl.correction_due }} {{ _vl.correction_due == 1 ? 'nominee' : 'nominees' }}</button>
           </p>
@@ -156,7 +156,7 @@
           {% if _vl and _vl.on and _vl.voting and _vl.due > 0 and not _vl.held|default('') %}
           {# Inside the cycle form: a nested <form> would be dropped by the parser and this
              button would save the cycle instead, so it carries its own formaction. #}
-          <p style="margin:10px 0 0">
+          <p class="u-m0 u-mt10">
             <button class="ad-btn ad-btn--primary" type="submit" formnovalidate
                     formaction="/admin/programmes/{{ programme.id }}/cycle/voting-letter/send?cycle={{ cycle.id }}">Send the {{ _vl.due }} due {{ _vl.due == 1 ? 'letter' : 'letters' }} now</button>
           </p>
@@ -174,7 +174,7 @@
             <input type="hidden" name="cycle_id" value="{{ cycle.id|default('') }}">
             <div class="row">
               <div><label for="f-year">Year</label><input type="number" name="year" id="f-year" value="{{ cycle.year|default('now'|date('Y')) }}" required></div>
-              <div><label for="f-status">Status <span class="hint" style="font-weight:400">cached · dates decide the real phase</span></label>
+              <div><label for="f-status">Status <span class="hint u-fw-normal">cached · dates decide the real phase</span></label>
                 {# Only transitions the guard will accept. The list used to
                    include 'results', which is refused unconditionally. #}
                 <select name="status" id="f-status">{% for s in selectable %}<option value="{{ s }}" {% if cycle.status == s %}selected{% endif %}>{{ s|capitalize }}</option>{% endfor %}</select>
@@ -207,7 +207,7 @@
             #}
             <div>
               <label for="f-results_delay_note">Why the result is late
-                <span class="hint" style="font-weight:400">shown publicly · optional</span></label>
+                <span class="hint u-fw-normal">shown publicly · optional</span></label>
               <textarea name="results_delay_note" id="f-results_delay_note" rows="3"
                         maxlength="1000"
                         placeholder="e.g. Two categories are being re-checked after a counting fault. We will announce as soon as every award can be published in full.">{{ cycle.results_delay_note|default('') }}</textarea>
@@ -229,13 +229,13 @@
                 It stops by itself when the cycle is announced.
               </p>
             {% else %}
-              <p class="hint" style="margin:0">
+              <p class="hint u-m0">
                 Nothing is showing publicly: this cycle is not past its results date, or it
                 has already been announced. A note saved here appears only if the date
                 passes before the announcement does.
               </p>
             {% endif %}
-            <p class="hint" style="margin:0">
+            <p class="hint u-m0">
               {# Was `Entered and stored in UTC`, with the value round-tripped by an inline
                  `|when_input` — which put a `T` separator into the
                  column and dropped the seconds. Both now go through DisplayTime, which is
@@ -254,7 +254,7 @@
          could not see what changed the phase or when. `boundary_at` is the date
          that caused it; `observed_at` is when the platform noticed — a large gap
          means the scheduled task was not running. #}
-      <div class="ad-card" style="margin-top:14px">
+      <div class="ad-card u-mt14">
         <div class="ad-card__head"><div class="ad-card__title">Phase history<small>Most recent first</small></div></div>
         <div class="ad-table-wrap">
           <table class="ad-table">
@@ -262,7 +262,7 @@
             <tbody>
               {% for h in history %}
               <tr>
-                <td><code style="font-size:11px">{{ h.from_status|default('—') }} → {{ h.to_status }}</code></td>
+                <td><code class="u-fs11">{{ h.from_status|default('—') }} → {{ h.to_status }}</code></td>
                 <td>{{ h.boundary_at ? h.boundary_at|date('j M Y, H:i') : '—' }}</td>
                 <td>{{ (h.observed_at ?: h.created_at)|date('j M Y, H:i') }}</td>
                 <td>{{ h.actor|default('—') }}</td>
@@ -291,7 +291,7 @@
         last year's edition believing it is this year's.
       #}
       {% if editions|length > 0 %}
-      <div class="ad-card" style="margin-top:14px">
+      <div class="ad-card u-mt14">
         <div class="ad-card__head"><div class="ad-card__title">Editions<small>{{ editions|length }} on this programme. The one you are editing is marked.</small></div></div>
         <div class="ad-card__body">
           <div class="ed-list">
@@ -318,7 +318,7 @@
         </div>
       </div>
       {% endif %}
-      <div style="display:flex;justify-content:flex-end;margin-top:14px">
+      <div class="u-d-flex u-jc-end u-mt14">
         <button class="ad-btn ad-btn--primary" type="submit">Save cycle</button>
       </div>
     </form>
@@ -357,7 +357,7 @@
               <button class="ad-btn ad-btn--primary" type="submit">Open {{ next_year }}</button>
             </div>
           </div>
-          <label class="checkbox" style="display:flex;align-items:flex-start;gap:8px;margin-top:12px">
+          <label class="checkbox u-d-flex u-ai-start u-gap8 u-mt12">
             <input type="checkbox" name="copy_categories" value="1" checked>
             <span><strong>Carry the categories over</strong> &mdash; slug, title, description
               and order, from the most recent edition that has any. Nothing else comes with
@@ -382,14 +382,14 @@
        already made by editing the date: leave "New close" at the current close.
        Policy: docs/VOTING-EXTENSION-POLICY.md. #}
     {% if cycle %}
-    <div class="ad-card" id="extend" style="margin-bottom:14px">
+    <div class="ad-card u-mb14" id="extend">
       <div class="ad-card__head"><div class="ad-card__title">Extend voting<small>Applies to every category and every nominee in this edition. The reason is published on the voting pages.</small></div></div>
       <div class="ad-card__body">
         {% if not extensions_ready %}
-        <p style="margin:0;font-size:13px;color:var(--cn-ink)">Extensions can be recorded once the <code>2027_06_03_voting_extensions</code> migration has run.</p>
+        <p class="u-m0 u-fs13 u-c-ink">Extensions can be recorded once the <code>2027_06_03_voting_extensions</code> migration has run.</p>
         {% else %}
         {% if extensions|length %}
-        <div class="ad-table-wrap" style="margin-bottom:12px">
+        <div class="ad-table-wrap u-mb12">
           <table class="ad-table">
             <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">Paid stops</th><th scope="col">Kind</th><th scope="col">Snapshot</th><th scope="col">Recorded</th></tr></thead>
             <tbody>
@@ -399,10 +399,10 @@
                 <td>{{ x.new_close|when_zoned('j M Y, H:i') }}</td>
                 <td>{{ x.paid_cutoff_at ? x.paid_cutoff_at|when_zoned('j M Y, H:i') : 'no cutoff' }}</td>
                 <td>{{ x.mode == 'recorded' ? 'recorded (date already moved)' : 'moved the date' }}</td>
-                <td>{% if x.snapshot_ref %}<code style="font-size:11px" title="{{ x.snapshot_ref }}">{{ x.snapshot_ref|slice(0, 12) }}…</code>{% else %}none{% endif %}</td>
+                <td>{% if x.snapshot_ref %}<code class="u-fs11" title="{{ x.snapshot_ref }}">{{ x.snapshot_ref|slice(0, 12) }}…</code>{% else %}none{% endif %}</td>
                 <td>{{ x.created_at|when_zoned('j M Y, H:i') }}{% if x.admin_id %} · admin {{ x.admin_id }}{% endif %}</td>
               </tr>
-              <tr><td colspan="6" style="font-size:12px;color:var(--cn-soft)">Reason: {{ x.reason }}</td></tr>
+              <tr><td class="u-fs12 u-c-soft" colspan="6">Reason: {{ x.reason }}</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -415,35 +415,35 @@
             <div><label for="xt-prev">Previous close ({{ timezone }})</label><input type="datetime-local" step="1" name="previous_close" id="xt-prev" value="{{ cycle.voting_close|default('')|when_input }}" required></div>
             <div><label for="xt-new">New close ({{ timezone }})</label><input type="datetime-local" step="1" name="new_close" id="xt-new" value="{{ cycle.voting_close|default('')|when_input }}" required></div>
           </div>
-          <p class="hint" style="margin:0">To <strong>move</strong> the date, set the new close later than the current one. To <strong>record an extension already made</strong> by editing the date, leave the new close at the current close and set the previous close to the date it was before.</p>
-          <div><label for="xt-reason">Public reason <span class="hint" style="font-weight:400">{{ extension_reason_min }}–{{ extension_reason_max }} characters · shown to everyone</span></label>
+          <p class="hint u-m0">To <strong>move</strong> the date, set the new close later than the current one. To <strong>record an extension already made</strong> by editing the date, leave the new close at the current close and set the previous close to the date it was before.</p>
+          <div><label for="xt-reason">Public reason <span class="hint u-fw-normal">{{ extension_reason_min }}–{{ extension_reason_max }} characters · shown to everyone</span></label>
             <textarea name="reason" id="xt-reason" rows="3" minlength="{{ extension_reason_min }}" maxlength="{{ extension_reason_max }}" required placeholder="e.g. Verification codes were not delivered to many voters on 14 Nov because of an email provider outage."></textarea>
-            <p class="hint" style="margin:4px 0 0">Say why. The card already says that votes cast stand, that rules and prices are unchanged and that the date is the same for every nominee — unless your reason says it first.</p></div>
+            <p class="hint u-m0 u-mt4">Say why. The card already says that votes cast stand, that rules and prices are unchanged and that the date is the same for every nominee — unless your reason says it first.</p></div>
           {% if extension_companions|default([])|length %}
           {#- The same extension, for other awards' live editions (VotingExtension::companions):
               each becomes its own recorded extension with its own public notice. One already
               moved to the new close by editing the date is RECORDED, with the previous close above. -#}
           <fieldset style="border:0;padding:0;margin:0">
-            <legend style="font-weight:600;margin-bottom:4px">Also extend these editions <span class="hint" style="font-weight:400">same new close, same reason, each with its own public notice</span></legend>
+            <legend class="u-fw-semi u-mb4">Also extend these editions <span class="hint u-fw-normal">same new close, same reason, each with its own public notice</span></legend>
             {% for o in extension_companions %}
-            <label class="checkbox" style="display:flex;align-items:flex-start;gap:8px">
+            <label class="checkbox u-d-flex u-ai-start u-gap8">
               <input type="checkbox" name="also[]" value="{{ o.id }}">
               <span><strong>{{ o.programme }}</strong> · {{ o.label }} · closes {{ o.voting_close|when_zoned }}{% if o.extended %} · <em>already extended once</em>{% endif %}</span>
             </label>
             {% endfor %}
           </fieldset>
           {% endif %}
-          <label class="checkbox" style="display:flex;align-items:flex-start;gap:8px">
+          <label class="checkbox u-d-flex u-ai-start u-gap8">
             <input type="checkbox" name="stop_paid" value="1" checked>
             <span><strong>Stop paid votes at the previous close</strong>. The extra time is free voting only. Orders already started still complete.</span>
           </label>
           {% if extensions|length %}
-          <label class="checkbox" style="display:flex;align-items:flex-start;gap:8px">
+          <label class="checkbox u-d-flex u-ai-start u-gap8">
             <input type="checkbox" name="further" value="1">
             <span><strong>This is a further extension</strong>. The policy allows one; a second needs its own documented cause.</span>
           </label>
           {% endif %}
-          <p class="hint" style="margin:0">Refused once results are released, or if the new close is at or after the results date. The standings are captured when you press the button.</p>
+          <p class="hint u-m0">Refused once results are released, or if the new close is at or after the results date. The standings are captured when you press the button.</p>
           <div><button class="ad-btn ad-btn--primary ad-btn--sm" type="submit">Extend voting</button></div>
         </form>
         {% endif %}
@@ -453,7 +453,7 @@
     {# ══ PRIZES, BY PLACE, FOR THIS EDITION (EditionPrizes) ═══════════════════
        Its own form, outside the cycle form: a <form> inside another is dropped by the parser. #}
     {% if cycle %}
-    <div class="ad-card" id="prizes" style="margin-bottom:14px">
+    <div class="ad-card u-mb14" id="prizes">
       <div class="ad-card__head"><div class="ad-card__title">Prizes<small>What each place wins overall in this edition, across every category. Shown on the award page and in the voting letter.</small></div></div>
       <div class="ad-card__body">
         <form class="ad-form" method="post" action="/admin/programmes/{{ programme.id }}/cycle/prizes">
@@ -470,11 +470,11 @@
           </fieldset>
           {% endfor %}
           {% if _open < prizes_max %}<div><button class="ad-btn ad-btn--sm" type="button" data-ag-do="prize-add">+ Add a place</button></div>{% endif %}
-          <label class="checkbox" style="display:flex;align-items:flex-start;gap:8px">
+          <label class="checkbox u-d-flex u-ai-start u-gap8">
             <input type="checkbox" name="on_milestone" value="1" {% if prizes_on_milestone %}checked{% endif %}>
             <span><strong>These prizes depend on the milestone being reached</strong>. The award page and the voting letter say so beside the prizes{% if prize_condition %}: “{{ prize_condition.text }}”{% else %}, once the edition has a milestone (Community return){% endif %}.</span>
           </label>
-          <p class="hint" style="margin:0">Up to {{ prizes_max }} places. Leave a place blank to remove it; the rest are numbered in order, so there is never a gap.</p>
+          <p class="hint u-m0">Up to {{ prizes_max }} places. Leave a place blank to remove it; the rest are numbered in order, so there is never a gap.</p>
           <div><button class="ad-btn ad-btn--primary ad-btn--sm" type="submit">Save prizes</button></div>
         </form>
       </div>
@@ -483,12 +483,12 @@
     <div class="ad-card">
       <div class="ad-card__head"><div class="ad-card__title">Categories<small>In the edition on this screen</small></div></div>
       <div class="ad-card__body">
-        {% if categories|length == 0 %}<p style="color:var(--cn-soft);font-size:13px">No categories yet.</p>{% endif %}
+        {% if categories|length == 0 %}<p class="u-c-soft u-fs13">No categories yet.</p>{% endif %}
         {% for c in categories %}
         <details style="border:1px solid var(--cn-line-card);border-radius:8px;padding:12px;margin-bottom:8px">
-          <summary style="font-weight:600;cursor:pointer">{{ c.title }} <span style="color:var(--cn-soft);font-weight:500">· {{ c.slug }} · {{ c.nominees }} nominee{{ c.nominees == 1 ? '' : 's' }}</span></summary>
-          <p style="margin:8px 0 0;font-size:13px"><a href="/admin/nominees?category={{ c.id }}">See the nominees in {{ c.title }}</a></p>
-          <form class="ad-form" method="post" action="/admin/programmes/{{ programme.id }}/categories" style="margin-top:12px">
+          <summary class="u-fw-semi u-pointer">{{ c.title }} <span class="u-c-soft u-fw-medium">· {{ c.slug }} · {{ c.nominees }} nominee{{ c.nominees == 1 ? '' : 's' }}</span></summary>
+          <p class="u-m0 u-mt8 u-fs13"><a href="/admin/nominees?category={{ c.id }}">See the nominees in {{ c.title }}</a></p>
+          <form class="ad-form u-mt12" method="post" action="/admin/programmes/{{ programme.id }}/categories">
             <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="id" value="{{ c.id }}">
             <div class="row">
               <div><label for="f-title-{{ c.id }}">Title</label><input type="text" name="title" id="f-title-{{ c.id }}" value="{{ c.title }}" required></div>
@@ -497,13 +497,13 @@
             <div><label for="f-description-{{ c.id }}">Description</label><textarea name="description" id="f-description-{{ c.id }}" rows="2">{{ c.description }}</textarea></div>
             <div class="row">
               <div><label for="f-sort_order-{{ c.id }}">Sort order</label><input type="number" name="sort_order" id="f-sort_order-{{ c.id }}" min="0" max="255" value="{{ c.sort_order }}"></div>
-              <div style="display:flex;gap:8px;align-items:flex-end">
+              <div class="u-d-flex u-gap8 u-ai-end">
                 <button class="ad-btn ad-btn--primary ad-btn--sm" type="submit">Update</button>
                 {% if c.in_use %}
                 {# Retired, never deleted: votes, nominees and judge criteria all cascade from
                    a category, so a delete here erased the ballot ledger. The server refuses it
                    too (categoryInUse); the button is not offered for what it would refuse. #}
-                <span style="font-size:12px;color:var(--cn-ink-3)">Cannot be deleted — {{ c.in_use }}.</span>
+                <span class="u-fs12 u-c-ink3">Cannot be deleted — {{ c.in_use }}.</span>
                 {% else %}
                 {# `formaction`, NOT a nested <form>: a <form> inside an open one is dropped by
                    the parser and this button would post to the UPDATE route above it.
@@ -521,7 +521,7 @@
         <form class="ad-form" method="post" action="/admin/programmes/{{ programme.id }}/categories" style="margin-top:18px;padding:14px;background:var(--cn-panel);border-radius:8px">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           {% if cycle %}<input type="hidden" name="cycle_id" value="{{ cycle.id }}">{% endif %}
-          <strong style="font-size:13px">+ Add a category to {{ cycle.edition_label|default(cycle.year|default('this edition')) }}</strong>
+          <strong class="u-fs13">+ Add a category to {{ cycle.edition_label|default(cycle.year|default('this edition')) }}</strong>
           <div class="row">
             <div><label for="f-title">Title</label><input type="text" name="title" id="f-title" required></div>
             <div><label for="f-slug">Slug</label><input type="text" name="slug" id="f-slug" required></div>
@@ -529,7 +529,7 @@
           <div><label for="f-description">Description</label><textarea name="description" id="f-description" rows="2"></textarea></div>
           <div class="row">
             <div><label for="f-sort_order">Sort order</label><input type="number" name="sort_order" id="f-sort_order" min="0" max="255" value="0"></div>
-            <div style="display:flex;align-items:flex-end"><button class="ad-btn ad-btn--primary ad-btn--sm" type="submit">Add</button></div>
+            <div class="u-d-flex u-ai-end"><button class="ad-btn ad-btn--primary ad-btn--sm" type="submit">Add</button></div>
           </div>
         </form>
       </div>

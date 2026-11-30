@@ -126,7 +126,7 @@
         </tbody>
       </table>
       {% if shown.ports|default([])|length %}
-      <p class="mh-meta" style="margin-top:12px">Other ports from this server:
+      <p class="mh-meta u-mt12">Other ports from this server:
         {% for p, open_ in shown.ports %}{{ p }} {{ open_ ? 'open' : 'blocked' }}{{ loop.last ? '' : ' · ' }}{% endfor %}</p>
       {% endif %}
     </div>
@@ -147,7 +147,7 @@
           {% endfor %}
         </tbody>
       </table>
-      {% if window.last_error %}<p class="mh-meta" style="margin-top:10px">Latest server message: {{ window.last_error }}</p>{% endif %}
+      {% if window.last_error %}<p class="mh-meta u-mt10">Latest server message: {{ window.last_error }}</p>{% endif %}
       {% else %}
       <p class="mh-meta">No failures.</p>
       {% endif %}

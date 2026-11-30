@@ -14,13 +14,13 @@
     {% endfor %}
   </select>
 </div>
-<div data-ux-show-when="range=custom"{% if from or to %} data-ux-keep{% endif %} style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+<div class="u-d-flex u-gap10 u-ai-end u-wrap" data-ux-show-when="range=custom"{% if from or to %} data-ux-keep{% endif %}>
   <div>
-    <label style="display:block;font-size:12px;font-weight:600;color:var(--cn-soft);margin-bottom:4px">From</label>
+    <label class="u-d-block u-fs12 u-fw-semi u-c-soft u-mb4">From</label>
     <input type="date" name="from" value="{{ from }}" aria-label="From date" style="padding:8px 10px;border:1px solid var(--cn-line-card);border-radius:9px">
   </div>
   <div>
-    <label style="display:block;font-size:12px;font-weight:600;color:var(--cn-soft);margin-bottom:4px">To</label>
+    <label class="u-d-block u-fs12 u-fw-semi u-c-soft u-mb4">To</label>
     <input type="date" name="to" value="{{ to }}" aria-label="To date" style="padding:8px 10px;border:1px solid var(--cn-line-card);border-radius:9px">
   </div>
 </div>

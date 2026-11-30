@@ -38,6 +38,7 @@ final class InterviewDefectProbeTest extends TestCase
         S::saveOutcome(self::PROG, null, ['slug' => 'scale', 'label' => 'How far it reaches',
             'criterion_id' => 9980, 'required' => true]);
         S::forget();
+            $this->shortlistNominees();   // the questionnaire asks the shortlist only
     }
 
     private function open(): string { return (string) Q::open(self::NOM)['token']; }

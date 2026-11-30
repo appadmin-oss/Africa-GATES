@@ -89,7 +89,7 @@
     {# `|filter`, not `for … if` — Twig 3 removed the inline condition on a for tag and
        the whole page 500s on it. #}
     {% for b in blockers|filter(b => b.rerun|default('')) %}
-      <form method="post" action="/admin/events/{{ event.id }}/invites/repair" style="margin-top:10px">
+      <form class="u-mt10" method="post" action="/admin/events/{{ event.id }}/invites/repair">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         {# Which step, because there is more than one repair offerable here now. The
            controller whitelists it — a posted filename is never taken as given. #}
@@ -134,7 +134,7 @@
                    from "the nominee half is broken". The banner above carries the
                    detail; this puts the fact next to the number it explains. #}
                 {% if g.ready|length == 0 and g.unreachable|length == 0 and g.already == 0 %}
-                  <small style="display:block;color:var(--cn-ink-3)">
+                  <small class="u-d-block u-c-ink3">
                     {% if key == 'nominee' %}No published shortlist to draw from — see above.
                     {% else %}Nobody on this list yet — see above.{% endif %}
                   </small>
@@ -239,12 +239,12 @@
        A preview in a browser tab proves the markup. It does not prove SMTP works,
        that the letter attaches, or what Gmail does to the layout — and the run is
        irreversible, so the only honest rehearsal is a real message to yourself. #}
-    <form class="ad-form" method="post" action="/admin/events/{{ event.id }}/invites/test" style="margin-top:16px">
+    <form class="ad-form u-mt16" method="post" action="/admin/events/{{ event.id }}/invites/test">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <fieldset style="border:0;padding:0;margin:0;min-width:0">
-        <legend style="display:block;font-weight:600;font-size:13px;color:var(--cn-ink);margin-bottom:6px;padding:0">
+        <legend class="u-d-block u-fw-semi u-fs13 u-c-ink u-mb6 u-p0">
           Send one to yourself
-          <small style="display:block;font-weight:400;color:var(--cn-ink-3)">the real invitation, with the letter and the picture attached — nothing is marked sent</small>
+          <small class="u-d-block u-fw-normal u-c-ink3">the real invitation, with the letter and the picture attached — nothing is marked sent</small>
         </legend>
         <div class="iv-act">
           <input type="email" name="to" value="{{ admin_email|default('') }}"
@@ -268,7 +268,7 @@
        too, so changing it here changes it there.</p>
 
     {% if event.cover_image %}
-      <p style="margin-top:12px">
+      <p class="u-mt12">
         <img src="/{{ event.cover_image|trim('/') }}" alt="The current invitation image"
              style="display:block;max-width:320px;width:100%;height:auto;border-radius:10px;border:1px solid var(--cn-line-card)">
       </p>
@@ -279,11 +279,10 @@
         <div class="iv-act"><button class="ad-btn" type="submit">Remove it</button></div>
       </form>
     {% else %}
-      <p class="iv-mute" style="margin-top:10px">No picture yet — the letters will go out without one.</p>
+      <p class="iv-mute u-mt10">No picture yet — the letters will go out without one.</p>
     {% endif %}
 
-    <form class="ad-form" method="post" action="/admin/events/{{ event.id }}/invites/image"
-          enctype="multipart/form-data" style="margin-top:14px">
+    <form class="ad-form u-mt14" method="post" action="/admin/events/{{ event.id }}/invites/image" enctype="multipart/form-data">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <div class="iv-act">
         <input type="file" name="cover" accept="image/jpeg,image/png,image/webp"
@@ -446,7 +445,7 @@
           </table>
         </div>
 
-        <p class="hint" style="margin-top:10px">
+        <p class="hint u-mt10">
           Sent by the maintenance run from <strong>{{ reminders.time }}{% if reminders.zone %} {{ reminders.zone }}{% endif %}</strong>,
           up to {{ reminders.marks|length }} time{{ reminders.marks|length == 1 ? '' : 's' }} in all —
           never before that hour, and never to somebody whose invitation has not gone yet.
@@ -480,23 +479,23 @@
         than blanked.
       </div>
 
-      <form method="post" action="/admin/events/{{ event.id }}/invites/letters/save" style="margin-top:12px">
+      <form class="u-mt12" method="post" action="/admin/events/{{ event.id }}/invites/letters/save">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         {# WHICH arc these belong to. Without it the save writes whichever set it
            assumes, and a panel draft would go out to a shortlist. #}
         <input type="hidden" name="audience" value="{{ draft_audience }}">
         {% for d in seq_days %}
           {% if drafts[d] is defined %}
-            <div style="margin-top:12px">
-              <label for="d-{{ d }}" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px">
+            <div class="u-mt12">
+              <label class="u-d-block u-fw-semi u-fs13 u-mb6" for="d-{{ d }}">
                 Day {{ d }}
-                <small style="display:block;font-weight:400;color:var(--cn-ink-3)">{% if d == 1 %}the eve — action{% elseif d == 2 %}message{% elseif d == 3 %}responsibility{% elseif d == 4 %}values{% else %}why{% endif %}</small>
+                <small class="u-d-block u-fw-normal u-c-ink3">{% if d == 1 %}the eve — action{% elseif d == 2 %}message{% elseif d == 3 %}responsibility{% elseif d == 4 %}values{% else %}why{% endif %}</small>
               </label>
-              <textarea id="d-{{ d }}" name="invite_seq_body_{{ draft_audience }}_{{ d }}" rows="10" style="width:100%">{{ drafts[d] }}</textarea>
+              <textarea class="u-w100" id="d-{{ d }}" name="invite_seq_body_{{ draft_audience }}_{{ d }}" rows="10">{{ drafts[d] }}</textarea>
             </div>
           {% endif %}
         {% endfor %}
-        <div class="iv-act" style="margin-top:12px">
+        <div class="iv-act u-mt12">
           <button class="ad-btn ad-btn--gold" type="submit">Save these letters</button>
           {# formaction on the button, never a second form: form.submit() would drop it,
              and a nested form would have been deleted by the parser. #}
@@ -508,15 +507,14 @@
     {% elseif writer_on %}
       <form method="post" action="/admin/events/{{ event.id }}/invites/letters/draft">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
-        <div style="margin-top:6px">
-          <label for="steer" style="display:block;font-weight:600;font-size:13px;margin-bottom:6px">
+        <div class="u-mt6">
+          <label class="u-d-block u-fw-semi u-fs13 u-mb6" for="steer">
             Anything the letters should carry
-            <small style="display:block;font-weight:400;color:var(--cn-ink-3)">optional — the ceremony's own name, theme, date and venue are already known</small>
+            <small class="u-d-block u-fw-normal u-c-ink3">optional — the ceremony's own name, theme, date and venue are already known</small>
           </label>
-          <input type="text" id="steer" name="steer" maxlength="600" style="width:100%"
-                 placeholder="e.g. these are head teachers, keep it plain and avoid corporate language">
+          <input class="u-w100" type="text" id="steer" name="steer" maxlength="600" placeholder="e.g. these are head teachers, keep it plain and avoid corporate language">
         </div>
-        <div class="iv-act" style="margin-top:10px">
+        <div class="iv-act u-mt10">
           {# Two buttons, one form, distinguished by the VALUE they submit — not two
              forms. A `<form>` opened inside another has its start tag dropped by the
              parser and its children adopted by the outer one. #}

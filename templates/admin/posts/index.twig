@@ -8,19 +8,19 @@
     <tbody>
       {% for r in rows %}
       <tr>
-        <td><strong>{{ r.title }}</strong><div style="font-size:12px;color:var(--cn-ink-3)">/blog/{{ r.slug }}</div></td>
+        <td><strong>{{ r.title }}</strong><div class="u-fs12 u-c-ink3">/blog/{{ r.slug }}</div></td>
         <td>{% if r.tag %}<span class="ad-chip ad-chip--grey">{{ r.tag }}</span>{% else %}—{% endif %}</td>
-        <td style="font-family:'Space Mono',monospace;font-size:12px">{{ r.published_at|date('Y-m-d') }}</td>
+        <td class="u-code u-fs12">{{ r.published_at|date('Y-m-d') }}</td>
         <td>
           {% set chip = {'published':'green','draft':'gold'}[r.status]|default('grey') %}
           <span class="ad-chip ad-chip--{{ chip }}">{{ r.status|capitalize }}</span>
         </td>
         <td class="col-actions">
           <a class="ad-btn ad-btn--sm" href="/admin/posts/{{ r.id }}">Edit</a>
-          <form method="post" action="/admin/posts/{{ r.id }}/delete" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--danger" type="submit" data-confirm="Delete “{{ r.title }}” permanently? This cannot be undone.">×</button></form>
+          <form class="u-d-inline" method="post" action="/admin/posts/{{ r.id }}/delete"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--danger" type="submit" data-confirm="Delete “{{ r.title }}” permanently? This cannot be undone.">×</button></form>
         </td>
       </tr>
-      {% else %}<tr><td colspan="5" style="text-align:center;color:var(--cn-soft);padding:30px">No posts yet.</td></tr>{% endfor %}
+      {% else %}<tr><td class="u-ta-center u-c-soft u-p30" colspan="5">No posts yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div></div>

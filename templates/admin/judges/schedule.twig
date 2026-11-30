@@ -32,7 +32,7 @@
 {% if not meet %}
 <div class="ad-card" style="margin-bottom:16px;border-left:4px solid var(--cn-gold)">
   <div class="ad-card__body">
-    <p style="margin:0;font-size:13px"><strong>The calendar cannot be checked from here.</strong>
+    <p class="u-m0 u-fs13"><strong>The calendar cannot be checked from here.</strong>
       {{ meet_why }}</p>
     <p style="margin:7px 0 0;font-size:13px;color:var(--cn-soft)">
       The schedule below is still what this platform holds — it just cannot be compared
@@ -47,7 +47,7 @@
    Three scopes, and each button states its own blast radius. "Remind everyone" on a
    panel of ten is ten emails and there is no undo, so the count is on the button
    rather than in a confirmation nobody reads. #}
-<div class="ad-card" style="margin-bottom:16px">
+<div class="ad-card u-mb16">
   <div class="ad-card__head"><div class="ad-card__title">Send a reminder<small>
     Each judge gets their own sittings, the joining links, and one calendar file that
     adds all of them at once.</small></div></div>
@@ -56,7 +56,7 @@
     {% if judges is empty %}
       {# Not an error state and not an empty table: nothing is scheduled, which is a
          different fact and has a different next step. #}
-      <p style="margin:0;font-size:13px;color:var(--cn-soft)">
+      <p class="u-m0 u-fs13 u-c-soft">
         Nobody has a sitting in the next few days, so there is nothing to remind anybody
         about. Schedule the interviews first —
         <a href="/admin/interviews">the interview queue</a> is where that happens.</p>
@@ -67,7 +67,7 @@
          no `ad-label` or `ad-input` class in the admin sheet, and inventing one produces
          an unstyled field that looks deliberate. `AdminClassCoverageTest` exists because
          two forms once wrote `ad-form__row`, which was never a selector either. #}
-      <form method="get" action="/admin/judges/schedule" class="ad-form" style="margin:0 0 14px">
+      <form method="get" action="/admin/judges/schedule" class="ad-form u-m0 u-mb14">
         <div style="max-width:22rem">
           <label for="jsProg">Programme</label>
           <select id="jsProg" name="programme">
@@ -111,7 +111,7 @@
       {# ── AND ONE AT A TIME ─────────────────────────────────────────────────
          The commonest real request is "she says she never got it", which is one
          person and not a broadcast. #}
-      <div class="ad-table-wrap" style="margin-top:14px">
+      <div class="ad-table-wrap u-mt14">
         <table class="ad-table">
           <thead><tr>
             <th scope="col">Judge</th><th scope="col">Sittings</th>
@@ -120,10 +120,10 @@
           <tbody>
             {% for j in judges %}
             <tr>
-              <td><strong style="font-size:13px">{{ j.name }}</strong>
-                <div style="font-size:12px;color:var(--cn-soft)">{{ j.email }}</div></td>
-              <td style="font-family:'Space Mono',monospace">{{ j.sittings }}</td>
-              <td style="font-family:'Space Mono',monospace;white-space:nowrap">
+              <td><strong class="u-fs13">{{ j.name }}</strong>
+                <div class="u-fs12 u-c-soft">{{ j.email }}</div></td>
+              <td class="u-code">{{ j.sittings }}</td>
+              <td class="u-code u-nowrap">
                 {{ j.next ? j.next|when_zoned('D j M, H:i') : '—' }}</td>
               <td>
                 <form method="post" action="/admin/judges/schedule/remind"
@@ -149,13 +149,13 @@
    at midnight in the display zone. #}
 {% if by_day is empty %}
 <div class="ad-card"><div class="ad-card__body">
-  <p style="margin:0;font-size:13px">Nothing is scheduled in the window
+  <p class="u-m0 u-fs13">Nothing is scheduled in the window
     (from three days ago onward). Sittings appear here as soon as they have a date —
     see <a href="/admin/interviews">the interview queue</a>.</p>
 </div></div>
 {% else %}
 {% for day, rows in by_day %}
-<div class="ad-card" style="margin-bottom:14px">
+<div class="ad-card u-mb14">
   <div class="ad-card__head"><div class="ad-card__title">
     {{ day|when('l j F Y') }}<small>{{ rows|length }} sitting{{ rows|length == 1 ? '' : 's' }}</small>
   </div></div>
@@ -169,12 +169,12 @@
       <tbody>
         {% for s in rows %}
         <tr>
-          <td style="font-family:'Space Mono',monospace;white-space:nowrap">
+          <td class="u-code u-nowrap">
             {{ s.when|when('H:i') }} {{ tz_abbr() }}
-            <div style="font-size:11px;color:var(--cn-soft)">{{ s.minutes }} min</div></td>
+            <div class="u-fs11 u-c-soft">{{ s.minutes }} min</div></td>
           <td>
-            <a href="{{ s.admin_url }}" style="font-weight:600;font-size:13px">{{ s.nominee }}</a>
-            {% if s.category %}<div style="font-size:12px;color:var(--cn-soft)">{{ s.category }}</div>{% endif %}
+            <a class="u-fw-semi u-fs13" href="{{ s.admin_url }}">{{ s.nominee }}</a>
+            {% if s.category %}<div class="u-fs12 u-c-soft">{{ s.category }}</div>{% endif %}
           </td>
           <td>
             {% if s.panel is empty %}
@@ -182,14 +182,14 @@
                  in it and nobody to judge them, and it is silent until the day. #}
               <span class="ad-chip ad-chip--red">No panel yet</span>
             {% else %}
-              <div style="display:flex;flex-wrap:wrap;gap:5px">
+              <div class="u-d-flex u-wrap u-gap5">
                 {% for j in s.panel %}<span class="ad-chip ad-chip--grey">{{ j.name }}</span>{% endfor %}
               </div>
             {% endif %}
           </td>
           <td>
             {% if s.meet_url %}
-              <a href="{{ s.meet_url }}" rel="noopener" style="font-size:12px">Join link</a>
+              <a class="u-fs12" href="{{ s.meet_url }}" rel="noopener">Join link</a>
             {% else %}
               <span class="ad-chip ad-chip--gold">No link yet</span>
             {% endif %}
@@ -225,7 +225,7 @@
 {% endif %}
 
 <div class="ad-card"><div class="ad-card__body">
-  <p style="margin:0;font-size:13px;color:var(--cn-soft)">
+  <p class="u-m0 u-fs13 u-c-soft">
     <strong>“Check Google” answers three different things.</strong> That the calendar agrees;
     that it holds the sitting at a <em>different</em> time, which means somebody moved it
     there and every invitation we have already sent carries ours; or that the event is gone.

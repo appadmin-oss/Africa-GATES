@@ -129,9 +129,9 @@
     </div>
 
     {% if arrivals.sources|length %}
-      <div class="an-two" style="margin-top:14px">
+      <div class="an-two u-mt14">
         <div>
-          <h3 style="font-size:13px;margin:0 0 8px">By source</h3>
+          <h3 class="u-fs13 u-m0 u-mb8">By source</h3>
           <div class="an-scroll"><table class="an-tbl">
             <thead><tr><th scope="col">Source</th><th scope="col" class="n">Visits</th><th scope="col" class="n">Networks</th><th scope="col" class="n">Went further</th><th scope="col" class="n">Did something</th></tr></thead>
             <tbody>
@@ -146,7 +146,7 @@
             {% endfor %}
             </tbody>
           </table></div>
-          <p class="an-sec__note" style="margin-top:8px">
+          <p class="an-sec__note u-mt8">
             <strong>Networks</strong> is a floor on people, not a headcount: the address is
             hashed with a daily salt, so one machine visiting on five days counts as five —
             and mobile carriers here put thousands of real people behind one address. It is
@@ -155,7 +155,7 @@
           </p>
         </div>
         <div>
-          <h3 style="font-size:13px;margin:0 0 8px">
+          <h3 class="u-fs13 u-m0 u-mb8">
             {% if arrivals.campaigns|length %}By campaign{% else %}Landed on{% endif %}
           </h3>
           {% if arrivals.campaigns|length %}
@@ -180,7 +180,7 @@
               {% endfor %}
               </tbody>
             </table></div>
-            <p class="an-sec__note" style="margin-top:8px">
+            <p class="an-sec__note u-mt8">
               Add <code>?utm_source=flier&amp;utm_campaign=gala26</code> to a link you share and
               it will be counted here by name.
             </p>
@@ -192,10 +192,10 @@
          Landing pages when campaigns took the slot above, the hosts behind a
          folded source, and the countries a CDN told us about. Each is skipped
          when it has nothing to say, rather than drawn as an empty box. #}
-      <div class="an-two" style="margin-top:14px">
+      <div class="an-two u-mt14">
         {% if arrivals.campaigns|length and arrivals.landings|length %}
           <div>
-            <h3 style="font-size:13px;margin:0 0 8px">Landed on</h3>
+            <h3 class="u-fs13 u-m0 u-mb8">Landed on</h3>
             <div class="an-scroll"><table class="an-tbl">
               <thead><tr><th scope="col">Page</th><th scope="col" class="n">Arrivals</th><th scope="col" class="n">Did something</th></tr></thead>
               <tbody>
@@ -205,7 +205,7 @@
               {% endfor %}
               </tbody>
             </table></div>
-            <p class="an-sec__note" style="margin-top:8px">
+            <p class="an-sec__note u-mt8">
               A page with traffic and no conversions is a page problem, not a channel one.
             </p>
           </div>
@@ -213,7 +213,7 @@
 
         {% if arrivals.sections|length > 1 %}
           <div>
-            <h3 style="font-size:13px;margin:0 0 8px">What kind of page</h3>
+            <h3 class="u-fs13 u-m0 u-mb8">What kind of page</h3>
             <div class="an-scroll"><table class="an-tbl">
               <thead><tr><th scope="col">Section</th><th scope="col" class="n">Arrivals</th><th scope="col" class="n">Did something</th></tr></thead>
               <tbody>
@@ -223,7 +223,7 @@
               {% endfor %}
               </tbody>
             </table></div>
-            <p class="an-sec__note" style="margin-top:8px">
+            <p class="an-sec__note u-mt8">
               Every nominee has their own page, so a share-card campaign lands on hundreds
               of them. Ranked exactly, that is hundreds of rows of one visit each and the
               real answer &mdash; &ldquo;most arrivals land on a nominee profile&rdquo; &mdash;
@@ -234,7 +234,7 @@
 
         {% if arrivals.mediums|length %}
           <div>
-            <h3 style="font-size:13px;margin:0 0 8px">How they reached it</h3>
+            <h3 class="u-fs13 u-m0 u-mb8">How they reached it</h3>
             <div class="an-scroll"><table class="an-tbl">
               <thead><tr><th scope="col">Medium</th><th scope="col" class="n">Arrivals</th></tr></thead>
               <tbody>
@@ -243,7 +243,7 @@
               {% endfor %}
               </tbody>
             </table></div>
-            <p class="an-sec__note" style="margin-top:8px">
+            <p class="an-sec__note u-mt8">
               As distinct from WHERE. One campaign run across a flier and a WhatsApp
               broadcast is one campaign and two mediums, and the campaign row alone cannot
               say which half worked.
@@ -253,7 +253,7 @@
 
         {% if arrivals.hosts|length %}
           <div>
-            <h3 style="font-size:13px;margin:0 0 8px">Sites that linked here</h3>
+            <h3 class="u-fs13 u-m0 u-mb8">Sites that linked here</h3>
             <div class="an-scroll"><table class="an-tbl">
               <thead><tr><th scope="col">Host</th><th scope="col" class="n">Arrivals</th></tr></thead>
               <tbody>
@@ -262,7 +262,7 @@
               {% endfor %}
               </tbody>
             </table></div>
-            <p class="an-sec__note" style="margin-top:8px">
+            <p class="an-sec__note u-mt8">
               The hostname behind a folded source — &ldquo;facebook&rdquo; is five of these, and
               the folded name is the one thing that cannot say which is sending people.
             </p>
@@ -271,7 +271,7 @@
 
         {% if arrivals.countries|length %}
           <div>
-            <h3 style="font-size:13px;margin:0 0 8px">Countries</h3>
+            <h3 class="u-fs13 u-m0 u-mb8">Countries</h3>
             <div class="an-scroll"><table class="an-tbl">
               <thead><tr><th scope="col">Country</th><th scope="col" class="n">Arrivals</th></tr></thead>
               <tbody>
@@ -285,7 +285,7 @@
 
         {% if arrivals.devices|length %}
           <div>
-            <h3 style="font-size:13px;margin:0 0 8px">On what</h3>
+            <h3 class="u-fs13 u-m0 u-mb8">On what</h3>
             <div class="an-scroll"><table class="an-tbl">
               <thead><tr><th scope="col">Device</th><th scope="col" class="n">Arrivals</th></tr></thead>
               <tbody>
@@ -299,7 +299,7 @@
       </div>
 
       {% if not arrivals.countries|length %}
-        <p class="an-sec__note" style="margin-top:10px">
+        <p class="an-sec__note u-mt10">
           No country is recorded: it is only read from a header a CDN in front of this site
           sets. Nothing is geolocated here — a lookup would mean sending every visitor's
           address to somebody else to fill in a column.
@@ -364,7 +364,7 @@
     organic support, which is exactly the claim the integrity page promises we do not make.
   </p>
 
-  <div class="an-grid" style="margin-bottom:12px">
+  <div class="an-grid u-mb12">
     <div class="an-card">
       <div class="an-card__k">Votes cast</div>
       <div class="an-card__n">{{ voting.total|number_format }}</div>
@@ -408,7 +408,7 @@
 
     <div class="an-panel">
       <h3 class="an-panel__title">When people vote</h3>
-      <p class="an-sec__note" style="margin:4px 0 0">
+      <p class="an-sec__note u-m0 u-mt4">
         Hour of day, platform clock. This is what a closing time should be chosen against.
       </p>
       {% set hpeak = 1 %}
@@ -535,7 +535,7 @@
 <section class="an-sec" id="report-actions">
   <div class="an-sec__h"><h2>Recorded actions</h2><span>volume, and how many people it came from</span></div>
   <div class="an-panel">
-    <p class="an-sec__note" style="margin:0 0 8px">
+    <p class="an-sec__note u-m0 u-mb8">
       Straight from the platform's own event log. A row where the volume is high and the
       people count is low is one device doing something repeatedly — which is the only
       reading here that domain tables cannot give you.
@@ -690,14 +690,14 @@
     </div>
   </div>
 
-  <div class="an-panel" style="margin-top:12px">
+  <div class="an-panel u-mt12">
     <h3 class="an-panel__title">Email delivery</h3>
     <p class="an-sec__note" style="margin:4px 0 8px">
       Not a nicety here: a vote code that does not arrive is a vote that does not happen, and the
       failure is invisible on every other screen — it just looks like a quiet day.
     </p>
     {% if mail.sent + mail.failed > 0 %}
-      <div class="an-grid" style="margin-bottom:10px">
+      <div class="an-grid u-mb10">
         <div class="an-card"><div class="an-card__k">Sent</div><div class="an-card__n">{{ mail.sent|number_format }}</div></div>
         <div class="an-card"><div class="an-card__k">Failed</div><div class="an-card__n">{{ mail.failed|number_format }}</div></div>
         <div class="an-card"><div class="an-card__k">Failure rate</div><div class="an-card__n">{{ mail.failure_pct }}%</div></div>

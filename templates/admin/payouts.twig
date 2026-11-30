@@ -62,7 +62,7 @@
   <div class="po-kpi">
     <div class="po-kpi__l">Waiting to be paid</div>
     <div class="po-kpi__v">₦{{ totals.pending_naira|number_format }}</div>
-    <div style="font-size:12px;color:var(--cn-soft);margin-top:3px">{{ totals.pending|number_format }} request{{ totals.pending == 1 ? '' : 's' }}</div>
+    <div class="u-fs12 u-c-soft u-mt3">{{ totals.pending|number_format }} request{{ totals.pending == 1 ? '' : 's' }}</div>
   </div>
   <div class="po-kpi">
     <div class="po-kpi__l">Paid all time</div>
@@ -71,7 +71,7 @@
   <div class="po-kpi">
     <div class="po-kpi__l">Owed but not requested</div>
     <div class="po-kpi__v">₦{{ (liability.payable_naira - totals.pending_naira) > 0 ? (liability.payable_naira - totals.pending_naira)|number_format : 0 }}</div>
-    <div style="font-size:12px;color:var(--cn-soft);margin-top:3px">members past the threshold who have not asked yet</div>
+    <div class="u-fs12 u-c-soft u-mt3">members past the threshold who have not asked yet</div>
   </div>
 </div>
 
@@ -89,13 +89,13 @@
       <div class="po-head">
         <div>
           <strong>{{ r.name }}</strong>
-          {% if r.email %}<span style="color:var(--cn-soft);font-size:12px"> · {{ r.email }}</span>{% endif %}
-          <br><span style="color:var(--cn-soft);font-size:12px">
+          {% if r.email %}<span class="u-c-soft u-fs12"> · {{ r.email }}</span>{% endif %}
+          <br><span class="u-c-soft u-fs12">
             requested {{ p.requested_at ? p.requested_at|slice(0,16) : '—' }}
             {% if p.settled_at %} · settled {{ p.settled_at|slice(0,16) }}{% endif %}
           </span>
         </div>
-        <div style="text-align:right">
+        <div class="u-ta-right">
           <div class="po-amt">₦{{ p.amount_naira|number_format }}</div>
           <span class="po-pill po-{{ p.status }}">{{ statuses[p.status]|default(p.status) }}</span>
         </div>
@@ -126,13 +126,13 @@
             <button class="ad-btn" type="submit">Refuse</button>
           </form>
         </div>
-        <p class="po-note" style="margin:10px 0 0">
+        <p class="po-note u-m0 u-mt10">
           Transfer the money first, then record it. Refusing leaves the balance owed — the
           usual reason is bank details that do not match, and the member can correct them
           and ask again.
         </p>
       {% else %}
-        <p class="po-note" style="margin:0">
+        <p class="po-note u-m0">
           {% if p.payment_ref %}Reference <strong>{{ p.payment_ref }}</strong>.{% endif %}
           {% if p.note %}{{ p.note }}{% endif %}
         </p>
@@ -140,7 +140,7 @@
     </div>
   {% endfor %}
 {% else %}
-  <p style="color:var(--cn-soft)">
+  <p class="u-c-soft">
     {% if status == 'requested' %}
       No withdrawals waiting. Members request them from their own account page once they
       pass the referral threshold.

@@ -70,7 +70,7 @@
   {# Said at the top, before anything else on the screen, because every figure and every button
      below means something different on a rehearsal — and somebody who scrolled straight to
      "sent" would otherwise draw exactly the wrong conclusion. #}
-  <div class="qs-warn" style="margin:0 0 16px">
+  <div class="qs-warn u-m0 u-mb16">
     <strong>This is a test questionnaire.</strong> Answer it exactly as a nominee would — the
     questions, the conversation, the uploads and the send button all behave the same. Nothing in
     it reaches a judging panel, no evidence is written whatever you submit, it is counted in none
@@ -79,7 +79,7 @@
   </div>
 {% endif %}
 
-<div class="qs-row" style="margin:0 0 16px">
+<div class="qs-row u-m0 u-mb16">
   {% if is_test %}<span class="qs-tag" style="background:var(--cn-ink);color:var(--cn-surface)">test</span>{% endif %}
   <span class="qs-tag">{{ reopened ? 're-opened for changes' : row.status }}</span>
   {% if is_test %}{# "not invited" would read as an outstanding job. #}
@@ -148,7 +148,7 @@
       {{ row.disqualify_note|default('No reason was recorded.') }}
       {% if row.autodisqualify_at %}Applied {{ row.autodisqualify_at }}.{% endif %}
       {% if may_reinstate %}
-      <form method="post" action="/admin/questionnaires/{{ row.id }}/reinstate" style="margin-top:10px">
+      <form class="u-mt10" method="post" action="/admin/questionnaires/{{ row.id }}/reinstate">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <button class="ad-btn ad-btn--sm" type="submit"
           data-confirm="Reinstate this nominee? Their questionnaire opens again and the disqualification is removed entirely.">Reinstate</button>
@@ -203,7 +203,7 @@
       </div>
       {% if o.quote %}
         <div class="qs-v">“{{ o.quote }}”</div>
-        <div class="qs-v" style="font-size:12px; color:var(--cn-soft)">
+        <div class="qs-v u-fs12 u-c-soft">
           {% if o.summary and not o.edited %}Machine-derived heading: {{ o.summary }} · {% endif %}
           {% if o.turn is not null %}from turn {{ o.turn + 1 }}{% endif %}
         </div>
@@ -221,7 +221,7 @@
   {% endfor %}
 
   {% if iv.notes|length %}
-    <h2 style="margin-top:20px">Notes for the programme team</h2>
+    <h2 class="u-mt20">Notes for the programme team</h2>
     <p class="qs-sub">Kept by the interviewer for staff, and never shown to the nominee as
        their own words.</p>
     {% for n in iv.notes %}
@@ -286,10 +286,10 @@
          viewer, because a direct /uploads/ hit is sandboxed and a PDF opens blank. #}
       {% if e.source_url %}
         {% if e.source_url starts with 'http' %}
-          <div class="qs-v" style="font-size:12px">
+          <div class="qs-v u-fs12">
             <a href="{{ e.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ e.source_url }}</a></div>
         {% else %}
-          <div class="qs-v" style="font-size:12px">
+          <div class="qs-v u-fs12">
             <a href="/admin/documents/evidence/{{ e.id }}" target="_blank" rel="noopener">Open</a>
             <a href="/admin/documents/evidence/{{ e.id }}?download=1" style="margin-left:8px">download</a>
           </div>
@@ -371,21 +371,21 @@
         {% if a.status == 'ok' %}
           <div class="qs-v">{{ a.summary }}</div>
           {% if a.claims|length %}
-            <div class="qs-v" style="margin-top:8px"><strong>States:</strong>
+            <div class="qs-v u-mt8"><strong>States:</strong>
               <ul style="margin:5px 0 0;padding-left:18px">
                 {% for c in a.claims %}<li>{{ c }}</li>{% endfor %}
               </ul>
             </div>
           {% endif %}
           {% if a.concerns|length %}
-            <div class="qs-v" style="margin-top:8px"><strong>Worth checking yourself:</strong>
+            <div class="qs-v u-mt8"><strong>Worth checking yourself:</strong>
               <ul style="margin:5px 0 0;padding-left:18px">
                 {% for c in a.concerns %}<li>{{ c }}</li>{% endfor %}
               </ul>
             </div>
           {% endif %}
           {% if a.names|length or a.dates|length %}
-            <div class="qs-v" style="margin-top:8px;font-size:12px">
+            <div class="qs-v u-mt8 u-fs12">
               {% if a.names|length %}Names: {{ a.names|join(', ') }}.{% endif %}
               {% if a.dates|length %} Dates: {{ a.dates|join(', ') }}.{% endif %}
             </div>
@@ -409,8 +409,7 @@
     <form method="post" action="/admin/questionnaires/{{ row.id }}/reopen">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <label class="sr-only" for="qsNote">What should they change? (optional — for your own record)</label>
-      <input class="qs-in" id="qsNote" name="note" type="text" maxlength="500" style="margin-top:12px"
-             placeholder="What should they change? (optional — for your own record)">
+      <input class="qs-in u-mt12" id="qsNote" name="note" type="text" maxlength="500" placeholder="What should they change? (optional — for your own record)">
       <div class="qs-row"><button class="qs-btn qs-btn--ghost" type="submit">Re-open for the nominee</button></div>
     </form>
   </div>

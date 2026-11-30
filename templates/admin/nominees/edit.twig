@@ -6,7 +6,7 @@
   'nominee.winner': 'Marked as winner', 'nominee.runner_up': 'Marked as runner-up', 'nominee.photo.add': 'Photo added',
   'nominee.photo.primary': 'Main photo changed', 'nominee.photo.delete': 'Photo removed', 'nominee.link': 'Profile link changed',
   'nominee.merge': 'Merged', 'nominee.unmerge': 'Unmerged'} %}
-<p style="margin:0 0 12px"><a href="/admin/nominees?category={{ n.category_id }}">← {{ n.category }}</a></p>
+<p class="u-m0 u-mb12"><a href="/admin/nominees?category={{ n.category_id }}">← {{ n.category }}</a></p>
 <div class="nm-edit">
   <div class="ad-card">
     <div class="ad-card__head"><div class="ad-card__title">{{ n.name }}<small>{{ n.programme }} {{ n.year }} · {{ n.category }} · {{ n.vote_count|number_format }} vote{{ n.vote_count == 1 ? '' : 's' }} · {{ n.status|replace({'_': ' '})|capitalize }}</small></div></div>

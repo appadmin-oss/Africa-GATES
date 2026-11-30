@@ -87,7 +87,7 @@
     <form method="post" action="/admin/campaigns/{{ c.id }}">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
 
-      <div class="ad-card" style="margin-bottom:14px">
+      <div class="ad-card u-mb14">
         <label class="cp-f">
           <span>Subject line</span>
           <input name="subject" required maxlength="200" value="{{ c.subject }}">
@@ -156,7 +156,7 @@
           {% endfor %}
 
           {% if types[b.type].fields is empty %}
-            <p style="margin:0;font-size:12px;color:var(--cn-soft)">A horizontal rule. Nothing to edit.</p>
+            <p class="u-m0 u-fs12 u-c-soft">A horizontal rule. Nothing to edit.</p>
           {% endif %}
         </div>
       {% endfor %}
@@ -172,7 +172,7 @@
       <button class="ad-btn ad-btn--primary" type="submit"
         {{ c.status == 'sent' ? 'disabled' : '' }}>Save the copy</button>
       {% if c.status == 'sent' %}
-        <p class="cp-note" style="margin-top:8px">
+        <p class="cp-note u-mt8">
           This campaign has been sent. Its copy is the record of what went out, so it is
           frozen — start a new campaign to send something similar.
         </p>
@@ -180,7 +180,7 @@
     </form>
 
     {% if c.status != 'sent' %}
-      <form method="post" action="/admin/campaigns/{{ c.id }}" class="ad-card" style="margin-top:14px">
+      <form method="post" action="/admin/campaigns/{{ c.id }}" class="ad-card u-mt14">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         {# Re-post every existing block, then one more. Plain HTML, no JS. #}
         {% for i, b in blocks %}
@@ -210,13 +210,13 @@
 
   {# ── RIGHT: who it reaches, and the two previews ─────────────────────────── #}
   <div>
-    <div class="ad-card" style="margin-bottom:14px">
-      <h3 style="margin:0 0 4px;font-size:14px">Who this reaches</h3>
-      <p class="cp-note" style="margin-bottom:10px">
+    <div class="ad-card u-mb14">
+      <h3 class="u-m0 u-mb4 u-fs14">Who this reaches</h3>
+      <p class="cp-note u-mb10">
         Resolved from live voting cycles, minus anyone who unsubscribed and anyone this
         campaign already reached. Read this before approving.
       </p>
-      {% if why_empty %}<p class="cp-note" role="status" style="margin-bottom:10px"><b>{{ why_empty }}</b></p>{% endif %}
+      {% if why_empty %}<p class="cp-note u-mb10" role="status"><b>{{ why_empty }}</b></p>{% endif %}
       <div class="cp-kpis">
         <div class="cp-kpi">
           <div class="cp-kpi__l">Will be sent</div>
@@ -240,17 +240,17 @@
         </div>
       </div>
       {% if counts.ambiguous %}
-        <p class="cp-note" style="margin:0">
+        <p class="cp-note u-m0">
           Ambiguous means two approved nominations share a name in one cycle, so the address
           cannot be chosen safely — those are skipped, never guessed.
-          {% for pair in ambiguous %}<br><span style="font-size:12px">· {{ pair[0].name }} → {{ pair[1]|join(', ') }}</span>{% endfor %}
+          {% for pair in ambiguous %}<br><span class="u-fs12">· {{ pair[0].name }} → {{ pair[1]|join(', ') }}</span>{% endfor %}
         </p>
       {% endif %}
     </div>
 
-    <div class="ad-card" style="margin-bottom:14px">
-      <h3 style="margin:0 0 4px;font-size:14px">Size</h3>
-      <p class="cp-note" style="margin-bottom:6px">
+    <div class="ad-card u-mb14">
+      <h3 class="u-m0 u-mb4 u-fs14">Size</h3>
+      <p class="cp-note u-mb6">
         {{ bytes|number_format }} of {{ max_bytes|number_format }} bytes, measured against a
         deliberately long sample recipient. Gmail clips at about 102,400 and takes the footer
         — with the unsubscribe link — with it.
@@ -259,10 +259,10 @@
     </div>
 
     {% if c.status != 'sent' %}
-      <form method="post" action="/admin/campaigns/{{ c.id }}/test" class="ad-card" style="margin-bottom:14px">
+      <form method="post" action="/admin/campaigns/{{ c.id }}/test" class="ad-card u-mb14">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
-        <h3 style="margin:0 0 4px;font-size:14px">Send yourself one</h3>
-        <p class="cp-note" style="margin-bottom:8px">
+        <h3 class="u-m0 u-mb4 u-fs14">Send yourself one</h3>
+        <p class="cp-note u-mb8">
           A real email, personalised with a real nominee's data so the vote link and countdown
           are genuine. Subject gets a <code>[TEST]</code> prefix, and nothing is written to the
           send log — so this address stays eligible for the real run.
@@ -321,11 +321,11 @@
       </div>
       {% endif %}
 
-      <div class="ad-card" style="margin-bottom:14px">
-        <h3 style="margin:0 0 4px;font-size:14px">
+      <div class="ad-card u-mb14">
+        <h3 class="u-m0 u-mb4 u-fs14">
           {{ c.status == 'approved' ? 'Approved — ready to send' : 'Approve before sending' }}
         </h3>
-        <p class="cp-note" style="margin-bottom:8px">
+        <p class="cp-note u-mb8">
           {% if c.status == 'approved' %}
             Approved {{ c.approved_at ? c.approved_at|slice(0,16) : '' }}. Any edit clears this,
             because an approval is of specific words.
@@ -333,11 +333,11 @@
             The send button is disabled until this is approved. Read the numbers above first.
           {% endif %}
         </p>
-        <form method="post" action="/admin/campaigns/{{ c.id }}/approve" style="display:inline">
+        <form class="u-d-inline" method="post" action="/admin/campaigns/{{ c.id }}/approve">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <button class="ad-btn" type="submit" {{ c.status == 'approved' ? 'disabled' : '' }}>Approve</button>
         </form>
-        <form method="post" action="/admin/campaigns/{{ c.id }}/send" style="display:inline">
+        <form class="u-d-inline" method="post" action="/admin/campaigns/{{ c.id }}/send">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <button class="ad-btn ad-btn--primary" type="submit" data-confirm="Start sending this campaign to {{ counts.sendable|number_format }} people? The first go out at once and the rest follow automatically, and a sent email cannot be called back."
             {{ (c.status != 'approved' or problems or not site_ok or counts.sendable == 0) ? 'disabled' : '' }}>
@@ -352,8 +352,8 @@
       </div>
     {% endif %}
 
-    <details class="ad-card" style="margin-bottom:14px">
-      <summary style="cursor:pointer;font-size:13px;font-weight:700">The plain-text version</summary>
+    <details class="ad-card u-mb14">
+      <summary class="u-pointer u-fs13 u-fw-bold">The plain-text version</summary>
       <p class="cp-note" style="margin:8px 0">
         Generated from the same blocks, so it cannot go stale after an edit. Every link is
         spelled out, because a text client cannot show a label over a URL.
@@ -363,8 +363,8 @@
 
     {% if versions %}
       <details class="ad-card">
-        <summary style="cursor:pointer;font-size:13px;font-weight:700">Saved versions ({{ versions|length }})</summary>
-        <p class="cp-note" style="margin:8px 0 0">
+        <summary class="u-pointer u-fs13 u-fw-bold">Saved versions ({{ versions|length }})</summary>
+        <p class="cp-note u-m0 u-mt8">
           Every save is kept, so a campaign that went to eight hundred people can be quoted
           back exactly. The question that arrives later is always "what did you actually send me".
         </p>

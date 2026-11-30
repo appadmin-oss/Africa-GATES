@@ -101,9 +101,9 @@
 </div>
 
 {% if unpublished|length %}
-  <div class="iv-stat iv-stat--warn" style="margin-bottom:18px">
+  <div class="iv-stat iv-stat--warn u-mb18">
     <div class="iv-stat__k">Held, but the panel cannot see it</div>
-    <div class="iv-stat__n" style="font-size:13px; margin-top:8px">
+    <div class="iv-stat__n u-fs13 u-mt8">
       {{ unpublished|length }} interview{{ unpublished|length == 1 ? '' : 's' }} took place and no
       transcript was ever published, so as far as every judge is concerned the conversation never
       happened:
@@ -145,7 +145,7 @@
     </div>
   </div>
 
-  <div class="iv-f" style="margin-top:14px">
+  <div class="iv-f u-mt14">
     <label>Panel</label>
     <div class="iv-panel">
       {% for j in judges %}
@@ -156,7 +156,7 @@
     </div>
   </div>
 
-  <div class="iv-grid" style="margin-top:14px">
+  <div class="iv-grid u-mt14">
     <div class="iv-f">
       <label for="meet">Google Meet link (optional)</label>
       <input class="iv-in" id="meet" name="meet_url" type="text"
@@ -166,7 +166,7 @@
       {% if auto_meet %}
         <label><input type="checkbox" name="auto_meet" value="1" checked> Create the meeting in Google for me</label>
       {% else %}
-        <div class="iv-note" style="margin:0">{{ meet_why }}</div>
+        <div class="iv-note u-m0">{{ meet_why }}</div>
       {% endif %}
     </div>
   </div>

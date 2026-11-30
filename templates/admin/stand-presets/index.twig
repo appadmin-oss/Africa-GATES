@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<p style="margin:0 0 14px;font-size:14px;color:var(--cn-soft)">
+<p class="u-m0 u-mb14 u-fs14 u-c-soft">
   What we offer vendors, priced once. On an event's stands screen you pick a preset and say
   how many that hall has — the size, price and terms come from here.
   <strong>Editing a preset does not change an event that already uses it</strong>, because a
@@ -38,7 +38,7 @@
              switched to metres is a 36m² pitch nobody asked for. #}
           <p class="hint">Fill in the boxes for the unit you chose. The other pair is ignored.</p>
         </div>
-        <div><label for="n-quota">Usual number per event <small style="font-weight:500">(optional)</small></label>
+        <div><label for="n-quota">Usual number per event <small class="u-fw-medium">(optional)</small></label>
           <input type="number" name="default_quota" id="n-quota" min="0" max="10000" value="0">
           <p class="hint">Just pre-fills the quota box. How many fit is always a fact about the room.</p>
         </div>
@@ -55,7 +55,7 @@
 
       <div class="row">
         <div><label for="n-price">Price (₦)</label><input type="text" name="price_naira" id="n-price" placeholder="10k"></div>
-        <div><label for="n-dep">Deposit (₦) <small style="font-weight:500">(optional)</small></label><input type="text" name="deposit_naira" id="n-dep" placeholder="0"></div>
+        <div><label for="n-dep">Deposit (₦) <small class="u-fw-medium">(optional)</small></label><input type="text" name="deposit_naira" id="n-dep" placeholder="0"></div>
       </div>
 
       <div><label for="n-note">What it is</label>
@@ -67,7 +67,7 @@
         <div><label class="checkbox"><input type="checkbox" name="step_free" value="1"> Step-free pitch</label></div>
       </div>
     </div></div>
-    <div class="ad-card__body" style="padding-top:0"><div class="ad-form__actions" style="justify-content:flex-end">
+    <div class="ad-card__body u-pt0"><div class="ad-form__actions u-jc-end">
       <button class="ad-btn ad-btn--primary" type="submit">Add preset</button>
     </div></div>
   </div>
@@ -81,8 +81,8 @@
     <thead><tr>
       <th scope="col">Preset</th>
       <th scope="col">Size</th>
-      <th scope="col" style="text-align:right">Floor</th>
-      <th scope="col" style="text-align:right">Price</th>
+      <th class="u-ta-right" scope="col">Floor</th>
+      <th class="u-ta-right" scope="col">Price</th>
       <th scope="col">Terms</th>
       <th scope="col" class="col-actions">Actions</th>
     </tr></thead>
@@ -93,23 +93,23 @@
         <td>
           <strong>{{ r.name }}</strong>
           {% if not r.is_active %} <span class="ad-chip ad-chip--grey">retired</span>{% endif %}
-          {% if r.note %}<br><span style="font-size:12px;color:var(--cn-soft)">{{ r.note }}</span>{% endif %}
+          {% if r.note %}<br><span class="u-fs12 u-c-soft">{{ r.note }}</span>{% endif %}
         </td>
-        <td style="font-variant-numeric:tabular-nums">{{ p.label }}
-          <br><span style="font-size:12px;color:var(--cn-soft)">{{ categories[r.category]|default(r.category) }}</span></td>
-        <td style="text-align:right;font-variant-numeric:tabular-nums">{{ p.area }} m²</td>
-        <td style="text-align:right;font-variant-numeric:tabular-nums">
-          {% if r.price_naira %}₦{{ r.price_naira|number_format }}{% else %}<span style="color:var(--cn-soft)">not priced</span>{% endif %}
-          {% if r.deposit_naira %}<br><span style="font-size:11px;color:var(--cn-soft)">₦{{ r.deposit_naira|number_format }} deposit</span>{% endif %}
+        <td class="u-tnum">{{ p.label }}
+          <br><span class="u-fs12 u-c-soft">{{ categories[r.category]|default(r.category) }}</span></td>
+        <td class="u-ta-right u-tnum">{{ p.area }} m²</td>
+        <td class="u-ta-right u-tnum">
+          {% if r.price_naira %}₦{{ r.price_naira|number_format }}{% else %}<span class="u-c-soft">not priced</span>{% endif %}
+          {% if r.deposit_naira %}<br><span class="u-fs11 u-c-soft">₦{{ r.deposit_naira|number_format }} deposit</span>{% endif %}
         </td>
-        <td style="font-size:12px">
+        <td class="u-fs12">
           {% if r.includes_power %}<span class="ad-chip ad-chip--blue">power</span>{% endif %}
           {% if r.step_free %}<span class="ad-chip ad-chip--green">step-free</span>{% endif %}
-          {% if r.default_quota %}<br><span style="color:var(--cn-soft)">usually {{ r.default_quota }}</span>{% endif %}
+          {% if r.default_quota %}<br><span class="u-c-soft">usually {{ r.default_quota }}</span>{% endif %}
         </td>
         <td class="col-actions">
           <details class="ad-photo-edit">
-            <summary class="ad-btn ad-btn--sm" style="cursor:pointer">Edit</summary>
+            <summary class="ad-btn ad-btn--sm u-pointer">Edit</summary>
             <form class="ad-form" method="post" action="/admin/stand-presets/{{ r.id }}"
                   style="margin-top:10px;min-width:280px;text-align:left">
               <input type="hidden" name="_token" value="{{ csrf_token }}">
@@ -141,13 +141,13 @@
             </form>
           </details>
           {% if r.is_active %}
-          <form method="post" action="/admin/stand-presets/{{ r.id }}/retire" style="display:inline">
+          <form class="u-d-inline" method="post" action="/admin/stand-presets/{{ r.id }}/retire">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
             <button class="ad-btn ad-btn--sm" type="submit"
               data-confirm="Retire “{{ r.name }}”? It stops being offerable on new events. Nothing already sold changes.">Retire</button>
           </form>
           {% else %}
-          <form method="post" action="/admin/stand-presets/{{ r.id }}/restore" style="display:inline">
+          <form class="u-d-inline" method="post" action="/admin/stand-presets/{{ r.id }}/restore">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
             <button class="ad-btn ad-btn--sm" type="submit">Restore</button>
           </form>
@@ -155,7 +155,7 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="6" style="text-align:center;color:var(--cn-soft);padding:30px">No presets yet — add the first one above.</td></tr>
+      <tr><td class="u-ta-center u-c-soft u-p30" colspan="6">No presets yet — add the first one above.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -33,19 +33,19 @@
   composed on a schedule from what the site is doing, and sent only to confirmed subscribers.
 </p>
 
-<form method="post" action="/admin/campaigns/new" class="ad-card ad-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px">
+<form method="post" action="/admin/campaigns/new" class="ad-card ad-form u-d-flex u-gap10 u-wrap u-ai-end u-mb16">
   <input type="hidden" name="_token" value="{{ csrf_token }}">
   <label style="flex:1 1 220px">
-    <span style="display:block;font-size:12px;font-weight:700;color:var(--cn-soft);margin-bottom:4px">Name</span>
-    <input type="text" name="name" required maxlength="160" placeholder="Voting extension — November 2026" style="width:100%">
+    <span class="u-d-block u-fs12 u-fw-bold u-c-soft u-mb4">Name</span>
+    <input class="u-w100" type="text" name="name" required maxlength="160" placeholder="Voting extension — November 2026">
   </label>
   <label style="flex:2 1 320px">
-    <span style="display:block;font-size:12px;font-weight:700;color:var(--cn-soft);margin-bottom:4px">Subject line</span>
-    <input type="text" name="subject" required maxlength="200" placeholder="Finish strong — voting closes soon" style="width:100%">
+    <span class="u-d-block u-fs12 u-fw-bold u-c-soft u-mb4">Subject line</span>
+    <input class="u-w100" type="text" name="subject" required maxlength="200" placeholder="Finish strong — voting closes soon">
   </label>
   <label style="flex:1 1 200px">
-    <span style="display:block;font-size:12px;font-weight:700;color:var(--cn-soft);margin-bottom:4px">Start from</span>
-    <select name="starter" style="width:100%">
+    <span class="u-d-block u-fs12 u-fw-bold u-c-soft u-mb4">Start from</span>
+    <select class="u-w100" name="starter">
       <option value="general" selected>A general message (no countdown)</option>
       <option value="voting">Final hours voting push</option>
     </select>
@@ -72,19 +72,19 @@
       {% for c in campaigns %}
         <tr>
           <td>
-            <a href="/admin/campaigns/{{ c.id }}" style="font-weight:700">{{ c.name }}</a><br>
-            <span style="color:var(--cn-soft);font-size:12px"><code>{{ c.slug }}</code></span>
+            <a class="u-fw-bold" href="/admin/campaigns/{{ c.id }}">{{ c.name }}</a><br>
+            <span class="u-c-soft u-fs12"><code>{{ c.slug }}</code></span>
           </td>
           <td>{{ c.subject }}</td>
           <td><span class="cp-pill cp-{{ c.status }}">{{ statuses[c.status]|default(c.status) }}</span></td>
           <td>{{ c.sent_count ? (c.sent_count|number_format) : '—' }}</td>
-          <td style="color:var(--cn-soft);font-size:12px">{{ c.updated_at ? (c.updated_at|slice(0,16)) : '—' }}</td>
+          <td class="u-c-soft u-fs12">{{ c.updated_at ? (c.updated_at|slice(0,16)) : '—' }}</td>
         </tr>
       {% endfor %}
     </tbody>
   </table>
 {% else %}
-  <p style="color:var(--cn-soft)">No campaigns yet. Without one, the broadcast sends the fixed
+  <p class="u-c-soft">No campaigns yet. Without one, the broadcast sends the fixed
   final-hours message; starting a campaign here copies the same words in as a draft you
   can edit.</p>
 {% endif %}

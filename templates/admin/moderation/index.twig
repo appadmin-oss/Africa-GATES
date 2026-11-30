@@ -14,12 +14,12 @@
 <p style="margin:0 0 16px;font-size:13px;color:var(--cn-soft);max-width:60ch">
   Posts are auto-moderated on submit — clean content goes live instantly and obvious spam is blocked outright.
   Only borderline items wait here for a human decision, so there's nothing to approve unless something lands in the grey area.
-  {% if pending == 0 %}<strong style="color:var(--cn-green)">Nothing pending — the filter is keeping up.</strong>{% endif %}
+  {% if pending == 0 %}<strong class="u-c-green">Nothing pending — the filter is keeping up.</strong>{% endif %}
 </p>
 
 {% macro verdict(score, reason) %}
   <span style="font-family:monospace;font-size:11px;color:var(--cn-red-ink)">AI {{ (score|default(0) * 100)|round }}%</span>
-  {% if reason %}<span style="font-size:11px;color:var(--cn-soft)"> · {{ reason }}</span>{% endif %}
+  {% if reason %}<span class="u-fs11 u-c-soft"> · {{ reason }}</span>{% endif %}
 {% endmacro %}
 {% import _self as ui %}
 
@@ -41,19 +41,19 @@
   <div style="display:flex;gap:14px;border:1px solid var(--cn-line-card);border-radius:10px;padding:14px;margin-bottom:10px">
     {# The image is what a reviewer most needs to judge, so it opens at full size. #}
     {% if a.image %}<a href="{{ a.image_full|default(a.image) }}" target="_blank" rel="noopener" style="flex:none" aria-label="Open the ad image full size (new tab)"><img src="{{ a.image }}" alt="" width="128" height="128" style="display:block;width:128px;height:128px;object-fit:cover;border-radius:8px"></a>{% endif %}
-    <div style="min-width:0">
-      <div style="font-size:12px;color:var(--cn-soft)">{{ a.advertiser }}{% if a.trial %} · free trial{% endif %} · {{ a.placements|join(', ') }}</div>
-      <div style="font-size:14px;font-weight:700;color:var(--cn-ink);margin-top:2px">{{ a.headline }}</div>
-      <div style="font-size:14px;line-height:1.6;color:var(--cn-ink);margin-top:2px">{{ a.body }}</div>
-      {% if a.offer %}<div style="font-size:13px;color:var(--cn-ink);margin-top:2px">Offer: {{ a.offer }}{% if a.offer_code %} · {{ a.offer_code }}{% endif %}</div>{% endif %}
+    <div class="u-minw0">
+      <div class="u-fs12 u-c-soft">{{ a.advertiser }}{% if a.trial %} · free trial{% endif %} · {{ a.placements|join(', ') }}</div>
+      <div class="u-fs14 u-fw-bold u-c-ink u-mt2">{{ a.headline }}</div>
+      <div class="u-fs14 u-lh16 u-c-ink u-mt2">{{ a.body }}</div>
+      {% if a.offer %}<div class="u-fs13 u-c-ink u-mt2">Offer: {{ a.offer }}{% if a.offer_code %} · {{ a.offer_code }}{% endif %}</div>{% endif %}
       {# A video is judged by WATCHING it: nothing on this host can inspect one by machine
          (Services\Ads\AdVideo), so the person approving is the whole of the check. #}
       {% if a.video %}<p class="mod-vid">Video, {{ a.video_seconds }} seconds. Watch all of it, with sound, before approving.<br><video controls preload="metadata" playsinline width="240" height="240"{% if a.image %} poster="{{ a.image }}"{% endif %}><source src="{{ a.video }}" type="video/mp4"></video></p>{% endif %}
       <div style="font-size:12px;color:var(--cn-soft);margin:6px 0 4px">{{ a.cta }} → <span style="overflow-wrap:anywhere">{{ a.url }}</span> · {{ a.created_at }}</div>
-      <div style="font-size:12px;color:var(--cn-soft);margin:0 0 4px">{{ a.category }} · ARCON: {{ a.arcon_ref ?: 'none given' }}{% if a.nafdac_ref %} · NAFDAC: {{ a.nafdac_ref }}{% endif %}{% if a.licence_ref %} · Licence: {{ a.licence_ref }}{% endif %}</div>
-      {% if a.flags %}<div style="font-size:12px;font-weight:700;color:var(--cn-ink);margin:0 0 8px">Check: {{ a.flags|join(' · ') }}</div>{% endif %}
-      <form method="post" action="/admin/moderation/ad/{{ a.id }}/approve" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve</button></form>
-      <form method="post" action="/admin/moderation/ad/{{ a.id }}/remove" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Refuse this ad? The advertiser sees the reason you give, so make it something they can fix.">Refuse</button></form>
+      <div class="u-fs12 u-c-soft u-m0 u-mb4">{{ a.category }} · ARCON: {{ a.arcon_ref ?: 'none given' }}{% if a.nafdac_ref %} · NAFDAC: {{ a.nafdac_ref }}{% endif %}{% if a.licence_ref %} · Licence: {{ a.licence_ref }}{% endif %}</div>
+      {% if a.flags %}<div class="u-fs12 u-fw-bold u-c-ink u-m0 u-mb8">Check: {{ a.flags|join(' · ') }}</div>{% endif %}
+      <form class="u-d-inline" method="post" action="/admin/moderation/ad/{{ a.id }}/approve"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve</button></form>
+      <form class="u-d-inline" method="post" action="/admin/moderation/ad/{{ a.id }}/remove"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Refuse this ad? The advertiser sees the reason you give, so make it something they can fix.">Refuse</button></form>
     </div>
   </div>
   {% endfor %}
@@ -67,12 +67,12 @@
   {% for a in ads_reported %}
   <div style="display:flex;gap:14px;border:1px solid var(--cn-line-card);border-radius:10px;padding:14px;margin-bottom:10px">
     {% if a.image %}<a href="{{ a.image_full|default(a.image) }}" target="_blank" rel="noopener" style="flex:none" aria-label="Open the ad image full size (new tab)"><img src="{{ a.image }}" alt="" width="96" height="96" style="display:block;width:96px;height:96px;object-fit:cover;border-radius:8px"></a>{% endif %}
-    <div style="min-width:0">
-      <div style="font-size:12px;color:var(--cn-soft)">{{ a.advertiser }} · {{ a.reports }} report(s)</div>
-      <div style="font-size:14px;font-weight:700;color:var(--cn-ink);margin-top:2px">{{ a.headline }}</div>
+    <div class="u-minw0">
+      <div class="u-fs12 u-c-soft">{{ a.advertiser }} · {{ a.reports }} report(s)</div>
+      <div class="u-fs14 u-fw-bold u-c-ink u-mt2">{{ a.headline }}</div>
       {% if a.video %}<p class="mod-vid">Video, {{ a.video_seconds }} seconds.<br><video controls preload="metadata" playsinline width="200" height="200"{% if a.image %} poster="{{ a.image }}"{% endif %}><source src="{{ a.video }}" type="video/mp4"></video></p>{% endif %}
       <div style="font-size:13px;color:var(--cn-ink);margin:2px 0 6px">{% for why, n in a.reasons %}{{ why }} ({{ n }}){% if not loop.last %} · {% endif %}{% endfor %}</div>
-      <form method="post" action="/admin/moderation/ad/{{ a.id }}/remove" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Take this ad down? It stops at once. The advertiser sees the reason you give and can fix it.">Take down</button></form>
+      <form class="u-d-inline" method="post" action="/admin/moderation/ad/{{ a.id }}/remove"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Take this ad down? It stops at once. The advertiser sees the reason you give and can fix it.">Take down</button></form>
     </div>
   </div>
   {% endfor %}
@@ -83,9 +83,9 @@
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Messages of support<small>{{ vote_messages|length }} awaiting review · shown on a nominee's page once approved</small></div></div><div class="ad-card__body">
   {% for m in vote_messages %}
   <div style="border:1px solid var(--cn-line-card);border-left:3px solid {{ m.status == 'pending' ? '#a47306' : 'var(--cn-red-ink)' }};border-radius:0 10px 10px 0;padding:14px;margin-bottom:10px">
-    <div style="font-size:14px;line-height:1.6;color:var(--cn-ink)">{{ m.body }}</div>
+    <div class="u-fs14 u-lh16 u-c-ink">{{ m.body }}</div>
     <div style="font-size:11px;color:var(--cn-soft);margin:7px 0 9px">
-      about <strong style="color:var(--cn-ink)">{{ m.nominee_name|default('nominee #' ~ m.nominee_id) }}</strong>
+      about <strong class="u-c-ink">{{ m.nominee_name|default('nominee #' ~ m.nominee_id) }}</strong>
       · {{ m.source == 'paid' ? 'paid vote' : 'free vote' }}
       · {{ m.created_at }}
       {# The name is shown to the MODERATOR whatever the voter chose, because a
@@ -96,12 +96,12 @@
       {# Reader reports, and they sort this list. A message readers flagged is the one
          with a person on the other end of the delay — the classifier cleared it and
          people who can see who it is about disagreed. #}
-      {% if m.reports %}· <span style="font-weight:700;color:var(--cn-red-ink)">⚑ {{ m.reports }} reader {{ m.reports == 1 ? 'report' : 'reports' }}</span>{% endif %}
-      {% if m.mod_score is not null %} · {{ ui.verdict(m.mod_score, m.mod_reason) }}{% elseif m.mod_reason %} · <span style="font-size:11px">{{ m.mod_reason }}</span>{% endif %}
+      {% if m.reports %}· <span class="u-fw-bold u-c-redink">⚑ {{ m.reports }} reader {{ m.reports == 1 ? 'report' : 'reports' }}</span>{% endif %}
+      {% if m.mod_score is not null %} · {{ ui.verdict(m.mod_score, m.mod_reason) }}{% elseif m.mod_reason %} · <span class="u-fs11">{{ m.mod_reason }}</span>{% endif %}
     </div>
-    <form method="post" action="/admin/moderation/vote_message/{{ m.id }}/approve" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve &amp; publish</button></form>
-    <form method="post" action="/admin/moderation/vote_message/{{ m.id }}/remove" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Remove this message? The author is not told, and it leaves this queue — so there is no button here to put it back. It is marked rejected rather than deleted, but recovering it means going into the database.">Remove</button></form>
-    <form method="post" action="/admin/moderation/vote_message/{{ m.id }}/recheck" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" title="Run the current AI moderation pipeline again and apply its verdict">✦ AI re-check</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/vote_message/{{ m.id }}/approve"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve &amp; publish</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/vote_message/{{ m.id }}/remove"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Remove this message? The author is not told, and it leaves this queue — so there is no button here to put it back. It is marked rejected rather than deleted, but recovering it means going into the database.">Remove</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/vote_message/{{ m.id }}/recheck"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" title="Run the current AI moderation pipeline again and apply its verdict">✦ AI re-check</button></form>
   </div>
   {% endfor %}
 </div></div>
@@ -111,12 +111,12 @@
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Quarantined threads<small>{{ threads|length }} awaiting review</small></div></div><div class="ad-card__body">
   {% for t in threads %}
   <div style="border:1px solid var(--cn-line-card);border-radius:10px;padding:14px;margin-bottom:10px">
-    <div style="font-weight:700;color:var(--cn-ink)">{{ t.title }}</div>
+    <div class="u-fw-bold u-c-ink">{{ t.title }}</div>
     <div style="font-size:13px;color:var(--cn-soft);margin:4px 0">{{ t.body|slice(0,280) }}{% if t.body|length > 280 %}…{% endif %}</div>
-    <div style="font-size:11px;color:var(--cn-soft);margin-bottom:8px">by {{ t.author_name }} · {{ t.created_at }} · {{ ui.verdict(t.ai_score, '') }}</div>
-    <form method="post" action="/admin/moderation/thread/{{ t.id }}/approve" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve &amp; publish</button></form>
-    <form method="post" action="/admin/moderation/thread/{{ t.id }}/remove" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Remove this thread? The author is not told, and it leaves this queue — so there is no button here to put it back. It is marked rejected rather than deleted, but recovering it means going into the database.">Remove</button></form>
-    <form method="post" action="/admin/moderation/thread/{{ t.id }}/recheck" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" title="Run the current AI moderation pipeline again and apply its verdict">✦ AI re-check</button></form>
+    <div class="u-fs11 u-c-soft u-mb8">by {{ t.author_name }} · {{ t.created_at }} · {{ ui.verdict(t.ai_score, '') }}</div>
+    <form class="u-d-inline" method="post" action="/admin/moderation/thread/{{ t.id }}/approve"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve &amp; publish</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/thread/{{ t.id }}/remove"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Remove this thread? The author is not told, and it leaves this queue — so there is no button here to put it back. It is marked rejected rather than deleted, but recovering it means going into the database.">Remove</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/thread/{{ t.id }}/recheck"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" title="Run the current AI moderation pipeline again and apply its verdict">✦ AI re-check</button></form>
   </div>
   {% endfor %}
 </div></div>
@@ -126,11 +126,11 @@
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Quarantined comments &amp; replies<small>{{ comments|length }} awaiting review</small></div></div><div class="ad-card__body">
   {% for c in comments %}
   <div style="border:1px solid var(--cn-line-card);border-radius:10px;padding:14px;margin-bottom:10px">
-    <div style="font-size:14px;color:var(--cn-ink)">{{ c.body }}</div>
+    <div class="u-fs14 u-c-ink">{{ c.body }}</div>
     <div style="font-size:11px;color:var(--cn-soft);margin:6px 0 8px">by {{ c.author_name }} · on {{ c.target_type }} #{{ c.target_id }} · {{ c.created_at }} · {{ ui.verdict(c.ai_score, c.ai_reason) }}</div>
-    <form method="post" action="/admin/moderation/comment/{{ c.id }}/approve" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve</button></form>
-    <form method="post" action="/admin/moderation/comment/{{ c.id }}/remove" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Remove this comment? The author is not told, and it leaves this queue — so there is no button here to put it back. It is marked rejected rather than deleted, but recovering it means going into the database.">Remove</button></form>
-    <form method="post" action="/admin/moderation/comment/{{ c.id }}/recheck" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" title="Run the current AI moderation pipeline again and apply its verdict">✦ AI re-check</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/comment/{{ c.id }}/approve"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/comment/{{ c.id }}/remove"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Remove this comment? The author is not told, and it leaves this queue — so there is no button here to put it back. It is marked rejected rather than deleted, but recovering it means going into the database.">Remove</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/comment/{{ c.id }}/recheck"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" title="Run the current AI moderation pipeline again and apply its verdict">✦ AI re-check</button></form>
   </div>
   {% endfor %}
 </div></div>
@@ -145,12 +145,12 @@
 {% if recent_log|length %}
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Recent automatic decisions<small>What the filter did, most recent first</small></div></div><div class="ad-card__body">
   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr style="text-align:left;color:var(--cn-soft)">
+    <thead><tr class="u-ta-left u-c-soft">
       <th scope="col" style="padding:6px 8px">When</th><th scope="col" style="padding:6px 8px">Target</th><th scope="col" style="padding:6px 8px">Decision</th><th scope="col" style="padding:6px 8px">Provider</th><th scope="col" style="padding:6px 8px">Score</th><th scope="col" style="padding:6px 8px">Reason</th>
     </tr></thead>
     <tbody>
     {% for l in recent_log %}
-      <tr style="border-top:1px solid var(--cn-line-card)">
+      <tr class="u-bt">
         <td style="padding:6px 8px;white-space:nowrap;color:var(--cn-soft)">{{ l.created_at }}</td>
         <td style="padding:6px 8px">{{ l.target_type }} #{{ l.target_id }}</td>
         <td style="padding:6px 8px"><span style="font-weight:700;color:{{ l.decision == 'allow' ? 'var(--cn-green)' : (l.decision == 'reject' ? 'var(--cn-red-ink)' : '#a47306') }}">{{ l.decision }}</span></td>

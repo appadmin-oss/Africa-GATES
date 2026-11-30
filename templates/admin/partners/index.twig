@@ -20,21 +20,21 @@
       {% for r in rows %}
       <tr>
         <td><strong>{{ r.org_name }}</strong></td>
-        <td>{{ ui.cell(r.contact_name, 24, 'Contact') }}<div style="font-size:12px;color:var(--cn-ink-3)">{{ ui.cell(r.contact_email, 26, 'Contact email') }}{% if r.contact_phone %} · {{ r.contact_phone }}{% endif %}</div></td>
+        <td>{{ ui.cell(r.contact_name, 24, 'Contact') }}<div class="u-fs12 u-c-ink3">{{ ui.cell(r.contact_email, 26, 'Contact email') }}{% if r.contact_phone %} · {{ r.contact_phone }}{% endif %}</div></td>
         <td style="max-width:280px">{{ ui.cell(r.message, 70, 'Message from ' ~ r.org_name) }}</td>
         <td><span class="ad-chip ad-chip--grey">{{ r.partnership_type|default('—')|capitalize }}</span></td>
-        <td style="font-size:12px;color:var(--cn-ink-3);font-family:'Space Mono',monospace">{{ r.created_at|slice(0,16) }}</td>
+        <td class="u-fs12 u-c-ink3 u-code">{{ r.created_at|slice(0,16) }}</td>
         <td>
           {% set chip = {'new':'blue','in_review':'gold','converted':'green','closed':'grey'}[r.status]|default('grey') %}
           <span class="ad-chip ad-chip--{{ chip }}">{{ r.status|replace({'_':' '})|capitalize }}</span>
         </td>
         <td class="col-actions">
-          {% if r.status != 'in_review' %}<form method="post" action="/admin/partners/{{ r.id }}/in_review" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs" type="submit">Review</button></form>{% endif %}
-          {% if r.status != 'converted' %}<form method="post" action="/admin/partners/{{ r.id }}/converted" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs ad-btn--primary" type="submit">Won</button></form>{% endif %}
-          {% if r.status != 'closed' %}<form method="post" action="/admin/partners/{{ r.id }}/closed" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs ad-btn--danger" type="submit">Close</button></form>{% endif %}
+          {% if r.status != 'in_review' %}<form class="u-d-inline" method="post" action="/admin/partners/{{ r.id }}/in_review"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs" type="submit">Review</button></form>{% endif %}
+          {% if r.status != 'converted' %}<form class="u-d-inline" method="post" action="/admin/partners/{{ r.id }}/converted"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs ad-btn--primary" type="submit">Won</button></form>{% endif %}
+          {% if r.status != 'closed' %}<form class="u-d-inline" method="post" action="/admin/partners/{{ r.id }}/closed"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs ad-btn--danger" type="submit">Close</button></form>{% endif %}
         </td>
       </tr>
-      {% else %}<tr><td colspan="7" style="text-align:center;color:var(--cn-soft);padding:30px">No enquiries yet.</td></tr>{% endfor %}
+      {% else %}<tr><td class="u-ta-center u-c-soft u-p30" colspan="7">No enquiries yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div></div>

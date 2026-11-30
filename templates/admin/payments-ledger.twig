@@ -102,9 +102,9 @@
   </p>
   <form method="post" action="/admin/payments/ledger" class="gl-row">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
-    <label for="gl-days" style="font-size:13px">Last</label>
+    <label class="u-fs13" for="gl-days">Last</label>
     <input class="gl-in" id="gl-days" type="number" name="days" min="1" max="{{ max_days }}" value="{{ days }}">
-    <span style="font-size:13px">days</span>
+    <span class="u-fs13">days</span>
     <button class="gl-btn gl-btn--go" type="submit" {{ providers ? '' : 'disabled' }}>Read Paystack</button>
   </form>
 </div>
@@ -113,7 +113,7 @@
   {% set c = result.counts %}
   {% set n = result.naira %}
 
-  <p class="gl-card__note" style="margin:0 0 10px">
+  <p class="gl-card__note u-m0 u-mb10">
     Read {{ result.at }} — {{ result.from }} to {{ result.to }} ({{ result.days }} days).
   </p>
 
@@ -172,7 +172,7 @@
           <tr>
             <td class="gl-mono">{{ r.gateway.reference }}</td>
             <td class="gl-mono">₦{{ r.gateway.amount|number_format }}</td>
-            <td>{{ r.gateway.email }}{% if r.gateway.name %}<br><span style="color:var(--cn-soft)">{{ r.gateway.name }}</span>{% endif %}</td>
+            <td>{{ r.gateway.email }}{% if r.gateway.name %}<br><span class="u-c-soft">{{ r.gateway.name }}</span>{% endif %}</td>
             <td>{{ r.gateway.channel }}</td>
             <td class="gl-mono">{{ r.gateway.paid_at }}</td>
           </tr>
@@ -201,8 +201,8 @@
           <tr>
             <td class="gl-mono">{{ r.gateway.reference }}</td>
             <td><span class="gl-tag">{{ r.local.ledger }}</span></td>
-            <td class="gl-mono">₦{{ r.gateway.amount|number_format }}<br><span style="color:var(--cn-soft)">{{ r.gateway.status }}</span></td>
-            <td class="gl-mono">₦{{ r.local.amount|number_format }}<br><span style="color:var(--cn-soft)">{{ r.local.status }}</span></td>
+            <td class="gl-mono">₦{{ r.gateway.amount|number_format }}<br><span class="u-c-soft">{{ r.gateway.status }}</span></td>
+            <td class="gl-mono">₦{{ r.local.amount|number_format }}<br><span class="u-c-soft">{{ r.local.status }}</span></td>
             <td><ul class="gl-why">{% for w in r.why %}<li>{{ w }}</li>{% endfor %}</ul></td>
           </tr>
         {% endfor %}
@@ -245,7 +245,7 @@
   {% if c.agreed %}
     <div class="gl-card gl-card--ok">
       <h2>Both books agree <span class="gl-n">({{ c.agreed }})</span></h2>
-      <p class="gl-card__note" style="margin:0">
+      <p class="gl-card__note u-m0">
         ₦{{ n.agreed|number_format }} across {{ c.agreed }} charge(s), matched by reference with the
         same amount and a settled status on our side. Nothing to do.
       </p>

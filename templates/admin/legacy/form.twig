@@ -27,7 +27,7 @@
       </div>
       <div class="row">
         <div><label for="f-award_count">Awards conferred</label><input type="number" name="award_count" id="f-award_count" value="{{ row.award_count|default(0) }}"></div>
-        <div style="display:flex;align-items:flex-end"><label class="checkbox"><input type="checkbox" name="is_published" {% if row.is_published %}checked{% endif %}> Published</label></div>
+        <div class="u-d-flex u-ai-end"><label class="checkbox"><input type="checkbox" name="is_published" {% if row.is_published %}checked{% endif %}> Published</label></div>
       </div>
       <div><label for="f-excerpt">Excerpt</label><textarea name="excerpt" id="f-excerpt" rows="2">{{ row.excerpt|default('') }}</textarea></div>
       <div><label for="f-full_content">Full content</label><textarea name="full_content" id="f-full_content" rows="8" data-richtext placeholder="Write the recap…">{{ row.full_content|default('') }}</textarea></div>
@@ -37,7 +37,7 @@
   <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Cover & gallery</div></div><div class="ad-card__body">
     <div class="ad-form">
       {% if row.cover_path %}
-        <div style="margin-bottom:10px"><img src="{{ row.cover_path }}" alt="Cover" style="width:200px;border-radius:8px;border:1px solid var(--cn-line-card)"></div>
+        <div class="u-mb10"><img src="{{ row.cover_path }}" alt="Cover" style="width:200px;border-radius:8px;border:1px solid var(--cn-line-card)"></div>
       {% endif %}
       <div><label>Replace cover</label>
         <label class="file-zone" data-file-zone>
@@ -62,7 +62,7 @@
     </div>
   </div></div>
 
-  <div style="display:flex;justify-content:flex-end;gap:10px">
+  <div class="u-d-flex u-jc-end u-gap10">
     <a class="ad-btn" href="/admin/legacy">Cancel</a>
     <button class="ad-btn ad-btn--primary" type="submit">Save event</button>
   </div>

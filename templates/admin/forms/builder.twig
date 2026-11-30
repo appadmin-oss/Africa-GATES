@@ -20,10 +20,10 @@
 
   <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Fields <small>add, configure, set conditional logic &amp; reorder</small></div></div><div class="ad-card__body">
     <div style="border:1px dashed var(--cn-ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--cn-green-wash)">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="u-d-flex u-ai-center u-gap8 u-wrap">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cn-ink)" stroke-width="2" aria-hidden="true"><path d="M12 3l2.1 5.4L19.5 10l-5.4 2.1L12 17l-2.1-4.9L4.5 10l5.4-1.6z"/></svg>
-        <strong style="font-size:13px">Generate fields with AI</strong>
-        <span style="font-size:12px;color:var(--cn-soft)">— describe the form; review before saving</span>
+        <strong class="u-fs13">Generate fields with AI</strong>
+        <span class="u-fs12 u-c-soft">— describe the form; review before saving</span>
       </div>
       <div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap">
         <label class="sr-only" for="aiFormPrompt">Describe the form</label>
@@ -33,42 +33,42 @@
         <button type="button" class="ad-btn ad-btn--primary ad-btn--sm" @click="aiGenerate(false)" x-bind:disabled="aiBusy" x-text="aiBusy ? 'Generating…' : 'Generate'"></button>
         <button type="button" class="ad-btn ad-btn--sm" @click="aiGenerate(true)" x-bind:disabled="aiBusy" title="Add the generated fields after the current ones">Append</button>
       </div>
-      <p role="alert" x-show="aiError" x-cloak x-text="aiError" style="color:var(--cn-red);font-size:13px;font-weight:600;margin:8px 0 0"></p>
+      <p class="u-c-red u-fs13 u-fw-semi u-m0 u-mt8" role="alert" x-show="aiError" x-cloak x-text="aiError"></p>
     </div>
     <template x-for="(f, i) in fields" :key="f._id">
       <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--cn-panel)">
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="u-d-flex u-gap8 u-ai-center u-wrap">
           <select x-model="f.type" aria-label="Field type" style="width:130px"><template x-for="t in types" :key="t"><option :value="t" x-text="t"></option></template></select>
           <input x-model="f.label" aria-label="Field label" placeholder="Field label" style="flex:1;min-width:160px">
-          <label style="font-size:12px;display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" x-model="f.required"> Required</label>
+          <label class="u-fs12 u-d-flex u-ai-center u-gap4 u-nowrap"><input type="checkbox" x-model="f.required"> Required</label>
           <button type="button" @click="up(i)" title="Move up" style="border:none;background:#eef2f0;border-radius:7px;width:30px;height:30px;cursor:pointer">↑</button>
           <button type="button" @click="down(i)" title="Move down" style="border:none;background:#eef2f0;border-radius:7px;width:30px;height:30px;cursor:pointer">↓</button>
           <button type="button" @click="remove(i)" title="Remove" aria-label="Remove field" style="border:none;background:var(--cn-red-wash);color:var(--cn-red-ink);font-weight:700;border-radius:7px;width:30px;height:30px;cursor:pointer">×</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div class="u-d-flex u-gap8 u-wrap u-mt8">
           <input x-model="f.placeholder" aria-label="Placeholder" placeholder="Placeholder" style="flex:1;min-width:140px">
           <input x-model="f.help" aria-label="Help text" placeholder="Help text" style="flex:1;min-width:140px">
         </div>
-        <div x-show="needsOptions(f.type)" x-cloak style="margin-top:8px">
-          <textarea x-model="f.optionsText" aria-label="Options, one per line" rows="3" placeholder="Options — one per line" style="width:100%"></textarea>
+        <div class="u-mt8" x-show="needsOptions(f.type)" x-cloak>
+          <textarea class="u-w100" x-model="f.optionsText" aria-label="Options, one per line" rows="3" placeholder="Options — one per line"></textarea>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <div class="u-d-flex u-gap8 u-wrap u-mt8">
           <input x-model="f.pattern" aria-label="Validation regex" placeholder="Validation regex (optional)" style="flex:1;min-width:160px">
           <input type="number" x-model="f.maxlength" aria-label="Max length" min="0" placeholder="Max length" style="width:120px">
         </div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
-          <span style="font-size:12px;color:var(--cn-soft)">Show only if</span>
+        <div class="u-d-flex u-gap8 u-ai-center u-mt8 u-wrap">
+          <span class="u-fs12 u-c-soft">Show only if</span>
           <select x-model="f.showIfField" aria-label="Show only when field" style="min-width:150px"><option value="">— always shown —</option><template x-for="o in fieldNames(i)" :key="o.name"><option :value="o.name" x-text="o.label"></option></template></select>
-          <span style="font-size:12px">equals</span>
+          <span class="u-fs12">equals</span>
           <input x-model="f.showIfValue" aria-label="Show only when value" placeholder="value" style="width:150px" :disabled="!f.showIfField">
         </div>
       </div>
     </template>
-    <button type="button" @click="add()" class="ad-btn" style="margin-top:4px">+ Add field</button>
-    <p style="font-size:12px;color:var(--cn-soft);margin:10px 0 0">Field types: text, email, tel, number, textarea, select, radio, checkbox, date, file. "Show only if" creates conditional logic; the regex + max length enforce validation (server-side too).</p>
+    <button type="button" @click="add()" class="ad-btn u-mt4">+ Add field</button>
+    <p class="u-fs12 u-c-soft u-m0 u-mt10">Field types: text, email, tel, number, textarea, select, radio, checkbox, date, file. "Show only if" creates conditional logic; the regex + max length enforce validation (server-side too).</p>
   </div></div>
 
-  <div style="display:flex;justify-content:flex-end;gap:10px">
+  <div class="u-d-flex u-jc-end u-gap10">
     <a class="ad-btn" href="/admin/forms">Cancel</a>
     <button class="ad-btn ad-btn--primary" type="submit">Save form</button>
   </div>

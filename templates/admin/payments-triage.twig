@@ -55,12 +55,12 @@
   other report. This is the only page that shows those.
 </details>
 
-<form method="get" action="/admin/payments" class="pt-row" style="margin-bottom:18px">
-  <span class="pt-sec" style="margin:0">Period</span>
+<form method="get" action="/admin/payments" class="pt-row u-mb18">
+  <span class="pt-sec u-m0">Period</span>
   {% for d in [7, 30, 90] %}
     <a class="ad-tab{{ days == d ? ' is-active' : '' }}" href="/admin/payments?days={{ d }}"{{ days == d ? ' aria-current="page"' : '' }}>Last {{ d }} days</a>
   {% endfor %}
-  <label style="font-size:13px;color:var(--cn-soft)">or the last
+  <label class="u-fs13 u-c-soft">or the last
     <input class="pt-in" type="number" name="days" min="1" max="3650" value="{{ days }}" style="width:90px"> days
   </label>
   <button class="pt-btn" type="submit">Show</button>
@@ -162,18 +162,18 @@
     </div>
   {% endif %}
 
-  <form method="post" action="/admin/payments/ledger" class="pt-row" style="margin-top:14px">
+  <form method="post" action="/admin/payments/ledger" class="pt-row u-mt14">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <input type="hidden" name="back" value="triage">
-    <label for="pt-ldays" style="font-size:13px;color:var(--cn-soft)">Compare the last</label>
+    <label class="u-fs13 u-c-soft" for="pt-ldays">Compare the last</label>
     <input id="pt-ldays" name="days" type="number" min="1" max="{{ ledger_days }}" value="{{ days }}"
            style="width:88px;padding:8px 10px;border:1px solid var(--cn-line-strong);border-radius:9px">
-    <span style="font-size:13px;color:var(--cn-soft)">days</span>
+    <span class="u-fs13 u-c-soft">days</span>
     <button class="pt-btn pt-btn--go" type="submit">Compare with Paystack now</button>
     <a class="pt-btn" href="/admin/payments/ledger?days={{ days }}"
        style="background:none;border:1px solid var(--cn-line-strong);color:var(--cn-ink);text-decoration:none">See it line by line</a>
   </form>
-  <p class="pt-lede" style="margin-top:8px">
+  <p class="pt-lede u-mt8">
     Read-only, and it makes up to twenty calls to Paystack — which is why it is a button rather
     than something this page does every time you open it.
   </p>
@@ -198,7 +198,7 @@
     <div class="pt-verdict pt-verdict--{{ lookup.verdict }}">{{ lookup.detail }}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px">
       <div>
-        <div class="pt-stat__k" style="margin-bottom:6px">What our database says</div>
+        <div class="pt-stat__k u-mb6">What our database says</div>
         {% if lookup.ours %}
           <div class="pt-kv"><span>Status</span><span class="pt-kv__v">{{ lookup.ours.status }}</span></div>
           <div class="pt-kv"><span>Amount</span><span class="pt-kv__v">₦{{ lookup.ours.amount_naira|number_format }}</span></div>
@@ -211,7 +211,7 @@
         {% endif %}
       </div>
       <div>
-        <div class="pt-stat__k" style="margin-bottom:6px">What the gateway says</div>
+        <div class="pt-stat__k u-mb6">What the gateway says</div>
         {% if lookup.gateway %}
           <div class="pt-kv"><span>Provider</span><span class="pt-kv__v">{{ lookup.gateway.provider }}</span></div>
           <div class="pt-kv"><span>Status</span><span class="pt-kv__v">{{ lookup.gateway.status }}</span></div>
@@ -247,7 +247,7 @@
     <span class="pt-kv__v {{ health.flutterwave ? 'pt-ok' : 'pt-warn' }}">{{ health.flutterwave ? 'set' : 'not set' }}</span></div>
 
   {% if health.cron_stale %}
-    <div class="pt-verdict pt-verdict--charged_unnoticed" style="margin-top:14px">
+    <div class="pt-verdict pt-verdict--charged_unnoticed u-mt14">
       <strong>Maintenance has not completed in the last hour.</strong> Reconciliation, automatic refunds,
       receipts for abandoned checkouts and automatic ticket answers all run from that one tick. If it is
       not running, none of them are — and every part of the code will look perfectly healthy, because
@@ -255,7 +255,7 @@
     </div>
   {% endif %}
   {% if not health.auto_refund and counts.refund_owed > 0 %}
-    <div class="pt-verdict pt-verdict--refund_owed" style="margin-top:14px">
+    <div class="pt-verdict pt-verdict--refund_owed u-mt14">
       Automatic refunds are switched off and {{ counts.refund_owed }} order(s) above are confirmed with no
       votes delivered. That is ₦{{ naira.refund_owed|number_format }} the platform is holding for votes it
       did not deliver, and nothing will send it back on its own.
@@ -288,7 +288,7 @@
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <input type="hidden" name="days" value="{{ days }}">
       <button class="pt-btn pt-btn--go" type="submit">Ask the gateway about all {{ askable }}</button>
-      <span style="font-size:12px;color:var(--cn-soft)">Read-only. Makes outbound calls; nothing is changed.</span>
+      <span class="u-fs12 u-c-soft">Read-only. Makes outbound calls; nothing is changed.</span>
     </form>
 
     {% if verified %}
@@ -313,7 +313,7 @@
          pay something is not a decision to take automatically either. Both ends
          of that need a person, so the row is shown and nothing else happens. #}
       {% if verified.underpaid|default([])|length > 0 %}
-        <div class="pt-verdict pt-verdict--refund_owed" style="margin-top:14px">
+        <div class="pt-verdict pt-verdict--refund_owed u-mt14">
           <strong>{{ verified.underpaid|length }} paid LESS than the order asked for.</strong>
           These are not repaired automatically — crediting the full quantity for a part-payment would
           put votes on a tally that nobody bought. Decide each one: top-up, partial delivery, or refund.
@@ -344,11 +344,11 @@
         {# No inline onsubmit: the site's CSP forbids inline handlers, and an admin
            screen is not the place to make an exception. Confirmation is wired from a
            nonced script below. #}
-        <form method="post" action="/admin/payments/repair" style="margin-top:16px" id="pt-repair">
+        <form class="u-mt16" method="post" action="/admin/payments/repair" id="pt-repair">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <button class="pt-btn pt-btn--fix" type="submit">
             Repair these {{ verified.charged|length }} order(s)</button>
-          <p class="pt-lede" style="margin-top:10px">
+          <p class="pt-lede u-mt10">
             Confirms each one and runs the normal delivery: votes are credited where they still can be,
             and anything that cannot mint becomes visible to the refund sweep. Nothing is decided
             silently — every order becomes either votes or money back. This repairs the damage, not the
@@ -385,12 +385,12 @@
     These the automatic sweep <em>can</em> see. If it has not acted on them, the reason is above:
     refunds switched off, or maintenance not running.
   </p>
-  <form method="post" action="/admin/payments/deliver" class="pt-row" style="margin-bottom:6px">
+  <form method="post" action="/admin/payments/deliver" class="pt-row u-mb6">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <input type="hidden" name="days" value="{{ days }}">
     <button class="pt-btn pt-btn--go" type="submit">Check Paystack, then deliver what can still be delivered</button>
   </form>
-  <p class="pt-lede" style="margin-bottom:14px">
+  <p class="pt-lede u-mb14">
     Each one is re-checked against the gateway before any votes are minted — the confirmed flag on
     these rows was written a while ago and this is the wrong place to trust it. Anything the gateway
     will not vouch for is left alone for the refund queue.

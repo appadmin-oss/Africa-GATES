@@ -7,9 +7,9 @@
 
 {% block content %}
 
-<p style="margin:0 0 14px;font-size:14px;color:var(--cn-soft)">
+<p class="u-m0 u-mb14 u-fs14 u-c-soft">
   The bot that sits in a judging interview, records it and hands the panel a transcript. It
-  runs on <a href="https://attendee.dev" target="_blank" rel="noopener noreferrer" style="color:var(--cn-ink);font-weight:600">Attendee</a>,
+  runs on <a class="u-c-ink u-fw-semi" href="https://attendee.dev" target="_blank" rel="noopener noreferrer">Attendee</a>,
   which you can use hosted or run yourself.
   {% if configured %}
     Currently pointed at <strong>{{ report.attendee_base_url.value ?: hosted_base }}</strong>{% if self_hosted %} (your own instance){% endif %}.
@@ -78,7 +78,7 @@
           {% endif %}
         </p>
         {% if report.attendee_api_key.source == 'settings' %}
-        <label class="checkbox" style="margin-top:6px"><input type="checkbox" name="clear[attendee_api_key]" value="1">
+        <label class="checkbox u-mt6"><input type="checkbox" name="clear[attendee_api_key]" value="1">
           Remove the stored key{% if report.attendee_api_key.shadowed_env %} (falls back to the environment variable){% endif %}</label>
         {% endif %}
       </div>
@@ -132,7 +132,7 @@
           <input type="text" name="attendee_stt_model" id="at-stt" maxlength="80"
                  value="{{ report.attendee_stt_model.source == 'settings' ? report.attendee_stt_model.value : '' }}"
                  placeholder="{{ settings.attendee_stt_model.default }}">
-          <p class="hint">Needs an OpenAI key set in <a href="/admin/settings" style="color:var(--cn-ink)">Settings</a>.
+          <p class="hint">Needs an OpenAI key set in <a class="u-c-ink" href="/admin/settings">Settings</a>.
             Without one the bot falls back to the meeting platform's own captions — worse, but
             not silent.</p>
         </div>
@@ -145,7 +145,7 @@
         </div>
       </div>
     </div></div>
-    <div class="ad-card__body" style="padding-top:0"><div class="ad-form__actions" style="justify-content:flex-end">
+    <div class="ad-card__body u-pt0"><div class="ad-form__actions u-jc-end">
       <button class="ad-btn ad-btn--primary" type="submit">Save</button>
     </div></div>
   </div>
@@ -162,7 +162,7 @@
   </form>
   </div>
   <div class="ad-card__body">
-    <p style="margin:0;font-size:13px;color:var(--cn-ink-3)">
+    <p class="u-m0 u-fs13 u-c-ink3">
       Everything that can be checked without the network is checked first, so a missing key
       or an <code>http://</code> base URL is never reported as “the host is unreachable”.
     </p>
@@ -171,7 +171,7 @@
 
 {# ── WHERE EACH VALUE IS COMING FROM ──────────────────────────────────────── #}
 <details class="ad-card">
-  <summary class="ad-card__head" style="cursor:pointer"><div class="ad-card__title">Where each value comes from
+  <summary class="ad-card__head u-pointer"><div class="ad-card__title">Where each value comes from
     <small>Open this when a value on the screen is not the one you expected.</small>
   </div></summary>
   <div class="ad-table-wrap">
@@ -180,7 +180,7 @@
       <tbody>
         {% for key, r in report %}
         <tr>
-          <td><strong>{{ r.label }}</strong><br><span style="font-size:12px;color:var(--cn-soft)"><code>{{ r.env }}</code></span></td>
+          <td><strong>{{ r.label }}</strong><br><span class="u-fs12 u-c-soft"><code>{{ r.env }}</code></span></td>
           <td>
             {% if r.source == 'settings' %}<span class="ad-chip ad-chip--green">saved here</span>
             {% elseif r.source == 'env' %}<span class="ad-chip ad-chip--blue">environment</span>
@@ -189,7 +189,7 @@
           </td>
           <td style="font-size:13px;color:var(--cn-ink-3);word-break:break-all">
             {{ r.value ?: '—' }}
-            {% if r.shadowed_env %}<br><span style="color:var(--cn-soft)">environment says {{ r.shadowed_env }} — not used</span>{% endif %}
+            {% if r.shadowed_env %}<br><span class="u-c-soft">environment says {{ r.shadowed_env }} — not used</span>{% endif %}
           </td>
         </tr>
         {% endfor %}

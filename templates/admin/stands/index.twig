@@ -118,7 +118,7 @@
 {# Only once somebody has applied: six zeros say nothing the call card below does not, and
    the console draws no zero counts (consoles-v7 README §8). #}
 {% if summary.total > 0 %}
-<div class="st-strip" style="margin-bottom:16px">
+<div class="st-strip u-mb16">
   <div class="st-strip__c"><div class="st-strip__n">{{ summary.total }}</div>
     <div class="st-strip__l">Applications</div></div>
   <div class="st-strip__c"><div class="st-strip__n">{{ summary.complete }}</div>
@@ -135,13 +135,13 @@
 {% endif %}
 
 {# ── 1 · THE PUBLISHED TERMS ───────────────────────────────────────────────── #}
-<div class="ad-card {% if call and call.locked_at %}st-locked{% endif %}" style="margin-bottom:16px">
+<div class="ad-card {% if call and call.locked_at %}st-locked{% endif %} u-mb16">
   <div class="ad-card__head"><div class="ad-card__title">The call
     <small>{{ call ? statuses[call.status]|default(call.status) : 'not created yet' }}</small></div></div>
   <div class="ad-card__body">
 
   {% if call and call.locked_at %}
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--cn-ink-3)">
+    <p class="u-m0 u-mb14 u-fs14 u-lh17 u-c-ink3">
       These terms were <strong>locked on {{ call.locked_at|slice(0,16) }}</strong> and cannot be
       edited. That is not a limitation of this screen — it is the mechanism. A rule that can be
       changed once you know who applied is not a rule, and every rejection made under this call
@@ -170,10 +170,10 @@
     </table>
 
     {% if call.intro %}
-      <div style="margin-top:14px;font-size:14px;line-height:1.7">{{ call.intro|nl2br }}</div>
+      <div class="u-mt14 u-fs14 u-lh17">{{ call.intro|nl2br }}</div>
     {% endif %}
 
-    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+    <div class="u-mt16 u-d-flex u-gap10 u-wrap">
       <a class="ad-btn ad-btn--sm" href="/events/{{ event.slug }}/stands" target="_blank" rel="noopener">
         View the public call page</a>
       {% if may_decide and call.status == 'open' %}
@@ -195,10 +195,9 @@
          Monday while still saying it closed on Friday. Different terms mean a new call,
          which is visible in a way that quietly editing a locked one would not be. #}
     {% if may_decide and call.status == 'closed' %}
-      <details style="margin-top:14px">
-        <summary class="ad-btn ad-btn--sm" style="cursor:pointer">Reopen this call</summary>
-        <form method="post" action="/admin/events/{{ event.id }}/stands/call/reopen"
-              style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+      <details class="u-mt14">
+        <summary class="ad-btn ad-btn--sm u-pointer">Reopen this call</summary>
+        <form class="u-mt12 u-d-flex u-gap10 u-wrap u-ai-end" method="post" action="/admin/events/{{ event.id }}/stands/call/reopen">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <div>
             <label for="stReopen">New closing date</label>
@@ -207,14 +206,14 @@
           </div>
           <button class="ad-btn ad-btn--sm" type="submit">Reopen</button>
         </form>
-        <p style="margin:10px 0 0;font-size:13px;line-height:1.7;color:var(--cn-ink-3)">
+        <p class="u-m0 u-mt10 u-fs13 u-lh17 u-c-ink3">
           The published terms do not change. Only the closing date moves — everything a
           vendor was shown when they applied stays exactly as it was.</p>
       </details>
     {% endif %}
 
   {% elseif may_decide %}
-    <p style="margin:0 0 14px;font-size:14px;line-height:1.7;color:var(--cn-ink-3)">
+    <p class="u-m0 u-mb14 u-fs14 u-lh17 u-c-ink3">
       A draft. Nothing here is public and everything is editable. Publishing locks the closing
       date, the prices and the quotas <strong>permanently</strong> — read them once more first.
     </p>
@@ -230,39 +229,39 @@
           <label for="stCloses">Closes <span aria-hidden="true">*</span></label>
           <input id="stCloses" name="closes_at" type="datetime-local" required
                  value="{{ call and call.closes_at ? call.closes_at|when_input : '' }}" step="1">
-          <small style="color:var(--cn-soft)">A window with no deadline is an appeal that never resolves</small>
+          <small class="u-c-soft">A window with no deadline is an appeal that never resolves</small>
         </div>
       </div>
-      <div style="margin-top:12px">
+      <div class="u-mt12">
         <label for="stIntro">What you are looking for</label>
         <textarea id="stIntro" name="intro" rows="4"
           placeholder="Say what makes a strong application — this is the text every rejection will be measured against.">{{ call ? call.intro : '' }}</textarea>
       </div>
-      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <div class="u-mt14 u-d-flex u-gap10 u-wrap">
         <button class="ad-btn ad-btn--primary" type="submit">Save draft</button>
       </div>
     </form>
 
     {% if call %}
-      <form method="post" action="/admin/events/{{ event.id }}/stands/call/open" style="margin-top:12px">
+      <form class="u-mt12" method="post" action="/admin/events/{{ event.id }}/stands/call/open">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         {# A one-way door earns a confirmation — through the delegated data-confirm handler,
            not an inline onsubmit. The CSP carries no 'unsafe-inline', so an inline handler
            here would be a confirmation that silently never fires. #}
         <button class="ad-btn" type="submit"
                 data-confirm="Publish this call? The closing date, the prices and the quotas can never be edited afterwards — changing them means closing this call and opening another.">Publish and lock the terms</button>
-        <small style="display:block;margin-top:6px;color:var(--cn-soft)">
+        <small class="u-d-block u-mt6 u-c-soft">
           Needs a closing date and at least one stand type.</small>
       </form>
     {% endif %}
   {% else %}
-    <p style="margin:0;color:var(--cn-ink-3)">No call has been set up for this event.</p>
+    <p class="u-m0 u-c-ink3">No call has been set up for this event.</p>
   {% endif %}
   </div>
 </div>
 
 {# ── 2 · WHAT IS ON OFFER ──────────────────────────────────────────────────── #}
-<div class="ad-card" id="types" style="margin-bottom:16px">
+<div class="ad-card u-mb16" id="types">
   <div class="ad-card__head"><div class="ad-card__title">Stand types and quotas
     <small>a quota is a published number, not a preference</small></div></div>
 
@@ -291,7 +290,7 @@
           <td>
             {# The swatch is drawn at the SAME scale as every other on the page, so a 6×3
                looks like twice a 3×3. That comparison is the thing a number cannot do. #}
-            <div style="display:flex;align-items:center;gap:10px">
+            <div class="u-d-flex u-ai-center u-gap10">
               {{ viz.swatch(c.type, 9, c.type.name, c.size) }}
               <span>
                 <span class="st-cap__n">{{ c.size }}</span>
@@ -300,8 +299,8 @@
             </div>
           </td>
           <td>{{ categories[c.type.category]|default(c.type.category) }}</td>
-          <td style="font-family:'Space Mono',monospace">₦{{ c.type.price_naira|number_format }}</td>
-          <td style="font-family:'Space Mono',monospace">
+          <td class="u-code">₦{{ c.type.price_naira|number_format }}</td>
+          <td class="u-code">
             {{ c.type.deposit_naira > 0 ? '₦' ~ c.type.deposit_naira|number_format : '—' }}</td>
           <td>
             <div class="st-cap">
@@ -338,7 +337,7 @@
            fields, it belongs beside the row it edits, and it needs no JavaScript. #}
         {% if may_decide and not (call and call.status == 'open') %}
         <tr class="st-editrow">
-          <td colspan="8" style="padding:0">
+          <td class="u-p0" colspan="8">
             <details class="st-edit">
               <summary class="st-edit__sum">Edit “{{ c.type.name }}”</summary>
               <form method="post" action="/admin/events/{{ event.id }}/stands/type"
@@ -402,21 +401,21 @@
                     <input id="eQ{{ c.type.id }}" name="quota" type="number" min="1" required
                            value="{{ c.type.quota }}">
                     {% if c.taken > 0 %}
-                      <small style="color:var(--cn-soft)">{{ c.taken }} already allocated —
+                      <small class="u-c-soft">{{ c.taken }} already allocated —
                         a quota below that leaves them over the cap.</small>
                     {% endif %}
                   </div>
                 </div>
 
-                <div style="margin-top:12px">
+                <div class="u-mt12">
                   <label for="eDesc{{ c.type.id }}">Description</label>
                   <textarea id="eDesc{{ c.type.id }}" name="description" rows="2">{{ c.type.description }}</textarea>
                 </div>
-                <div style="margin-top:12px;display:flex;gap:18px;flex-wrap:wrap;align-items:center">
-                  <label style="display:flex;gap:8px;align-items:center;font-weight:500">
+                <div class="u-mt12 u-d-flex u-gap18 u-wrap u-ai-center">
+                  <label class="u-d-flex u-gap8 u-ai-center u-fw-medium">
                     <input type="checkbox" name="includes_power" value="1"
                            {% if c.type.includes_power %}checked{% endif %}> Power included</label>
-                  <label style="display:flex;gap:8px;align-items:center;font-weight:500">
+                  <label class="u-d-flex u-gap8 u-ai-center u-fw-medium">
                     <input type="checkbox" name="step_free" value="1"
                            {% if c.type.step_free %}checked{% endif %}> Step-free pitch</label>
                   <button class="ad-btn ad-btn--primary ad-btn--sm" type="submit">Save changes</button>
@@ -427,7 +426,7 @@
         </tr>
         {% endif %}
       {% else %}
-        <tr><td colspan="8" style="color:var(--cn-ink-3)">
+        <tr><td class="u-c-ink3" colspan="8">
           Nothing on offer yet. A call with no stand types is a form with no options.</td></tr>
       {% endfor %}
       </tbody>
@@ -436,7 +435,7 @@
 
   {% if may_decide %}
     {% if call and call.status == 'open' %}
-      <div class="ad-card__body" style="border-top:1px solid var(--cn-line-card);color:var(--cn-ink-3);font-size:14px;line-height:1.7">
+      <div class="ad-card__body u-bt u-c-ink3 u-fs14 u-lh17">
         The call is open, so prices and quotas are locked. They were published before anybody
         applied, and that is the whole of what makes the allocation defensible.
       </div>
@@ -447,9 +446,8 @@
          this hall holds — which is the one number a catalogue cannot know. Retyping a
          size and a price per event is how the ₦10,000 pitch quietly becomes ₦12,000. #}
       {% if presets|default([])|length > 0 %}
-      <div class="ad-card__body" style="border-top:1px solid var(--cn-line-card)">
-        <form method="post" action="/admin/events/{{ event.id }}/stands/preset"
-              style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+      <div class="ad-card__body u-bt">
+        <form class="u-d-flex u-wrap u-gap12 u-ai-end" method="post" action="/admin/events/{{ event.id }}/stands/preset">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <div style="flex:1 1 260px">
             <label for="stPreset">Add from the catalogue</label>
@@ -471,12 +469,12 @@
           <p class="hint" style="flex:1 1 100%;margin:0">
             Terms are copied, not linked — repricing a preset later never rewrites what a
             vendor applied for. Manage the catalogue in
-            <a href="/admin/stand-presets" style="color:var(--cn-ink);font-weight:600">Stand presets</a>.
+            <a class="u-c-ink u-fw-semi" href="/admin/stand-presets">Stand presets</a>.
           </p>
         </form>
       </div>
       {% endif %}
-      <div class="ad-card__body" style="border-top:1px solid var(--cn-line-card)">
+      <div class="ad-card__body u-bt">
         <form method="post" action="/admin/events/{{ event.id }}/stands/type">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <div class="st-grid">
@@ -492,7 +490,7 @@
                 {% endfor %}
                 <option value="custom">Custom — use the boxes beside this</option>
               </select>
-              <small style="color:var(--cn-soft)">A market is built from stock parts: hired
+              <small class="u-c-soft">A market is built from stock parts: hired
                 gazebos and multiples of them. 2.8m fits nothing and orders nothing.</small>
             </div>
             {# ── THE BOXES ARE DISABLED UNTIL “CUSTOM” IS CHOSEN ──────────────
@@ -511,14 +509,14 @@
               <label for="stD">Custom depth (m)</label>
               <input id="stD" name="depth_m" type="number" min="0.5" max="50" step="0.01"
                      data-ag-size-custom value="3">
-              <small style="color:var(--cn-soft)">Live only when the size is “Custom”</small>
+              <small class="u-c-soft">Live only when the size is “Custom”</small>
             </div>
             <div>
               <label for="stCat">Category</label>
               <select id="stCat" name="category">
                 {% for slug, label in categories %}<option value="{{ slug }}">{{ label }}</option>{% endfor %}
               </select>
-              <small style="color:var(--cn-soft)">Quotas are what stop twelve of one thing</small>
+              <small class="u-c-soft">Quotas are what stop twelve of one thing</small>
             </div>
             <div>
               <label for="stPrice">Price (₦)</label>
@@ -533,18 +531,18 @@
               <input id="stQuota" name="quota" type="number" min="1" value="10" required>
             </div>
           </div>
-          <div style="margin-top:12px">
+          <div class="u-mt12">
             <label for="stDesc">Description</label>
             <textarea id="stDesc" name="description" rows="2"></textarea>
           </div>
-          <div style="margin-top:12px;display:flex;gap:18px;flex-wrap:wrap;align-items:center">
-            <label style="display:flex;gap:8px;align-items:center;font-weight:500">
+          <div class="u-mt12 u-d-flex u-gap18 u-wrap u-ai-center">
+            <label class="u-d-flex u-gap8 u-ai-center u-fw-medium">
               <input type="checkbox" name="includes_power" value="1"> Power included</label>
-            <label style="display:flex;gap:8px;align-items:center;font-weight:500">
+            <label class="u-d-flex u-gap8 u-ai-center u-fw-medium">
               <input type="checkbox" name="step_free" value="1"> Step-free pitch</label>
             <button class="ad-btn ad-btn--primary" type="submit">Add stand type</button>
           </div>
-          <small style="display:block;margin-top:8px;color:var(--cn-soft)">
+          <small class="u-d-block u-mt8 u-c-soft">
             Step-free pitches are inventory, not a favour — marking them here is what lets a
             vendor request one on the form instead of asking and hoping.</small>
         </form>
@@ -561,7 +559,7 @@
    no good move left at that point — every option is a broken promise. The sum that prevents
    it is trivial and lives in a different head from the one setting quotas, so it is done
    here, beside the quota box. #}
-<div class="ad-card" id="plan" style="margin-bottom:16px">
+<div class="ad-card u-mb16" id="plan">
   <div class="ad-card__head"><div class="ad-card__title">Sizes and the floor
     <small>does what you have published fit in the hall you have hired?</small></div></div>
   <div class="ad-card__body">
@@ -570,7 +568,7 @@
   {% if plan.types is not empty %}
     <div class="viz-swatches" role="group" aria-label="Stand sizes drawn to a shared scale">
       {% for r in plan.types %}
-        <figure class="viz-swatch" style="margin:0">
+        <figure class="viz-swatch u-m0">
           {{ viz.swatch(r.type, swatch_scale, r.type.name, r.size) }}
           <figcaption>
             <div class="viz-swatch__l">{{ r.type.name }}</div>
@@ -585,13 +583,12 @@
       column of numbers cannot do.
     </p>
   {% else %}
-    <p style="margin:0;color:var(--cn-ink-3)">Add a stand type and its size appears here.</p>
+    <p class="u-m0 u-c-ink3">Add a stand type and its size appears here.</p>
   {% endif %}
 
   {# ── the venue ──────────────────────────────────────────────────────── #}
   {% if may_decide %}
-    <form method="post" action="/admin/events/{{ event.id }}/stands/venue"
-          style="margin-top:20px;padding-top:18px;border-top:1px solid var(--cn-line-card)">
+    <form class="u-mt20 u-pt18 u-bt" method="post" action="/admin/events/{{ event.id }}/stands/venue">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px">
         <div>
@@ -608,18 +605,18 @@
           <label for="flA">Aisles and circulation (%)</label>
           <input id="flA" name="aisle_pct" type="number" min="0" max="80" step="1"
                  value="{{ plan.aisle_pct }}">
-          <small style="color:var(--cn-soft)">The floor no pitch can stand on. 35% is
+          <small class="u-c-soft">The floor no pitch can stand on. 35% is
             deliberately generous — a market with nowhere to walk is one a fire officer closes.</small>
         </div>
       </div>
-      <div style="margin-top:12px">
+      <div class="u-mt12">
         <label for="flN">Notes about the space</label>
         <input id="flN" name="floor_note" type="text" maxlength="400" value="{{ plan.note }}"
                placeholder="Columns down the centre; loading door on the north wall.">
       </div>
-      <div style="margin-top:14px">
+      <div class="u-mt14">
         <button class="ad-btn ad-btn--primary" type="submit">Save the venue</button>
-        <small style="display:block;margin-top:6px;color:var(--cn-soft)">
+        <small class="u-d-block u-mt6 u-c-soft">
           Editable at any time, including after the call locks. The lock stops the
           <em>rules</em> changing once you know who applied; how wide the hall is, is a fact
           somebody may measure better next week.</small>
@@ -629,7 +626,7 @@
 
   {# ── the budget ─────────────────────────────────────────────────────── #}
   {% if plan.measured %}
-    <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--cn-line-card)">
+    <div class="u-mt20 u-pt18 u-bt">
       <div class="viz-figs">
         <div><div class="viz-fig__n">{{ plan.gross_sqm }} m²</div>
           <div class="viz-fig__l">Hall</div></div>
@@ -637,13 +634,13 @@
           <div class="viz-fig__l">Sellable, after {{ plan.aisle_pct }}% aisles</div></div>
         <div><div class="viz-fig__n">{{ plan.committed_sqm }} m²</div>
           <div class="viz-fig__l">Committed by the quotas</div></div>
-        <div><div class="viz-fig__n" {% if not plan.fits %}style="color:var(--cn-red)"{% endif %}>{{ plan.used_pct }}%</div>
+        <div><div class="viz-fig__n u-c-red" {% if not plan.fits %}{% endif %}>{{ plan.used_pct }}%</div>
           <div class="viz-fig__l">Of the sellable floor</div></div>
         <div><div class="viz-fig__n">{{ plan.pitches }}</div>
           <div class="viz-fig__l">Pitches published</div></div>
       </div>
 
-      <div style="margin-top:16px">{{ vz.chart(viz_budget) }}</div>
+      <div class="u-mt16">{{ vz.chart(viz_budget) }}</div>
 
       {% if not plan.fits %}
         <div class="viz-warn" role="alert">
@@ -662,9 +659,9 @@
     </div>
 
     {# ── the block layout ────────────────────────────────────────────── #}
-    <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--cn-line-card)">
-      <div class="ad-card__title" style="margin-bottom:2px">Indicative block layout</div>
-      <p class="viz-caveat" style="margin-top:6px">
+    <div class="u-mt20 u-pt18 u-bt">
+      <div class="ad-card__title u-mb2">Indicative block layout</div>
+      <p class="viz-caveat u-mt6">
         <strong>This is not a site plan.</strong> It packs rows of pitches into a plain
         rectangle and knows nothing about fire exits, columns, power drops, the servery or
         which wall the loading door is on. Do not send it to the venue. It answers one
@@ -680,7 +677,7 @@
       <div style="--viz-plan-ar:{{ plan.floor_w_cm }}/{{ plan.floor_d_cm }}">{{ vz.chart(viz_plan) }}</div>
       {% if plan.unplaced > 0 %}
       <p class="viz-caveat">
-        <strong style="color:var(--cn-red)">{{ plan.unplaced }} would not fit.</strong>
+        <strong class="u-c-red">{{ plan.unplaced }} would not fit.</strong>
         {% if plan.note %}{{ plan.note }}{% endif %}
       </p>
       {% elseif plan.note %}
@@ -690,12 +687,12 @@
 
     {# ── the mix ─────────────────────────────────────────────────────── #}
     {% if plan.categories|length > 1 %}
-      <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--cn-line-card)">
+      <div class="u-mt20 u-pt18 u-bt">
         {{ vz.chart(viz_mix) }}
       </div>
     {% endif %}
   {% else %}
-    <p class="viz-caveat" style="margin-top:18px">
+    <p class="viz-caveat u-mt18">
       No venue measured yet, so there is nothing to check the quotas against. Two numbers —
       the width and depth of the hall — turn the list above into a plan that can be wrong on
       screen instead of on build morning.
@@ -725,7 +722,7 @@
      be able to tell that state from "they were told and have not answered". #}
   {% if notices_pending > 0 %}
     <div class="ad-card__body" style="padding-bottom:0">
-      <p class="viz-caveat" style="margin:0">
+      <p class="viz-caveat u-m0">
         <strong>{{ notices_pending }} message(s) still to go out.</strong>
         Decisions are emailed by the scheduled task rather than at the moment you press
         Record, so nobody is kept waiting on a slow mail server. Until these send, the
@@ -779,7 +776,7 @@
               {% else %}<span class="st-miss">not complete</span>{% endif %}
             </div>
             {% if r.org %}
-              <div style="margin-top:5px">
+              <div class="u-mt5">
                 <a class="ad-btn ad-btn--sm" href="/admin/partner-orgs/{{ r.org.id }}">Vetting record</a>
               </div>
             {% endif %}
@@ -797,7 +794,7 @@
                and a default would invent a claim on the row a market is allocated
                from. #}
             {% if r.app.category %}
-              <div style="margin-top:4px">
+              <div class="u-mt4">
                 <span class="ad-chip ad-chip--grey">{{ categories[r.app.category]|default(r.app.category) }}</span>
               </div>
             {% endif %}
@@ -812,12 +809,12 @@
               <span class="ad-chip ad-chip--green">Eligible</span>
             {% elseif r.app.eligibility == 'fail' %}
               <span class="ad-chip ad-chip--red">Not eligible</span>
-              <div class="st-miss" style="margin-top:5px">{{ r.app.eligibility_note }}</div>
+              <div class="st-miss u-mt5">{{ r.app.eligibility_note }}</div>
             {% else %}
               <span class="ad-chip ad-chip--grey">Unchecked</span>
             {% endif %}
             {% if r.missing is not empty %}
-              <div class="st-miss" style="margin-top:5px">
+              <div class="st-miss u-mt5">
                 Missing: {{ r.missing|join(', ') }}</div>
             {% endif %}
           </td>
@@ -829,7 +826,7 @@
               <div class="st-app__meta">Expires {{ r.app.offer_expires_at|slice(0,16) }}</div>
             {% endif %}
             {% if r.app.decision_reason %}
-              <div class="st-app__meta" style="margin-top:5px">“{{ r.app.decision_reason }}”</div>
+              <div class="st-app__meta u-mt5">“{{ r.app.decision_reason }}”</div>
             {% endif %}
           </td>
           <td>
@@ -862,9 +859,7 @@
                    the refusal used to come back with the typed reason gone, on a page
                    scrolled to the top. Somebody who has just written three sentences
                    explaining a decision does not write them twice. #}
-                <input id="rsn{{ r.app.id }}" name="reason" type="text" maxlength="400"
-                       style="margin-top:6px" value="{{ kept_reason[r.app.id]|default('') }}"
-                       placeholder="Reason — required to reject, and they read it">
+                <input class="u-mt6" id="rsn{{ r.app.id }}" name="reason" type="text" maxlength="400" value="{{ kept_reason[r.app.id]|default('') }}" placeholder="Reason — required to reject, and they read it">
               </form>
 
               {# ── PUTTING A SETTLED APPLICATION BACK ──────────────────────────
@@ -880,20 +875,18 @@
                    an accepted stand is a different act with a refund attached; the service
                    refuses it here so this is not the only thing standing in the way. #}
               {% if r.app.decision in ['rejected', 'waitlisted', 'declined', 'expired'] %}
-                <form method="post" action="/admin/events/{{ event.id }}/stands/{{ r.app.id }}/reopen"
-                      style="margin-top:8px"
-                      data-confirm="Put this application back in the undecided pile? Nothing is sent to the vendor.">
+                <form class="u-mt8" method="post" action="/admin/events/{{ event.id }}/stands/{{ r.app.id }}/reopen" data-confirm="Put this application back in the undecided pile? Nothing is sent to the vendor.">
                   <input type="hidden" name="_token" value="{{ csrf_token }}">
                   <button class="ad-btn ad-btn--sm" type="submit">Reopen</button>
                 </form>
               {% endif %}
             {% else %}
-              <span style="color:var(--cn-ink-3)">Read only</span>
+              <span class="u-c-ink3">Read only</span>
             {% endif %}
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="5" style="color:var(--cn-ink-3)">
+        <tr><td class="u-c-ink3" colspan="5">
           {% if summary.total > 0 %}No application matches that filter.
           {% else %}Nobody has applied yet.{% endif %}</td></tr>
       {% endfor %}
@@ -901,7 +894,7 @@
     </table>
   </div>
 
-  <div class="ad-card__body" style="border-top:1px solid var(--cn-line-card);font-size:13px;line-height:1.7;color:var(--cn-ink-3)">
+  <div class="ad-card__body u-bt u-fs13 u-lh17 u-c-ink3">
     An offer is held for <strong>{{ offer_hours }} hours</strong>. After that the maintenance run
     returns the place to the waiting list automatically — a place held by somebody who stopped
     replying is a place the waiting list was promised and never got.
@@ -961,7 +954,7 @@
             {% else %}
               <span class="ad-chip ad-chip--grey">Not paid</span>
             {% endif %}
-            <div class="st-app__meta" style="margin-top:5px">{{ f.owing.label }}</div>
+            <div class="st-app__meta u-mt5">{{ f.owing.label }}</div>
           </td>
         </tr>
         {% endfor %}
@@ -969,7 +962,7 @@
     </table>
   </div>
 
-  <div class="ad-card__body" style="border-top:1px solid var(--cn-line-card);font-size:13px;line-height:1.7;color:var(--cn-ink-3)">
+  <div class="ad-card__body u-bt u-fs13 u-lh17 u-c-ink3">
     A vendor pays from their own offer link, which is in the email that told them they had
     been offered a pitch. Nothing here is marked paid by hand — the amount comes from the
     gateway's own verification, so a row saying Paid is a row the gateway confirmed.

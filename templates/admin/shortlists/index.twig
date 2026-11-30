@@ -3,7 +3,7 @@
 {% block topbar_title %}Shortlists{% endblock %}
 {% block topbar_actions %}
   {% if cycles|length > 1 %}
-  <form method="get" action="/admin/shortlists" style="display:flex;gap:8px;align-items:center">
+  <form class="u-d-flex u-gap8 u-ai-center" method="get" action="/admin/shortlists">
     <label for="f-cycle" class="sr-only">Cycle</label>
     {# `data-ag-do`, not `onchange`: the admin CSP has no 'unsafe-inline' in script-src, so
        an inline handler does not run at all. The Go button is NOT wrapped in <noscript> —
@@ -22,7 +22,7 @@
 
 {% if cycle_id == 0 %}
   <div class="ad-card"><div class="ad-card__body">
-    <p style="margin:0">There are no award cycles yet. <a href="/admin/programmes" style="color:var(--cn-ink);font-weight:600">Create a programme and a cycle</a> first — a shortlist is drawn from a cycle's categories.</p>
+    <p class="u-m0">There are no award cycles yet. <a class="u-c-ink u-fw-semi" href="/admin/programmes">Create a programme and a cycle</a> first — a shortlist is drawn from a cycle's categories.</p>
   </div></div>
 {% else %}
 
@@ -86,9 +86,9 @@
           <ul>{% for w in cycle_rule.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
         </div>
       {% endif %}
-      <p style="margin:0;font-size:13px;color:var(--cn-ink-3)"><strong>Currently:</strong> {{ cycle_rule.describe }}</p>
+      <p class="u-m0 u-fs13 u-c-ink3"><strong>Currently:</strong> {{ cycle_rule.describe }}</p>
     </div></div>
-    <div class="ad-card__body" style="padding-top:0"><div class="ad-form__actions" style="justify-content:flex-end">
+    <div class="ad-card__body u-pt0"><div class="ad-form__actions u-jc-end">
       <button class="ad-btn ad-btn--primary" type="submit">Save rule</button>
     </div></div>
   </div>
@@ -102,8 +102,8 @@
     <thead><tr>
       <th scope="col">Category</th>
       <th scope="col">Rule</th>
-      <th scope="col" style="text-align:right">Field</th>
-      <th scope="col" style="text-align:right">Would take</th>
+      <th class="u-ta-right" scope="col">Field</th>
+      <th class="u-ta-right" scope="col">Would take</th>
       <th scope="col">Published</th>
       <th scope="col" class="col-actions">Actions</th>
     </tr></thead>
@@ -113,20 +113,20 @@
         <td><strong>{{ r.title }}</strong>
           {% if r.warnings %}<br><span style="font-size:12px;color:var(--cn-gold)">{{ r.warnings|first }}</span>{% endif %}
         </td>
-        <td style="font-size:13px;color:var(--cn-ink-3)">
+        <td class="u-fs13 u-c-ink3">
           {{ r.rule.describe }}
           {% if r.scope == 'category' %}<span class="ad-chip ad-chip--blue" style="margin-left:4px">own rule</span>{% endif %}
         </td>
-        <td style="text-align:right;font-variant-numeric:tabular-nums">{{ r.considered }}</td>
-        <td style="text-align:right;font-variant-numeric:tabular-nums">
-          {% if r.would_take == 0 and r.considered > 0 %}<span style="color:var(--cn-red);font-weight:600">0</span>
+        <td class="u-ta-right u-tnum">{{ r.considered }}</td>
+        <td class="u-ta-right u-tnum">
+          {% if r.would_take == 0 and r.considered > 0 %}<span class="u-c-red u-fw-semi">0</span>
           {% else %}<strong>{{ r.would_take }}</strong>{% endif %}
-          {% if r.ties > 1 %}<br><span style="font-size:11px;color:var(--cn-soft)">{{ r.ties }} level at the cut</span>{% endif %}
+          {% if r.ties > 1 %}<br><span class="u-fs11 u-c-soft">{{ r.ties }} level at the cut</span>{% endif %}
         </td>
         <td>
           {% if r.published %}
             <span class="ad-chip ad-chip--green">{{ r.published.entry_count }} published</span>
-            {% if r.drifted %}<br><span style="font-size:11px;color:var(--cn-soft)" title="Votes have arrived since publication. The published list is unchanged, which is the point.">rule now says {{ r.would_take }}</span>{% endif %}
+            {% if r.drifted %}<br><span class="u-fs11 u-c-soft" title="Votes have arrived since publication. The published list is unchanged, which is the point.">rule now says {{ r.would_take }}</span>{% endif %}
           {% else %}
             <span class="ad-chip ad-chip--grey">not published</span>
           {% endif %}
@@ -139,14 +139,14 @@
         </td>
       </tr>
       {% else %}
-      <tr><td colspan="6" style="text-align:center;color:var(--cn-soft);padding:30px">This cycle has no categories yet. <a href="/admin/programmes" style="color:var(--cn-ink)">Add some</a>.</td></tr>
+      <tr><td class="u-ta-center u-c-soft u-p30" colspan="6">This cycle has no categories yet. <a class="u-c-ink" href="/admin/programmes">Add some</a>.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div></div>
 
 {% if not may_publish %}
-  <p style="margin:14px 0 0;font-size:13px;color:var(--cn-soft)">You can set rules and read every preview. Publishing a shortlist is restricted to admins and superadmins.</p>
+  <p class="u-m0 u-mt14 u-fs13 u-c-soft">You can set rules and read every preview. Publishing a shortlist is restricted to admins and superadmins.</p>
 {% endif %}
 
 {% endif %}

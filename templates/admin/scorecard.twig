@@ -198,7 +198,7 @@
                   counted</span></td>
               <td colspan="{{ card.criteria|length }}">
                 {% if card.panel.eligible %}
-                  <span class="ja-den" style="margin:0">The mean of the counted averages,
+                  <span class="ja-den u-m0">The mean of the counted averages,
                     which is what the judge half of the index is built from.</span>
                 {% else %}
                   <span class="ja-flag ja-flag--warn">below quorum</span>
@@ -219,7 +219,7 @@
                     {{ (card.panel.weight * 100)|round }}% of 1000 at
                     {{ card.panel.average }}/10</span>
                 {% else %}
-                  <span class="ja-den" style="margin:0">no points from the panel</span>
+                  <span class="ja-den u-m0">no points from the panel</span>
                 {% endif %}
               </td>
             </tr>

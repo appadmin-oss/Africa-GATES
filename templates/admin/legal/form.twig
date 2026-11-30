@@ -17,7 +17,7 @@
       <div><label for="f-updated_label">"Last updated" label</label><input type="text" name="updated_label" id="f-updated_label" value="{{ doc.updated_label }}" placeholder="e.g. {{ 'now'|date('j F Y') }}"></div>
       <div><label for="f-sort_order">Sort order</label><input type="number" name="sort_order" id="f-sort_order" value="{{ doc.sort_order|default(0) }}" min="0" step="1"></div>
     </div>
-    <label class="checkbox" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="is_published" value="1" {% if doc.is_published %}checked{% endif %}> <span><strong>Published</strong> — visible to the public. Uncheck to hide without deleting.</span></label>
+    <label class="checkbox u-d-flex u-ai-center u-gap8"><input type="checkbox" name="is_published" value="1" {% if doc.is_published %}checked{% endif %}> <span><strong>Published</strong> — visible to the public. Uncheck to hide without deleting.</span></label>
   </div></div></div>
 
   <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Document body <small>rich text — headings, lists, links; sanitized on save &amp; render</small></div></div><div class="ad-card__body">
@@ -26,7 +26,7 @@
     <textarea name="body_html" id="f-body" data-richtext rows="18" placeholder="Write the policy — use headings for each section.">{{ doc.body_html }}</textarea>
   </div></div>
 
-  <div style="display:flex;justify-content:flex-end;gap:10px">
+  <div class="u-d-flex u-jc-end u-gap10">
     <a class="ad-btn" href="/admin/legal">Cancel</a>
     <button class="ad-btn ad-btn--primary" type="submit">Save &amp; publish</button>
   </div>

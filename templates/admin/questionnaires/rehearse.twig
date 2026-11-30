@@ -117,7 +117,7 @@
                   @click="flag(t)">This reply was wrong</button>
         </div>
       </template>
-      <p x-show="busy" x-cloak style="font-size:12px; color:var(--cn-soft); margin:0">Thinking…</p>
+      <p class="u-fs12 u-c-soft u-m0" x-show="busy" x-cloak>Thinking…</p>
     </div>
 
     <div class="rh-ask">
@@ -138,7 +138,7 @@
   </div>
 
   {# ── the right-hand rail ───────────────────────────────────────────── #}
-  <div style="display:grid; gap:16px">
+  <div class="u-d-grid u-gap16">
 
     <div class="rh-sec">
       <h2>What it has recorded</h2>
@@ -188,7 +188,7 @@
       </form>
 
       {% if cases|length %}
-        <h2 style="margin-top:18px">Saved cases</h2>
+        <h2 class="u-mt18">Saved cases</h2>
         {% for c in cases %}
           <div class="rh-case {{ c.last_result starts with 'LOST' ? 'rh-case--lost' : '' }}">
             <b>{{ c.title }}</b>
@@ -220,7 +220,7 @@
       <h2>Rules picked up here</h2>
       <p>Appended to the brief, and applied from the next message onward.</p>
       {% for r in rules %}
-        <div class="rh-case"><b style="font-weight:500">{{ r.body }}</b>
+        <div class="rh-case"><b class="u-fw-medium">{{ r.body }}</b>
           <span>{{ r.source == 'rehearsal' ? 'from a turn that went wrong' : 'typed by hand' }}</span></div>
       {% else %}
         <p>None yet.</p>

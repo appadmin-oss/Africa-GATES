@@ -143,7 +143,7 @@
     </div>
 
     {% if tiers %}
-    <div class="dc-f" style="margin-top:14px">
+    <div class="dc-f u-mt14">
       <label>Which tickets <small>(none ticked = every ticket type)</small></label>
       <div class="dc-tiers">
         {% for t in tiers %}
@@ -153,14 +153,14 @@
             {{ t.name }} · {{ t.price_naira > 0 ? '₦' ~ t.price_naira|number_format : 'free' }}</label>
         {% endfor %}
       </div>
-      <p style="margin:6px 0 0">A discount meant for students that also applied to the top table
+      <p class="u-m0 u-mt6">A discount meant for students that also applied to the top table
         is an expensive kind of generous, and it is the mistake anybody makes at speed.</p>
     </div>
     {% endif %}
 
     <label class="dc-check"><input type="checkbox" name="is_active" value="1" x-model="form.is_active"> Active</label>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+    <div class="u-d-flex u-gap8 u-wrap u-mt16">
       <button class="dc-btn" type="submit" x-text="editing ? 'Save changes' : 'Create code'"></button>
       <button class="dc-btn dc-btn--ghost" type="button" x-show="editing" x-cloak @click="reset()">Cancel edit</button>
     </div>
@@ -176,7 +176,7 @@
           <td>
             <span class="dc-code">{{ c.code }}</span>
             {% if c.global %}<br><span class="dc-tag dc-tag--glob">every event</span>{% endif %}
-            {% if c.label %}<br><span style="color:var(--cn-soft)">{{ c.label }}</span>{% endif %}
+            {% if c.label %}<br><span class="u-c-soft">{{ c.label }}</span>{% endif %}
           </td>
           <td>{{ c.kind == 'fixed' ? '₦' ~ c.amount|number_format : c.amount ~ '%' }}</td>
           <td>
@@ -184,7 +184,7 @@
             {% if only %}
               {% for t in tiers %}{% if t.id in only %}<span class="dc-tag">{{ t.name }}</span> {% endif %}{% endfor %}
             {% else %}
-              <span style="color:var(--cn-soft)">every ticket</span>
+              <span class="u-c-soft">every ticket</span>
             {% endif %}
           </td>
           <td>
@@ -192,9 +192,9 @@
             {% if c.max_uses %}
               <div class="dc-bar"><i class="{{ pct >= 100 ? 'is-done' : '' }}" style="width:{{ pct > 100 ? 100 : pct }}%"></i></div>
             {% endif %}
-            <br><span style="color:var(--cn-soft);font-size:12px">{{ c.max_per_email }} per person</span>
+            <br><span class="u-c-soft u-fs12">{{ c.max_per_email }} per person</span>
           </td>
-          <td style="color:var(--cn-soft)">
+          <td class="u-c-soft">
             {{ c.starts_at ?: 'now' }}<br>→ {{ c.ends_at ?: 'no end' }}
             <br>{% if c.is_active %}<span class="dc-tag dc-tag--ok">active</span>{% else %}<span class="dc-tag dc-tag--no">off</span>{% endif %}
           </td>
@@ -219,7 +219,7 @@
                   data-confirm="{% if c.used_count %}Switch off {{ c.code }}? It stays on record because {{ c.used_count }} booking(s) were made with it and their receipts name it — it just stops working for new ones.{% else %}Delete {{ c.code }} for good? Nothing has been booked with it, so it is removed outright and cannot be brought back.{% endif %}">Remove</button>
               </form>
             {% else %}
-              <span style="color:var(--cn-soft);font-size:12px">edited on whichever event owns it</span>
+              <span class="u-c-soft u-fs12">edited on whichever event owns it</span>
             {% endif %}
           </td>
         </tr>

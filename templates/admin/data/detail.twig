@@ -6,10 +6,10 @@
 <div class="ad-card" style="max-width:860px"><div class="ad-card__body">
   <div style="display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:11px 20px;font-size:14px">
     {% for f in fields %}
-      <span style="color:var(--cn-ink-3);font-weight:500;white-space:nowrap">{{ f.key }}</span>
+      <span class="u-c-ink3 u-fw-medium u-nowrap">{{ f.key }}</span>
       <span style="word-break:break-word;min-width:0">
         {% set sv = f.value is null ? '' : f.value %}
-        {% if sv == '' %}<span style="color:var(--cn-soft)">—</span>
+        {% if sv == '' %}<span class="u-c-soft">—</span>
         {% elseif sv starts with '{' or sv starts with '[' %}<pre style="margin:0;white-space:pre-wrap;word-break:break-word;font-family:'Space Mono',monospace;font-size:12px;background:var(--cn-panel);padding:9px 11px;border-radius:8px;overflow-x:auto">{{ sv }}</pre>
         {% else %}{{ sv }}{% endif %}
       </span>

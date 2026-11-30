@@ -114,19 +114,19 @@
   .fi-right{text-align:right}
 </style>
 
-<form method="get" action="/admin/finance" class="ad-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px">
+<form method="get" action="/admin/finance" class="ad-card u-d-flex u-gap10 u-wrap u-ai-end u-mb14">
   <div>
-    <label for="fiRange" style="display:block;font-size:12px;font-weight:600;color:var(--cn-soft);margin-bottom:4px">Period</label>
+    <label class="u-d-block u-fs12 u-fw-semi u-c-soft u-mb4" for="fiRange">Period</label>
     <select id="fiRange" name="range" style="padding:9px 12px;border:1px solid var(--cn-line-card);border-radius:9px">
       {% for k, label in ranges %}<option value="{{ k }}" {% if range == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
   </div>
   <div>
-    <label for="fiFrom" style="display:block;font-size:12px;font-weight:600;color:var(--cn-soft);margin-bottom:4px">From</label>
+    <label class="u-d-block u-fs12 u-fw-semi u-c-soft u-mb4" for="fiFrom">From</label>
     <input id="fiFrom" type="date" name="from" value="{{ from }}" style="padding:9px 12px;border:1px solid var(--cn-line-card);border-radius:9px">
   </div>
   <div>
-    <label for="fiTo" style="display:block;font-size:12px;font-weight:600;color:var(--cn-soft);margin-bottom:4px">To</label>
+    <label class="u-d-block u-fs12 u-fw-semi u-c-soft u-mb4" for="fiTo">To</label>
     <input id="fiTo" type="date" name="to" value="{{ to }}" style="padding:9px 12px;border:1px solid var(--cn-line-card);border-radius:9px">
   </div>
   <button class="ad-btn ad-btn--primary" type="submit">Apply</button>
@@ -190,8 +190,8 @@
         </div>
 
         <div class="ad-card">
-          <strong style="font-size:14px">Confirmed revenue per day</strong>
-          <p class="fi-note" style="margin-top:4px">Days with no payment are shown flat, not skipped.</p>
+          <strong class="u-fs14">Confirmed revenue per day</strong>
+          <p class="fi-note u-mt4">Days with no payment are shown flat, not skipped.</p>
           <div class="fi-spark">
             {% for d in daily %}
               <div class="fi-spark__b" data-zero="{{ d.naira > 0 ? 0 : 1 }}"
@@ -199,7 +199,7 @@
                    title="{{ d.date }} — ₦{{ d.naira|number_format }}"></div>
             {% endfor %}
           </div>
-          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--cn-soft)">
+          <div class="u-d-flex u-jc-between u-fs12 u-c-soft">
             <span>{{ daily|first.date }}</span><span>peak ₦{{ peak|number_format }}</span><span>{{ daily|last.date }}</span>
           </div>
         </div>
@@ -208,15 +208,15 @@
       {# ── BY SOURCE ──────────────────────────────────────────────────────── #}
       <section class="fi-panel" id="fi-p-sources" aria-labelledby="fi-t-sources">
         <div class="ad-card">
-          <strong style="font-size:14px">Where the money came from</strong>
-          <p class="fi-note" style="margin-top:4px">Confirmed and not refunded, within the selected period.</p>
+          <strong class="u-fs14">Where the money came from</strong>
+          <p class="fi-note u-mt4">Confirmed and not refunded, within the selected period.</p>
           {% if sources %}
           <div class="fi-bars">
             {% for s in sources %}
             <div>
               <div class="fi-bar__top">
-                <span><strong>{{ s.label }}</strong> <span style="color:var(--cn-soft)">· {{ s.count|number_format }} payment{{ s.count == 1 ? '' : 's' }}</span></span>
-                <span><strong>₦{{ s.gross|number_format }}</strong> <span style="color:var(--cn-soft)">{{ s.pct }}%</span></span>
+                <span><strong>{{ s.label }}</strong> <span class="u-c-soft">· {{ s.count|number_format }} payment{{ s.count == 1 ? '' : 's' }}</span></span>
+                <span><strong>₦{{ s.gross|number_format }}</strong> <span class="u-c-soft">{{ s.pct }}%</span></span>
               </div>
               <div class="fi-bar__track"><div class="fi-bar__fill" style="width:{{ s.pct }}%"></div></div>
             </div>
@@ -235,9 +235,9 @@
            actually completed, so an abandoned checkout is never reported as
            settled income. #}
         {% if settlement %}
-        <div class="ad-card" style="margin-top:14px">
-          <strong style="font-size:14px">Where it settled</strong>
-          <p class="fi-note" style="margin-top:4px">
+        <div class="ad-card u-mt14">
+          <strong class="u-fs14">Where it settled</strong>
+          <p class="fi-note u-mt4">
             The Paystack account each stream's completed payments were routed to. A stream with
             no subaccount configured settles to the main account, which is the default and not
             a problem.
@@ -255,12 +255,12 @@
                 <td>
                   <strong>{{ s.label }}</strong>
                   {% if s.configured and s.bearer == 'subaccount' %}
-                  <br><span style="font-size:12px;color:var(--cn-soft)">subaccount bears the fee</span>
+                  <br><span class="u-fs12 u-c-soft">subaccount bears the fee</span>
                   {% endif %}
                 </td>
                 <td style="font-family:var(--ag-font-mono,monospace);font-size:12px">
                   {% if s.configured %}{{ s.configured }}
-                  {% else %}<span style="color:var(--cn-soft)">main account</span>{% endif %}
+                  {% else %}<span class="u-c-soft">main account</span>{% endif %}
                   {# A stream whose code CHANGED mid-period shows every code the period's
                      payments actually used — the one case a single figure would hide, and
                      the reason the code is stored per payment rather than looked up now. #}
@@ -272,11 +272,11 @@
                 </td>
                 <td class="fi-right fi-num">
                   ₦{{ s.routed_naira|number_format }}
-                  <br><span style="font-size:12px;color:var(--cn-soft)">{{ s.routed_count|number_format }} payment{{ s.routed_count == 1 ? '' : 's' }}</span>
+                  <br><span class="u-fs12 u-c-soft">{{ s.routed_count|number_format }} payment{{ s.routed_count == 1 ? '' : 's' }}</span>
                 </td>
                 <td class="fi-right fi-num">
                   ₦{{ s.main_naira|number_format }}
-                  <br><span style="font-size:12px;color:var(--cn-soft)">{{ s.main_count|number_format }} payment{{ s.main_count == 1 ? '' : 's' }}</span>
+                  <br><span class="u-fs12 u-c-soft">{{ s.main_count|number_format }} payment{{ s.main_count == 1 ? '' : 's' }}</span>
                 </td>
               </tr>
               {% endfor %}
@@ -300,9 +300,9 @@
         {% endif %}
 
         {% if providers %}
-        <div class="ad-card" style="margin-top:14px">
-          <strong style="font-size:14px">Shop gateways</strong>
-          <p class="fi-note" style="margin-top:4px">Only shop orders record which gateway handled them.</p>
+        <div class="ad-card u-mt14">
+          <strong class="u-fs14">Shop gateways</strong>
+          <p class="fi-note u-mt4">Only shop orders record which gateway handled them.</p>
           <table class="ad-table">
             <thead><tr><th scope="col">Gateway</th><th scope="col" class="fi-right">Paid</th><th scope="col" class="fi-right">Failed</th><th scope="col" class="fi-right">Revenue</th></tr></thead>
             <tbody>
@@ -324,8 +324,8 @@
       <section class="fi-panel" id="fi-p-tx" aria-labelledby="fi-t-tx">
         <div class="ad-card"><div class="ad-table-wrap">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 12px">
-            <strong style="font-size:14px">Most recent payments</strong>
-            <span class="fi-note" style="margin:0">Newest first, every source. Export for the full ledger.</span>
+            <strong class="u-fs14">Most recent payments</strong>
+            <span class="fi-note u-m0">Newest first, every source. Export for the full ledger.</span>
           </div>
           <table class="ad-table">
             <thead><tr><th scope="col">When</th><th scope="col">Source</th><th scope="col">Who</th><th scope="col">Email</th><th scope="col" class="fi-right">Amount</th><th scope="col">Status</th><th scope="col">Reference</th></tr></thead>
@@ -343,7 +343,7 @@
                   {% elseif t.status == 'refunded' %}<span class="ad-chip">refunded</span>
                   {% else %}<span class="ad-chip ad-chip--red">{{ t.status }}</span>{% endif %}
                 </td>
-                <td class="fi-num" style="color:var(--cn-soft)">{{ t.ref|default('—') }}</td>
+                <td class="fi-num u-c-soft">{{ t.ref|default('—') }}</td>
               </tr>
               {% else %}<tr><td colspan="7" class="fi-empty">No payments recorded yet.</td></tr>{% endfor %}
             </tbody>
@@ -354,14 +354,14 @@
       {# ── NEEDS ATTENTION ────────────────────────────────────────────────── #}
       <section class="fi-panel" id="fi-p-recon" aria-labelledby="fi-t-recon">
         <div class="ad-card">
-          <strong style="font-size:14px">Paid but never credited</strong>
-          <p class="fi-note" style="margin-top:4px">
+          <strong class="u-fs14">Paid but never credited</strong>
+          <p class="fi-note u-mt4">
             Confirmed paid-vote orders whose votes were never minted — usually because voting
             closed between checkout and confirmation. This is money taken for votes that were
             not delivered, so each row is a refund the organisation owes.
           </p>
           {% if owed.count %}
-          <div class="fi-kpi fi-kpi--bad" style="margin-bottom:12px">
+          <div class="fi-kpi fi-kpi--bad u-mb12">
             <div class="fi-kpi__l">Owed</div>
             <div class="fi-kpi__v">₦{{ owed.naira|number_format }}</div>
             <div class="fi-kpi__s">across {{ owed.count|number_format }} order{{ owed.count == 1 ? '' : 's' }}</div>
@@ -376,7 +376,7 @@
                 <td>{{ r.donor_email }}</td>
                 <td class="fi-right fi-num">₦{{ r.amount_naira|number_format }}</td>
                 <td class="fi-right fi-num">{{ r.bonus_votes|number_format }}</td>
-                <td class="fi-num" style="color:var(--cn-soft)">{{ r.payment_ref|default('—') }}</td>
+                <td class="fi-num u-c-soft">{{ r.payment_ref|default('—') }}</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -384,13 +384,13 @@
           {% else %}<div class="fi-empty">Nothing owed — every confirmed paid-vote order minted its votes.</div>{% endif %}
         </div>
 
-        <div class="ad-card" style="margin-top:14px">
-          <strong style="font-size:14px">Pending for over an hour</strong>
-          <p class="fi-note" style="margin-top:4px">
+        <div class="ad-card u-mt14">
+          <strong class="u-fs14">Pending for over an hour</strong>
+          <p class="fi-note u-mt4">
             A checkout still pending a minute later is someone mid-flow. Still pending an hour
             later is either an abandoned cart or a bank transfer that settled after the callback —
             and the second kind is real money sitting uncredited. The row cannot tell you which,
-            so re-ask the gateway: <a href="/admin/settings#maintenance" style="color:var(--cn-ink)">Settings → Credit paid votes now</a>.
+            so re-ask the gateway: <a class="u-c-ink" href="/admin/settings#maintenance">Settings → Credit paid votes now</a>.
           </p>
           {% if uncredited %}
           <table class="ad-table">
@@ -403,7 +403,7 @@
                 <td><strong>{{ u.who }}</strong></td>
                 <td>{{ u.email }}</td>
                 <td class="fi-right fi-num">₦{{ u.naira|number_format }}</td>
-                <td class="fi-num" style="color:var(--cn-soft)">{{ u.ref|default('—') }}</td>
+                <td class="fi-num u-c-soft">{{ u.ref|default('—') }}</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -415,8 +415,8 @@
       {# ── PAID VOTES ─────────────────────────────────────────────────────── #}
       <section class="fi-panel" id="fi-p-votes" aria-labelledby="fi-t-votes">
         <div class="ad-card"><div class="ad-table-wrap">
-          <strong style="font-size:14px">Paid votes by nominee</strong>
-          <p class="fi-note" style="margin-top:4px">
+          <strong class="u-fs14">Paid votes by nominee</strong>
+          <p class="fi-note u-mt4">
             Confirmed, not refunded, all time. Public votes are one part of the score — an
             independent jury decides the award, so this is a fundraising figure and not a
             standing.
@@ -441,8 +441,8 @@
       {# ── RECONCILE ──────────────────────────────────────────────────────── #}
       <section class="fi-panel" id="fi-p-recon2" aria-labelledby="fi-t-recon2">
         <div class="ad-card">
-          <strong style="font-size:14px">Re-verify pending payments against the gateway</strong>
-          <p class="fi-note" style="margin-top:4px">
+          <strong class="u-fs14">Re-verify pending payments against the gateway</strong>
+          <p class="fi-note u-mt4">
             A payment is recorded when the buyer's browser returns to the callback URL, and
             that last hop is the least reliable part of the flow — a lost signal, a closed
             tab, a bank transfer that settles after the buyer gave up. The money moved; the
@@ -450,11 +450,11 @@
             abandoned cart, so this asks the gateway, which is the only party that knows.
           </p>
 
-          <form method="POST" action="/admin/finance/reconcile" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+          <form class="u-d-flex u-gap10 u-wrap u-ai-end u-mt12" method="POST" action="/admin/finance/reconcile">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
             <input type="hidden" name="mode" value="check">
             <div>
-              <label for="rcMin" style="display:block;font-size:12px;font-weight:600;color:var(--cn-soft);margin-bottom:4px">Older than</label>
+              <label class="u-d-block u-fs12 u-fw-semi u-c-soft u-mb4" for="rcMin">Older than</label>
               <select id="rcMin" name="minutes" style="padding:9px 12px;border:1px solid var(--cn-line-card);border-radius:9px">
                 <option value="15">15 minutes</option>
                 <option value="60" selected>1 hour</option>
@@ -468,12 +468,12 @@
         </div>
 
         {% if recon %}
-        <div class="ad-card" style="margin-top:14px">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <strong style="font-size:14px">
+        <div class="ad-card u-mt14">
+          <div class="u-d-flex u-jc-between u-ai-center u-wrap u-gap8">
+            <strong class="u-fs14">
               {{ recon.applied ? 'Applied' : 'Check' }} — {{ recon.checked|number_format }} pending payment{{ recon.checked == 1 ? '' : 's' }} examined
             </strong>
-            <span class="fi-note" style="margin:0">
+            <span class="fi-note u-m0">
               {{ recon.confirmed }} {{ recon.applied ? 'confirmed' : 'would be confirmed' }} (₦{{ recon.naira|number_format }})
               · {{ recon.mismatch }} mismatched · {{ recon.unverifiable }} unverifiable · {{ recon.failed }} failed
               {% if recon.expired|default(0) %}· {{ recon.expired }} expired{% endif %}
@@ -481,7 +481,7 @@
           </div>
 
           {% if recon.items %}
-          <div class="ad-table-wrap" style="margin-top:10px">
+          <div class="ad-table-wrap u-mt10">
             <table class="ad-table">
               <thead><tr><th scope="col">Outcome</th><th scope="col">Kind</th><th scope="col">Who</th><th scope="col">Reference</th><th scope="col" class="fi-right">Ours</th><th scope="col" class="fi-right">Gateway</th><th scope="col">Detail</th></tr></thead>
               <tbody>
@@ -490,10 +490,10 @@
                   <td><span class="fi-act fi-act--{{ i.action }}">{{ i.action }}</span></td>
                   <td>{{ i.kind }}</td>
                   <td><strong>{{ i.who }}</strong></td>
-                  <td class="fi-num" style="color:var(--cn-soft)">{{ i.ref }}</td>
+                  <td class="fi-num u-c-soft">{{ i.ref }}</td>
                   <td class="fi-right fi-num">₦{{ i.amount_ours|number_format }}</td>
                   <td class="fi-right fi-num">{{ i.amount_gateway > 0 ? '₦' ~ i.amount_gateway|number_format : '—' }}</td>
-                  <td style="font-size:13px">{{ i.note }}</td>
+                  <td class="u-fs13">{{ i.note }}</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -504,19 +504,19 @@
           {# The apply step is offered only when a check has actually found something to
              apply, and never before the operator has seen the table above. #}
           {% if not recon.applied and (recon.confirmed > 0 or recon.failed > 0) %}
-          <div class="fi-danger" style="margin-top:14px">
-            <strong style="font-size:14px">Apply these changes</strong>
+          <div class="fi-danger u-mt14">
+            <strong class="u-fs14">Apply these changes</strong>
             <p class="fi-note" style="margin:6px 0 10px">
               Confirms the {{ recon.confirmed }} genuinely-paid payment{{ recon.confirmed == 1 ? '' : 's' }} (₦{{ recon.naira|number_format }}),
               mints any votes owed and sends the receipts{% if recon.failed %}, and marks {{ recon.failed }} definitively-failed order{{ recon.failed == 1 ? '' : 's' }} as failed{% endif %}.
               Rows shown as <strong>mismatched</strong> or <strong>unverifiable</strong> are never touched — those need a person.
               This cannot be undone from here.
             </p>
-            <form method="POST" action="/admin/finance/reconcile" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <form class="u-d-flex u-gap10 u-wrap u-ai-center" method="POST" action="/admin/finance/reconcile">
               <input type="hidden" name="_token" value="{{ csrf_token }}">
               <input type="hidden" name="mode" value="apply">
               <input type="hidden" name="minutes" value="{{ recon.minutes|default(60) }}">
-              <label for="rcConfirm" style="font-size:13px;font-weight:600">Type <code>APPLY</code> to confirm</label>
+              <label class="u-fs13 u-fw-semi" for="rcConfirm">Type <code>APPLY</code> to confirm</label>
               <input id="rcConfirm" name="confirm" autocomplete="off" placeholder="APPLY"
                      style="padding:9px 12px;border:1px solid var(--cn-line-card);border-radius:9px;width:120px;font-family:'Space Mono',monospace">
               <button class="ad-btn ad-btn--primary" type="submit">Apply reconciliation</button>
@@ -526,9 +526,9 @@
         </div>
         {% endif %}
 
-        <div class="ad-card" style="margin-top:14px">
-          <strong style="font-size:14px">Reconciliation history</strong>
-          <p class="fi-note" style="margin-top:4px">
+        <div class="ad-card u-mt14">
+          <strong class="u-fs14">Reconciliation history</strong>
+          <p class="fi-note u-mt4">
             Every run, by cron or by hand. A finance correction with no record of who made
             it and what the gateway said is indistinguishable from tampering.
           </p>
@@ -556,8 +556,8 @@
       {# ══ GROWTH ══════════════════════════════════════════════════════════ #}
       <section class="fi-panel" id="fi-p-growth" aria-labelledby="fi-t-growth">
         <div class="ad-card">
-          <strong style="font-size:14px">This period against the last one</strong>
-          <p class="fx-note" style="margin-top:5px">
+          <strong class="u-fs14">This period against the last one</strong>
+          <p class="fx-note u-mt5">
             The comparison window is always exactly the same length as this one, ending the day
             before it opens ({{ compare.window.prev_from }} → {{ compare.window.prev_to }}). Chosen
             by hand it would sometimes be a different length, and a percentage across two unequal
@@ -589,9 +589,9 @@
           </div>
         </div>
 
-        <div class="ad-card" style="margin-top:12px">
-          <strong style="font-size:14px">Running total</strong>
-          <p class="fx-note" style="margin-top:5px">
+        <div class="ad-card u-mt12">
+          <strong class="u-fs14">Running total</strong>
+          <p class="fx-note u-mt5">
             A daily bar chart shows volatility and hides trajectory; this shows trajectory and
             hides volatility. Both are here because a campaign is judged on one and run on the other.
           </p>
@@ -618,9 +618,9 @@
           {% else %}<p class="fx-empty">Not enough days to draw a line.</p>{% endif %}
         </div>
 
-        <div class="ad-card" style="margin-top:12px">
-          <strong style="font-size:14px">When the money arrives</strong>
-          <p class="fx-note" style="margin-top:5px">
+        <div class="ad-card u-mt12">
+          <strong class="u-fs14">When the money arrives</strong>
+          <p class="fx-note u-mt5">
             Day of week against hour of day, platform clock, no timezone conversion. This is the
             most directly actionable table on the page: it says when to send the campaign mail and
             when to schedule a close. Guessing is how a deadline lands at 09:00 on a Monday and
@@ -647,7 +647,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="fx-note" style="margin:10px 0 0">
+            <p class="fx-note u-m0 u-mt10">
               Darkest cell is ₦{{ rhythm.peak|number_format }}. Total across the grid:
               ₦{{ rhythm.total|number_format }}.
             </p>
@@ -658,8 +658,8 @@
       {# ══ SUPPORTERS ══════════════════════════════════════════════════════ #}
       <section class="fi-panel" id="fi-p-people" aria-labelledby="fi-t-people">
         <div class="ad-card">
-          <strong style="font-size:14px">People, not transactions</strong>
-          <p class="fx-note" style="margin-top:5px">
+          <strong class="u-fs14">People, not transactions</strong>
+          <p class="fx-note u-mt5">
             A supporter is one email address, lowercased. Not a user id — most people who pay here
             never make an account, and counting only the ones who did would report a fraction of
             the audience and call it the audience. Somebody paying from two addresses therefore
@@ -702,11 +702,11 @@
           {% endif %}
         </div>
 
-        <div class="fx-two" style="margin-top:12px">
+        <div class="fx-two u-mt12">
           <div class="ad-card">
-            <strong style="font-size:14px">Largest supporters</strong>
+            <strong class="u-fs14">Largest supporters</strong>
             {% if people.top|length %}
-              <table class="fx-tbl" style="margin-top:8px">
+              <table class="fx-tbl u-mt8">
                 <thead><tr><th>Supporter</th><th class="n">Given</th><th class="n">Payments</th></tr></thead>
                 <tbody>
                 {% for p in people.top %}
@@ -722,14 +722,14 @@
           </div>
 
           <div class="ad-card">
-            <strong style="font-size:14px">Which programme carried the money</strong>
-            <p class="fx-note" style="margin:5px 0 0">
+            <strong class="u-fs14">Which programme carried the money</strong>
+            <p class="fx-note u-m0 u-mt5">
               Paid-vote revenue attributed up the tree. The nominee ranking answers “who is winning
               the fundraising”; this answers “which programme is worth running again”, which is the
               question that decides next year's calendar.
             </p>
             {% if programmes.programmes|length %}
-              <table class="fx-tbl" style="margin-top:8px">
+              <table class="fx-tbl u-mt8">
                 <thead><tr><th>Programme</th><th class="n">Revenue</th><th class="n">Votes</th></tr></thead>
                 <tbody>
                 {% for p in programmes.programmes %}
@@ -738,7 +738,7 @@
                 </tbody>
               </table>
               {% if programmes.categories|length %}
-                <table class="fx-tbl" style="margin-top:14px">
+                <table class="fx-tbl u-mt14">
                   <thead><tr><th>Category</th><th class="n">Revenue</th><th class="n">Votes</th></tr></thead>
                   <tbody>
                   {% for c in programmes.categories %}
@@ -759,7 +759,7 @@
                this window" — which is false, and the most misleading thing this
                panel could say. #}
             {% if programmes.unattributed > 0 %}
-              <p class="fx-note" style="margin:10px 0 0">
+              <p class="fx-note u-m0 u-mt10">
                 <strong>₦{{ programmes.unattributed|number_format }} could not be attributed</strong> —
                 those orders point at no nominee, or at one that was merged away or deleted. Reported
                 rather than dropped, so the parts still add up to the paid-vote total.
@@ -774,8 +774,8 @@
       {# ══ LEAKAGE ═════════════════════════════════════════════════════════ #}
       <section class="fi-panel" id="fi-p-leak" aria-labelledby="fi-t-leak">
         <div class="ad-card">
-          <strong style="font-size:14px">The money that did not arrive</strong>
-          <p class="fx-note" style="margin-top:5px">
+          <strong class="u-fs14">The money that did not arrive</strong>
+          <p class="fx-note u-mt5">
             Every other figure here measures revenue that exists. This measures revenue that was one
             step from existing — somebody opened checkout and did not finish. A conversion rate
             halving overnight is a broken payment page, and nothing else on this dashboard would
@@ -814,7 +814,7 @@
               {'k':'Abandoned',       'n': leak.abandoned,  'c':'#8A2020', 'note':'Nothing refused it and nothing closed it. They stopped. This is the one to attack.'},
               {'k':'Still open',      'n': leak.still_open, 'c':'#A9B6B8', 'note':'Inside its window. Not a loss, and must not be counted as one.'}
             ] %}
-            <div style="margin-top:6px">
+            <div class="u-mt6">
               {% for b in buckets %}
                 <div class="fx-fun__row">
                   <div class="fx-fun__top">
@@ -824,11 +824,11 @@
                   <div class="fx-fun__bar">
                     <div class="fx-fun__fill" style="width:{{ (b.n / leak.started * 100)|round(2) }}%;background:{{ b.c }}"></div>
                   </div>
-                  <div class="fx-note" style="margin:4px 0 0">{{ b.note }}</div>
+                  <div class="fx-note u-m0 u-mt4">{{ b.note }}</div>
                 </div>
               {% endfor %}
             </div>
-            <p class="fx-note" style="margin-top:10px">
+            <p class="fx-note u-mt10">
               These six sum to {{ leak.started|number_format }} exactly — each checkout is tested in
               priority order and lands in one bucket only. A funnel whose stages overlap can report
               more than 100% conversion.
@@ -911,10 +911,10 @@
                 <tr>
                   <td>
                     {{ r.name }}
-                    {% if r.email %}<br><span style="color:var(--cn-soft);font-size:12px">{{ r.email }}</span>{% endif %}
+                    {% if r.email %}<br><span class="u-c-soft u-fs12">{{ r.email }}</span>{% endif %}
                   </td>
                   <td>{{ r.referrals|number_format }}</td>
-                  <td>₦{{ r.owed|number_format }}{% if r.paid_out %}<br><span style="color:var(--cn-soft);font-size:12px">₦{{ r.paid_out|number_format }} paid before</span>{% endif %}</td>
+                  <td>₦{{ r.owed|number_format }}{% if r.paid_out %}<br><span class="u-c-soft u-fs12">₦{{ r.paid_out|number_format }} paid before</span>{% endif %}</td>
                   <td>
                     {% if r.unlocked %}
                       <span class="fx-up">Payable</span>
@@ -926,7 +926,7 @@
               {% endfor %}
             </tbody>
           </table>
-          <p class="fx-note" style="margin-top:12px">
+          <p class="fx-note u-mt12">
             Largest first. Settling one is a manual transfer today; there is no withdrawal
             flow yet, and nothing on this page writes to the ledger.
           </p>
@@ -1000,7 +1000,7 @@
               {% endfor %}
             </tbody>
           </table>
-          <p class="fx-note" style="margin-top:12px">
+          <p class="fx-note u-mt12">
             Nothing on this page contacts them. There is no dunning mail yet &mdash; whether
             this platform writes to somebody whose card bounced is a decision about the
             relationship, not a default worth shipping quietly.

@@ -16,11 +16,11 @@
         <td><strong>{{ r.name }}</strong></td>
         <td>{{ r.email }}</td>
         <td><span class="ad-chip ad-chip--{% if r.role == 'superadmin' %}gold{% elseif r.role == 'admin' %}green{% else %}grey{% endif %}">{{ r.role|capitalize }}</span></td>
-        <td style="font-family:'Space Mono',monospace;font-size:12px;color:var(--cn-ink-3)">{{ r.last_login_at|default('Never') }}</td>
+        <td class="u-code u-fs12 u-c-ink3">{{ r.last_login_at|default('Never') }}</td>
         <td>{% if r.is_active %}<span class="ad-chip ad-chip--green">Active</span>{% else %}<span class="ad-chip ad-chip--red">Disabled</span>{% endif %}</td>
         <td class="col-actions">
           <a class="ad-btn ad-btn--sm" href="/admin/admins/{{ r.id }}">Edit</a>
-          <form method="post" action="/admin/admins/{{ r.id }}/toggle" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--danger" type="submit" data-confirm="Change this account’s access? A disabled admin is signed out and cannot sign back in until re-enabled.">{{ r.is_active ? 'Disable' : 'Enable' }}</button></form>
+          <form class="u-d-inline" method="post" action="/admin/admins/{{ r.id }}/toggle"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--danger" type="submit" data-confirm="Change this account’s access? A disabled admin is signed out and cannot sign back in until re-enabled.">{{ r.is_active ? 'Disable' : 'Enable' }}</button></form>
         </td>
       </tr>
       {% else %}<tr><td colspan="6"><div class="aw-empty"><h2>No staff accounts match</h2><p>Try another name or email.</p><a href="/admin/admins">Show all staff</a></div></td></tr>

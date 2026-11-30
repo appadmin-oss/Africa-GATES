@@ -91,8 +91,8 @@
       #}
       {% if extras_missing is not empty %}
         <div style="border:1px solid var(--cn-gold-edge);border-radius:12px;padding:14px 16px;margin:6px 0 14px;background:var(--cn-gold-wash-2)">
-          <strong style="font-size:14px">Some of these need one more step</strong>
-          <p style="font-size:13px;color:var(--cn-gold-ink);margin:6px 0 0;line-height:1.7">
+          <strong class="u-fs14">Some of these need one more step</strong>
+          <p class="u-fs13 u-c-goldink u-m0 u-mt6 u-lh17">
             These columns are not in the database yet:
             <code>{{ extras_missing|join('</code>, <code>')|raw }}</code>. Run
             <strong>/__setup/migrate</strong> and the boxes for them appear. They are
@@ -204,7 +204,7 @@
        exists until Paystack confirms it. Leave the price at 0 for a free RSVP, which is
        confirmed on the spot. #}
     <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:var(--cn-panel)" x-data="evRepeater({{ tier_seed|json_encode|e('html_attr') }}, {name:'',price:0,perk:'',cap:'',code:'',colour:'',active:true,sold:0})">
-      <strong style="font-size:14px">Ticket tiers <small style="font-weight:400;color:var(--cn-soft)">(a price of 0 is a free RSVP — leave the list empty for one simple free ticket)</small></strong>
+      <strong class="u-fs14">Ticket tiers <small class="u-fw-normal u-c-soft">(a price of 0 is a free RSVP — leave the list empty for one simple free ticket)</small></strong>
       {% if tier_colour_missing is empty %}
       {# ── WHAT THE COLOURS ARE, ONCE ────────────────────────────────────────
          The six slots resolved against THIS event's accent, so "Warm" is a colour an
@@ -215,7 +215,7 @@
                   padding:8px 10px;background:var(--cn-surface);border:1px solid var(--cn-line-card);border-radius:9px">
         <span style="font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--cn-soft)">Your colours</span>
         {% for key, sw in tier_palette %}
-          <span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--cn-ink-2)">
+          <span class="u-d-inline-flex u-ai-center u-gap5 u-fs12 u-c-ink2">
             <span aria-hidden="true" style="width:12px;height:12px;border-radius:50%;
                      background:{{ sw.fill }};border:1px solid {{ sw.edge }}"></span>{{ sw.label }}
           </span>
@@ -223,8 +223,8 @@
       </div>
       {% endif %}
       <template x-for="(r, i) in rows" :key="r.id">
-        <div style="border-top:1px solid var(--cn-line-card);margin-top:10px;padding-top:10px">
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <div class="u-bt u-mt10 u-pt10">
+          <div class="u-d-flex u-gap8 u-ai-center u-wrap">
             <input type="hidden" name="tier_id[]" :value="r.tid || ''">
             <input type="hidden" name="tier_active[]" :value="r.active ? '1' : '0'">
             {# ── THE LADDER, MOVED ────────────────────────────────────────────
@@ -241,7 +241,7 @@
                questionnaire's outcome list, and just as invisible, because saving the form
                is exactly what the page looks like it should do. #}
             <span aria-hidden="true" class="ev-move__n" x-text="i + 1"></span>
-            <span style="display:inline-flex">
+            <span class="u-d-inline-flex">
               <button type="button" class="ev-move" @click="move(r.id, -1)" :disabled="i === 0"
                       :aria-label="'Move ' + (r.name || 'this tier') + ' up'">▲</button>
               <button type="button" class="ev-move" @click="move(r.id, 1)"
@@ -255,7 +255,7 @@
             <input name="tier_perk[]" aria-label="What this tier includes" x-model="r.perk" maxlength="500" placeholder="What's included" style="flex:1;min-width:140px">
             <button type="button" @click="rm(r.id)" aria-label="Remove row" style="border:none;background:var(--cn-red-wash);color:var(--cn-red-ink);font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer">×</button>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
+          <div class="u-d-flex u-gap8 u-ai-center u-wrap u-mt6">
             <input name="tier_from[]" aria-label="Sales open at" type="datetime-local" x-model="r.from" style="width:200px" step="1">
             <input name="tier_until[]" aria-label="Sales close at" type="datetime-local" x-model="r.until" style="width:200px" step="1">
             {# A code-gated tier is hidden from the public list and refused without the
@@ -279,7 +279,7 @@
                stop and deliberate. The live dot beside it is drawn by a delegated listener
                in admin.js — the admin CSP has no 'unsafe-inline', so there is no onchange
                here and there must not be. #}
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap">
+            <label class="u-d-flex u-ai-center u-gap6 u-fs12 u-nowrap">
               <span class="sr-only">Tier colour</span>
               <span aria-hidden="true" data-tier-dot
                     style="width:13px;height:13px;border-radius:50%;flex:none;
@@ -293,29 +293,29 @@
               </select>
             </label>
             {% endif %}
-            <label style="display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap"><input type="checkbox" x-model="r.active"> On sale</label>
+            <label class="u-d-flex u-ai-center u-gap5 u-fs12 u-nowrap"><input type="checkbox" x-model="r.active"> On sale</label>
             <span x-show="r.sold > 0" x-cloak style="font-size:12px;color:var(--cn-green-ink);font-weight:700"
                   x-text="r.sold + ' sold'"></span>
           </div>
         </div>
       </template>
       <button type="button" @click="add()" style="margin-top:10px;border:none;background:var(--cn-green-wash);color:var(--cn-green-ink);font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add tier</button>
-      <p style="font-size:12px;color:var(--cn-soft);margin:8px 0 0">
+      <p class="u-fs12 u-c-soft u-m0 u-mt8">
         Prices in ₦. {# Said out loud because the list is NOT sorted by price and looks as
         though it might be: an organiser who puts their premium row first is making a
         deliberate choice, and nothing else on this screen would tell them it had taken. #}
-        <b style="color:var(--cn-ink-2);font-weight:600">The order here is the order buyers see</b> — use
+        <b class="u-c-ink2 u-fw-semi">The order here is the order buyers see</b> — use
         ▲▼ to arrange it. Colour and prominence still follow the price, not the position.
         A tier is never deleted once anything has been sold against it — clearing
         "On sale" takes it off the page and keeps the record straight for the people who bought one.
-        {% if row.id is defined %}<a href="/admin/events/{{ row.id }}/tickets" style="font-weight:600">See who is coming →</a>{% endif %}
+        {% if row.id is defined %}<a class="u-fw-semi" href="/admin/events/{{ row.id }}/tickets">See who is coming →</a>{% endif %}
       </p>
     </div>
 
     {# Early-bird banner (the promo strip across the top of the event page) #}
     <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:var(--cn-panel)">
-      <strong style="font-size:14px">Early-bird banner <small style="font-weight:400;color:var(--cn-soft)">(optional — auto-hides after the deadline)</small></strong>
-      <label style="margin-top:8px">Banner text<input type="text" name="early_bird_text" value="{{ row.early_bird_text|default('') }}" maxlength="255" placeholder="Save ₦8,000 with Early Bird tickets"></label>
+      <strong class="u-fs14">Early-bird banner <small class="u-fw-normal u-c-soft">(optional — auto-hides after the deadline)</small></strong>
+      <label class="u-mt8">Banner text<input type="text" name="early_bird_text" value="{{ row.early_bird_text|default('') }}" maxlength="255" placeholder="Save ₦8,000 with Early Bird tickets"></label>
       <div class="row">
         <label>Deadline<input type="datetime-local" name="early_bird_deadline" value="{{ row.early_bird_deadline|when_input }}" step="1"></label>
         <label>Link URL<input type="text" name="early_bird_url" value="{{ row.early_bird_url|default('') }}" placeholder="#tickets or https://…"></label>

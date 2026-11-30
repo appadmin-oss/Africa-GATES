@@ -145,7 +145,7 @@
 
         {% if shop_missing|default([])|length %}
           <div style="border:1px solid var(--cn-gold-edge);border-radius:12px;padding:13px 15px;background:var(--cn-gold-wash)">
-            <strong style="font-size:14px">Subtitle, details and featured need one more step</strong>
+            <strong class="u-fs14">Subtitle, details and featured need one more step</strong>
             <div style="font-size:13px;color:#7a5a1a;margin-top:5px">
               The database is missing <code>{{ shop_missing|join('</code>, <code>')|raw }}</code>.
               Run <strong>/__setup/migrate</strong> and these fields appear. They are hidden rather
@@ -213,7 +213,7 @@
           </div>
           <div>
             <label>Where it can go<span class="af-opt">nothing ticked = nationwide</span></label>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
+            <div class="u-d-flex u-wrap u-gap8 u-mt6">
               {% for r in regions %}
               <label class="checkbox" style="display:inline-flex;align-items:center;gap:7px;border:1px solid var(--cn-line-card);border-radius:9px;padding:8px 12px;font-weight:500"><input type="checkbox" name="delivery_regions[]" value="{{ r }}" {% if r in sel_regions %}checked{% endif %}> {{ r }}</label>
               {% endfor %}
@@ -221,7 +221,7 @@
           </div>
         </div>
 
-        <div style="display:flex;gap:18px;flex-wrap:wrap;padding-top:4px;border-top:1px solid var(--cn-line-card)">
+        <div class="u-d-flex u-gap18 u-wrap u-pt4 u-bt">
           <label class="checkbox"><input type="checkbox" name="is_active" {% if is_new or row.is_active %}checked{% endif %}> <strong>Active</strong> — visible in the shop</label>
           {% if not shop_missing|default([])|length %}
           <label class="checkbox"><input type="checkbox" name="is_featured" {% if row.is_featured|default(0) %}checked{% endif %}> Feature at the front of the shop</label>
@@ -278,7 +278,7 @@
           {% endif %}
         </div>
         {% if swatches_ready|default(false) %}
-        <div style="font-size:13px;color:var(--cn-soft)">
+        <div class="u-fs13 u-c-soft">
           With two questions, <strong>every row is one combination</strong> — a row for “M, Navy”
           and another for “M, Cream” — because the stock, the price and the SKU belong to the
           pair. The shop shows two sets of buttons and works out which pairs are still available.
@@ -349,7 +349,7 @@
 
         <div>
           <button type="button" class="pv-add" @click="add()">+ Add an option</button>
-          <div style="font-size:12px;color:var(--cn-soft);margin-top:8px">
+          <div class="u-fs12 u-c-soft u-mt8">
             An option is never deleted once somebody has bought one — it is taken off sale instead,
             because an order line points at it for its name and the packing list would otherwise
             show a shirt with no size. The stock number on the previous step is ignored for a
@@ -375,16 +375,16 @@
       <div class="ad-form">
         <div>
           <label for="f-cover">Cover image</label>
-          {% if row.cover_path %}<div style="margin-bottom:8px"><img src="{{ row.cover_path }}" alt="Current cover for {{ row.name|default('this product') }}" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--cn-line-card)"></div>{% endif %}
+          {% if row.cover_path %}<div class="u-mb8"><img src="{{ row.cover_path }}" alt="Current cover for {{ row.name|default('this product') }}" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--cn-line-card)"></div>{% endif %}
           <input type="file" name="cover" id="f-cover" accept="image/png,image/jpeg,image/webp">
           <div class="hint">PNG / JPG / WebP, min 300×300px. Leave blank to keep the current image.</div>
         </div>
 
         {% if images_on %}
         {% if image_seed|default([]) %}
-        <div style="border-top:1px solid var(--cn-line-card);padding-top:14px">
+        <div class="u-bt u-pt14">
           <label>The rest of the gallery</label>
-          <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px">
+          <div class="u-d-flex u-wrap u-gap14 u-mt8">
             {% for im in image_seed %}
             <div x-data="{ keep:true }" style="width:160px">
               {# :class, not :style. An Alpine :style REPLACES the style attribute when it runs, so
@@ -392,13 +392,12 @@
                  AlpineStyleClobberTest fails the build on exactly that. #}
               <img src="{{ im.path }}" alt="" class="pv-shot" :class="keep ? '' : 'is-dropped'">
               <input type="hidden" name="img_id[]" :value="keep ? '{{ im.iid }}' : ''">
-              <input name="img_alt[]" value="{{ im.alt }}" maxlength="300" placeholder="Describe this photo"
-                     aria-label="Alt text for image {{ loop.index }}" style="margin-top:6px;font-size:12px">
-              <label class="checkbox" style="font-size:12px;margin-top:5px"><input type="checkbox" x-model="keep"> Keep</label>
+              <input class="u-mt6 u-fs12" name="img_alt[]" value="{{ im.alt }}" maxlength="300" placeholder="Describe this photo" aria-label="Alt text for image {{ loop.index }}">
+              <label class="checkbox u-fs12 u-mt5"><input type="checkbox" x-model="keep"> Keep</label>
             </div>
             {% endfor %}
           </div>
-          <div class="hint" style="margin-top:10px">
+          <div class="hint u-mt10">
             Untick “keep” and the photo is removed when you save. Alt text describes THIS photo —
             a gallery where every image is called the product name tells a screen-reader user
             nothing about which one they are on.
@@ -425,7 +424,7 @@
     </div>
     <button class="ad-btn ad-btn--primary" type="submit">{{ is_new ? 'Create product' : 'Save changes' }}</button>
   </div>
-  <div style="margin-top:10px">
+  <div class="u-mt10">
     <a class="ad-btn" href="/admin/products">Cancel</a>
   </div>
 </form>

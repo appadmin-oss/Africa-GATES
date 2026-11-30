@@ -33,7 +33,7 @@
 <form id="pmergeForm" method="post" action="/admin/profiles/merge" style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"
       data-confirm="Merge the ticked profiles into the KEEP one? Their linked nominees, CPI history and community reactions combine; duplicates are hidden but can be restored with Undo merge.">
   <input type="hidden" name="_token" value="{{ csrf_token }}">
-  <span style="font-size:12px;color:var(--cn-ink-3)">Tick duplicate profiles + one KEEP, then</span>
+  <span class="u-fs12 u-c-ink3">Tick duplicate profiles + one KEEP, then</span>
   <button class="ad-btn ad-btn--sm ad-btn--primary" type="submit">Merge selected</button>
 </form>
 {% endif %}
@@ -46,22 +46,22 @@
         {% for r in rows %}
         <tr>
           {% if admin_role in ['superadmin','admin'] %}
-          <td style="white-space:nowrap">
-            <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px" title="Include in a merge">
+          <td class="u-nowrap">
+            <label class="u-d-inline-flex u-ai-center u-gap3 u-fs11" title="Include in a merge">
               <input type="checkbox" name="merge_ids[]" value="{{ r.id }}" form="pmergeForm" aria-label="Select {{ r.display_name }} for merge"></label>
-            <label style="display:inline-flex;align-items:center;gap:3px;font-size:11px">
+            <label class="u-d-inline-flex u-ai-center u-gap3 u-fs11">
               <input type="radio" name="keep_id" value="{{ r.id }}" form="pmergeForm" aria-label="Keep {{ r.display_name }} as the merge survivor"> keep</label>
           </td>
           {% endif %}
           <td>
             <strong>{{ r.display_name }}</strong>
-            <div style="font-size:12px;color:var(--cn-ink-3)">{{ r.email }} · {{ r.category }}</div>
+            <div class="u-fs12 u-c-ink3">{{ r.email }} · {{ r.category }}</div>
           </td>
           <td><span class="ad-chip ad-chip--grey">{{ r.profile_type|capitalize }}</span></td>
-          <td><span style="font-family:'Space Mono',monospace">{{ r.country_code }}</span> · {{ r.region|capitalize }}</td>
+          <td><span class="u-code">{{ r.country_code }}</span> · {{ r.region|capitalize }}</td>
           <td>
-            <strong style="font-family:'Space Mono',monospace">{{ r.cpi_score }}</strong>
-            <div style="font-size:11px;color:var(--cn-ink-3);">{{ r.cpi_tier }}</div>
+            <strong class="u-code">{{ r.cpi_score }}</strong>
+            <div class="u-fs11 u-c-ink3">{{ r.cpi_tier }}</div>
           </td>
           <td>
             {% set chip = {'approved':'green','pending':'gold','suspended':'red','rejected':'red'}[r.status]|default('grey') %}
@@ -74,7 +74,7 @@
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="{{ admin_role in ['superadmin','admin'] ? 7 : 6 }}" style="text-align:center;color:var(--cn-soft);padding:30px">No profiles match.</td></tr>
+        <tr><td class="u-ta-center u-c-soft u-p30" colspan="{{ admin_role in ['superadmin','admin'] ? 7 : 6 }}">No profiles match.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -93,17 +93,17 @@
 {% endif %}
 
 {% if admin_role in ['superadmin','admin'] and merged is defined and merged|length %}
-<details class="ad-card" style="margin-top:18px">
-  <summary style="cursor:pointer;font-weight:600;font-size:13px">↩ Recently merged profiles ({{ merged|length }}) — undo a merge</summary>
+<details class="ad-card u-mt18">
+  <summary class="u-pointer u-fw-semi u-fs13">↩ Recently merged profiles ({{ merged|length }}) — undo a merge</summary>
   <p style="font-size:12px;color:var(--cn-soft);margin:6px 0 10px">
     These profiles were folded into a survivor and hidden from the registry, leaderboard and search.
     Undoing restores the profile and moves its linked nominees + reactions back off the survivor.
   </p>
-  <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px">
+  <ul class="u-nolist u-m0 u-p0 u-d-flex u-col u-gap6">
     {% for m in merged %}
-    <li style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px">
+    <li class="u-d-flex u-ai-center u-gap10 u-wrap u-fs13">
       <span><strong>{{ m.name }}</strong> → kept as <strong>{{ m.keep_name ?? ('#' ~ m.keep_id) }}</strong>
-        {% if m.merged_at %}<small style="color:var(--cn-soft)"> · {{ m.merged_at }}</small>{% endif %}</span>
+        {% if m.merged_at %}<small class="u-c-soft"> · {{ m.merged_at }}</small>{% endif %}</span>
       <form method="post" action="/admin/profiles/unmerge" style="margin-left:auto">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <input type="hidden" name="merged_id" value="{{ m.id }}">

@@ -124,7 +124,7 @@
   {{ iv.country ? ' · ' ~ iv.country : '' }} · <a href="/admin/interviews">back to the schedule</a>
 </p>
 
-<div class="is-row" style="margin:0 0 16px">
+<div class="is-row u-m0 u-mb16">
   <span class="is-tag">{{ row.status }}</span>
   {% if iv.consented %}<span class="is-tag is-tag--ok">permission given</span>
   {% else %}<span class="is-tag is-tag--no">no permission to record</span>{% endif %}
@@ -196,16 +196,16 @@
     </div>
   </div>
 
-  <div class="is-f" style="margin-top:14px">
+  <div class="is-f u-mt14">
     <label>Panel</label>
-    <div class="is-row" style="margin-top:0">
+    <div class="is-row u-mt0">
       {% set onPanel = iv.panel|map(p => p.id) %}
       {% for j in judges %}
         <label style="font-weight:500; text-transform:none; letter-spacing:0; font-size:13px; color:var(--cn-ink-2)">
           <input type="checkbox" name="panel[]" value="{{ j.id }}" {{ j.id in onPanel ? 'checked' : '' }}>
           {{ j.name }}</label>
       {% else %}
-        <span style="font-size:13px; color:var(--cn-soft)">No active judges to choose from.</span>
+        <span class="u-fs13 u-c-soft">No active judges to choose from.</span>
       {% endfor %}
     </div>
   </div>
@@ -240,7 +240,7 @@
   {% if auto_meet %}
     <div class="is-row">
       <button class="is-btn" type="submit" name="create" value="1">Create it in Google for me</button>
-      <span style="font-size:12px; color:var(--cn-soft)">Makes a calendar event with a Meet link and
+      <span class="u-fs12 u-c-soft">Makes a calendar event with a Meet link and
         invites the panel. Leave the paste box empty.</span>
     </div>
   {% else %}
@@ -278,7 +278,7 @@
   <form method="post" action="/admin/interviews/{{ row.id }}/refresh" class="is-row">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <button class="is-btn is-btn--ghost" type="submit">Re-read from the calendar</button>
-    <span style="font-size:12px;color:var(--cn-soft)">Happens on its own too, for any sitting due
+    <span class="u-fs12 u-c-soft">Happens on its own too, for any sitting due
       within two hours — so the bot is sent to the right room at the right time.</span>
   </form>
 </div>
@@ -300,23 +300,21 @@
 
   <form method="post" action="/admin/interviews/{{ row.id }}/guests">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
-    <label for="ivGuests" style="display:block;font-size:12px;color:var(--cn-soft);margin-bottom:5px">
+    <label class="u-d-block u-fs12 u-c-soft u-mb5" for="ivGuests">
       Email addresses — commas, spaces or one per line</label>
-    <textarea id="ivGuests" name="guests" rows="3" style="width:100%"
-      placeholder="interpreter@example.org, notes@partner.org">{{ (iv.guests ?? [])|join("\n") }}</textarea>
+    <textarea class="u-w100" id="ivGuests" name="guests" rows="3" placeholder="interpreter@example.org, notes@partner.org">{{ (iv.guests ?? [])|join("\n") }}</textarea>
 
-    <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px">
-      <input type="checkbox" name="guests_can_edit" value="1" style="margin-top:3px"
-             {{ iv.guests_can_edit ? 'checked' : '' }}>
+    <label class="u-d-flex u-gap8 u-ai-start u-mt10 u-fs13">
+      <input class="u-mt3" type="checkbox" name="guests_can_edit" value="1" {{ iv.guests_can_edit ? 'checked' : '' }}>
       <span>Let them change the appointment — move it, edit it, add people.
-        <span style="display:block;color:var(--cn-soft);font-size:12px;margin-top:2px">
+        <span class="u-d-block u-c-soft u-fs12 u-mt2">
           Off by default. An invitation is what everybody needs; editing the booking is not.</span>
       </span>
     </label>
 
-    <div class="is-row" style="margin-top:12px">
+    <div class="is-row u-mt12">
       <button class="is-btn" type="submit">Save the guest list</button>
-      <span style="font-size:12px;color:var(--cn-soft)">Saved is not invited &mdash; create or update
+      <span class="u-fs12 u-c-soft">Saved is not invited &mdash; create or update
         the meeting below to actually send it.</span>
     </div>
   </form>
@@ -324,7 +322,7 @@
   {# Said plainly rather than implied, because "co-host" is the word people ask in and
      Calendar genuinely cannot grant one. Overpromising here would have somebody discover
      it at the start of a real interview. #}
-  <p style="margin-top:14px;font-size:13px;color:var(--cn-soft);line-height:1.7">
+  <p class="u-mt14 u-fs13 u-c-soft u-lh17">
     <strong>On co-hosts.</strong> Google Calendar has no co-host setting — co-host is a Meet
     thing, and the host grants it inside the call (the people panel, next to a name). What
     being invited here does get somebody: Meet lets them straight in instead of making them
@@ -359,7 +357,7 @@
   <form method="post" action="/admin/interviews/{{ row.id }}/rebuild" class="is-row">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <button class="is-btn is-btn--ghost" type="submit">Rebuild the questions</button>
-    <span style="font-size:12px; color:var(--cn-soft)">Do this after adding evidence to the nominee's file.</span>
+    <span class="u-fs12 u-c-soft">Do this after adding evidence to the nominee's file.</span>
   </form>
 </div>
 
@@ -419,7 +417,7 @@
       their own link — capture begins the moment they do.</div>
   {% endif %}
 
-  <div class="is-f" style="margin-top:14px">
+  <div class="is-f u-mt14">
     <label for="livekey">Live key for this interview — paste it into the extension</label>
     {# data-ag-do, not onclick: an inline handler would need 'unsafe-inline' in script-src,
        and CspTest fails the build for exactly this. Same convention the webhook secret and
@@ -462,7 +460,7 @@
     {% endif %}
   </div>
 
-  <p style="font-size:12px;color:var(--cn-soft)">
+  <p class="u-fs12 u-c-soft">
     <strong>Install once per laptop.</strong> Unzip it, then <code>chrome://extensions</code> →
     Developer mode → <em>Load unpacked</em> → the unzipped folder, the one holding
     <code>manifest.json</code>. Click the extension icon, paste the key above; the site
@@ -472,7 +470,7 @@
   </p>
 
   {% if L.lines %}
-    <div class="is-f" style="margin-top:14px">
+    <div class="is-f u-mt14">
       <label>What has been captured so far</label>
       <div class="is-link" style="max-height:14rem; overflow:auto; white-space:pre-wrap">{{ iv.live_text }}</div>
     </div>
@@ -494,7 +492,7 @@
   {% if not B.available %}
     <p>No bot is configured, so nothing is sent to any sitting and this section does nothing.
        Interviews carry on exactly as before, on the extension above.</p>
-    <p style="font-size:12px; color:var(--cn-soft)">To enable it: run an Attendee instance
+    <p class="u-fs12 u-c-soft">To enable it: run an Attendee instance
        (<code>github.com/attendee-labs/attendee</code>) and set <code>ATTENDEE_API_KEY</code> and
        <code>ATTENDEE_BASE_URL</code>. Leaving the base URL blank points at the vendor's hosted
        service, which is billed per meeting-hour.</p>
@@ -535,7 +533,7 @@
         Once they press the button on their own link, one is sent within a few minutes.</div>
     {% endif %}
 
-    <div class="is-row" style="margin-top:12px">
+    <div class="is-row u-mt12">
       {% if B.state not in ['requested','joining','in_call'] %}
         <form method="post" action="/admin/interviews/{{ row.id }}/bot/send">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
@@ -578,14 +576,14 @@
     </form>
 
     {% if B.voice_effective != B.voice_mode %}
-      <div class="is-warn" style="margin-top:10px">Set to <strong>{{ B.voice_mode }}</strong>, but this
+      <div class="is-warn u-mt10">Set to <strong>{{ B.voice_mode }}</strong>, but this
         sitting will actually run as <strong>{{ B.voice_effective }}</strong>
         {%- if B.platform_max != 'auto' %} — the platform is capped at {{ B.platform_max }} in
         Settings{% else %} — the voice provider is not configured{% endif %}.</div>
     {% endif %}
 
     {% if B.voice_effective == 'auto' %}
-      <div class="is-warn" style="margin-top:10px"><strong>A model will conduct this interview.</strong>
+      <div class="is-warn u-mt10"><strong>A model will conduct this interview.</strong>
         It asks the question pack, writes its own follow-ups from what the nominee says, and speaks
         them without anybody approving each one. This sitting feeds a judging score, so record in the
         outcome note that it was run this way. Turns take a few seconds each — it is a structured
@@ -593,7 +591,7 @@
     {% endif %}
 
     {% if B.voice_effective != 'off' %}
-      <p style="font-size:12px; color:var(--cn-soft)">It opens with, word for word:
+      <p class="u-fs12 u-c-soft">It opens with, word for word:
          &ldquo;{{ B.opening }}&rdquo;</p>
     {% endif %}
 
@@ -606,16 +604,16 @@
       <div class="is-link" style="max-height:12rem; overflow:auto">
         {% for r in B.refused %}
           <div style="padding:7px 0; border-bottom:1px solid var(--cn-line-card)">
-            <code style="font-size:11px">{{ r.reason }}</code>
-            &nbsp;<span style="font-size:13px">&ldquo;{{ r.text }}&rdquo;</span>
-            <div style="font-size:12px; color:var(--cn-soft)">{{ r.note }}</div>
+            <code class="u-fs11">{{ r.reason }}</code>
+            &nbsp;<span class="u-fs13">&ldquo;{{ r.text }}&rdquo;</span>
+            <div class="u-fs12 u-c-soft">{{ r.note }}</div>
           </div>
         {% endfor %}
       </div>
     {% endif %}
 
     {% if B.voice_effective == 'assisted' and B.state == 'in_call' %}
-      <form method="post" action="/admin/interviews/{{ row.id }}/bot/say" style="margin-top:12px">
+      <form class="u-mt12" method="post" action="/admin/interviews/{{ row.id }}/bot/say">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <div class="is-f">
           <label for="botsay">Ask this out loud</label>
@@ -623,7 +621,7 @@
                  placeholder="How many pupils were in the club last term?">
         </div>
         <button class="is-btn" type="submit">Ask it</button>
-        <span style="font-size:12px; color:var(--cn-soft)">The bot reads it into the call and the line goes
+        <span class="u-fs12 u-c-soft">The bot reads it into the call and the line goes
           into the transcript, attributed to the bot.</span>
       </form>
     {% endif %}
@@ -676,7 +674,7 @@
      A machine transcript is labelled as one for the judges, because a model mishears names and
      numbers and those are the load-bearing facts in an impact claim.</p>
 
-  <div class="is-f" style="margin-top:12px">
+  <div class="is-f u-mt12">
     <label for="tr">Transcript</label>
     <textarea class="is-in" id="tr" name="transcript"
               placeholder="Paste the transcript here…">{{ iv.transcript }}</textarea>
@@ -724,7 +722,7 @@
       anchor the judge who read it, and the panel's 55% would in practice be set by a model.</p>
 
     {% if iv.review.figures|length %}
-      <h2 style="margin-top:18px">Figures claimed, and what was said</h2>
+      <h2 class="u-mt18">Figures claimed, and what was said</h2>
       <div class="is-fig">
         {% for f in iv.review.figures %}
           <div class="is-fig__r is-fig--{{ f.status }}">
@@ -741,7 +739,7 @@
         <div class="is-q__k">{{ c.criterion }}</div>
         {% if c.summary %}<div class="is-q__w">{{ c.summary }}</div>{% endif %}
         {% for q in c.quotes %}
-          <div class="is-quote">“{{ q.quote }}”{% if q.note %}<br><span style="font-size:12px; color:var(--cn-soft)">{{ q.note }}</span>{% endif %}</div>
+          <div class="is-quote">“{{ q.quote }}”{% if q.note %}<br><span class="u-fs12 u-c-soft">{{ q.note }}</span>{% endif %}</div>
         {% endfor %}
       </div>
     {% endfor %}

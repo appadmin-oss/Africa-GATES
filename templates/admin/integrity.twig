@@ -79,7 +79,7 @@
 {# ── JUDGE BIAS ────────────────────────────────────────────────────────────
    The new one, and the one most easily misread, so it leads with its method
    rather than with its findings. #}
-<div class="ad-card" id="bias" style="margin-bottom:16px">
+<div class="ad-card u-mb16" id="bias">
   <div class="ad-card__head"><div class="ad-card__title">Does a judge score differently by group?
     <small>a pattern across many scores — not a disagreement about one nominee</small></div></div>
 
@@ -94,10 +94,10 @@
       is strict; a judge who marks one group down and nobody else is the finding.
     </p>
 
-    <form method="get" action="/admin/integrity" class="in-row" style="margin-top:16px">
+    <form method="get" action="/admin/integrity" class="in-row u-mt16">
       <div>
-        <label for="inCycle" style="display:block;font-size:12px;font-weight:600;color:var(--cn-ink)">Cycle</label>
-        <select id="inCycle" name="cycle" data-ag-do="submit-form" style="margin-top:5px">
+        <label class="u-d-block u-fs12 u-fw-semi u-c-ink" for="inCycle">Cycle</label>
+        <select class="u-mt5" id="inCycle" name="cycle" data-ag-do="submit-form">
           {% for c in cycles %}
             <option value="{{ c.id }}"{% if c.id == cycle_id %} selected{% endif %}>
               {{ c.label }} — {{ c.status }}</option>
@@ -117,11 +117,11 @@
     <div class="in-caveat">{{ bias.note }}</div>
 
     {% if bias.findings|length %}
-      <div style="margin-top:16px">
+      <div class="u-mt16">
         {% for f in bias.findings %}
           <div class="in-find">
             <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-              <strong style="font-size:14px;color:var(--cn-ink)">{{ f.judge }}</strong>
+              <strong class="u-fs14 u-c-ink">{{ f.judge }}</strong>
               <span class="in-tag">{{ f.axis_label }}</span>
               <span class="in-tag">{{ f.group }}</span>
               {# Sign, word AND colour — never colour alone. #}
@@ -134,7 +134,7 @@
         {% endfor %}
       </div>
     {% else %}
-      <p class="in-mut" style="margin-top:14px">
+      <p class="in-mut u-mt14">
         No group sat more than {{ min_effect }} of a point from the judge's own baseline.
         {% if bias.scores %}{{ bias.scores }} scores across {{ bias.judges }} judge(s) were checked.{% endif %}
       </p>
@@ -143,13 +143,13 @@
     {% if bias.thin|length %}
       {# Named rather than dropped. If the thin groups are invisible, the absence of a
          finding reads as a clean bill of health for groups nobody could actually test. #}
-      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--cn-line-card)">
-        <p style="margin:0;font-size:13px;font-weight:600;color:var(--cn-ink)">
+      <div class="u-mt18 u-pt14 u-bt">
+        <p class="u-m0 u-fs13 u-fw-semi u-c-ink">
           Asked, and could not be answered</p>
         <p class="in-mut" style="margin-top:5px;max-width:74ch">
           These groups had fewer than {{ min_obs }} scores, which is too few for an average to
           mean anything. They are listed so a quiet result is not mistaken for a clean one.</p>
-        <p class="in-mut" style="margin-top:8px">
+        <p class="in-mut u-mt8">
           {% for t in bias.thin|slice(0, 40) %}
             {{ t.judge }} · {{ t.group }} ({{ t.scores }}){% if not loop.last %} — {% endif %}
           {% endfor %}
@@ -161,7 +161,7 @@
 </div>
 
 {# ── JUDGE ANOMALIES ──────────────────────────────────────────────────────── #}
-<div class="ad-card" id="anomalies" style="margin-bottom:16px">
+<div class="ad-card u-mb16" id="anomalies">
   <div class="ad-card__head"><div class="ad-card__title">Judges out of step on a single nominee
     <small>disagreement, which is what a panel is for — read it as a prompt, not a problem</small></div></div>
   <div class="ad-card__body">
@@ -171,10 +171,10 @@
         single outlying score is frequently the judge who actually read the evidence; what is
         worth investigating is the same judge appearing repeatedly.
       </p>
-      <div style="margin-top:12px">
+      <div class="u-mt12">
         {% for j in anomalies.judges|slice(0, 10) %}
           <div class="in-find">
-            <strong style="font-size:13px;color:var(--cn-ink)">{{ j.name|default('Judge #' ~ j.judge_id) }}</strong>
+            <strong class="u-fs13 u-c-ink">{{ j.name|default('Judge #' ~ j.judge_id) }}</strong>
             <span class="in-mut"> · {{ j.flags|default(0) }} flag(s)</span>
           </div>
         {% endfor %}
@@ -264,7 +264,7 @@
     <small>shared devices, shared addresses, and votes arriving faster than people do</small></div></div>
   <div class="ad-card__body">
     {% if collusion.open|length %}
-      <div class="ad-table-wrap" style="margin-top:6px">
+      <div class="ad-table-wrap u-mt6">
         <table class="ad-table">
           <caption class="sr-only">Open collusion findings</caption>
           <thead><tr>

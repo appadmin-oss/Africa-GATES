@@ -102,14 +102,12 @@
     <textarea class="pr-ta" id="prBody" name="body" rows="18" required
               minlength="{{ min_body }}" maxlength="{{ max_body }}">{{ kept.body|default(current) }}</textarea>
 
-    <div style="margin-top:12px">
-      <label for="prNote" style="display:block;font-size:13px;font-weight:600;color:var(--cn-ink)">
+    <div class="u-mt12">
+      <label class="u-d-block u-fs13 u-fw-semi u-c-ink" for="prNote">
         Why are you changing it?</label>
       {# Required, and worth defending: in three months this note is the only record of
          what somebody was trying to fix. #}
-      <input class="pr-in" id="prNote" name="note" type="text" maxlength="400" required
-             style="margin-top:6px" value="{{ kept.note|default('') }}"
-             placeholder="e.g. It kept flagging Nigerian phone formats as spam">
+      <input class="pr-in u-mt6" id="prNote" name="note" type="text" maxlength="400" required value="{{ kept.note|default('') }}" placeholder="e.g. It kept flagging Nigerian phone formats as spam">
     </div>
 
     <div class="pr-row">
@@ -164,11 +162,11 @@
   {% for v in history %}
     <div class="pr-ver">
       <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-        <strong style="font-size:13px;color:var(--cn-ink)">Version {{ v.version }}</strong>
+        <strong class="u-fs13 u-c-ink">Version {{ v.version }}</strong>
         {% if v.is_active %}<span class="pr-tag pr-tag--on">In use</span>{% endif %}
         <span class="pr-mut">{{ v.created_at|slice(0,16) }}</span>
       </div>
-      {% if v.note %}<div class="pr-mut" style="margin-top:4px">“{{ v.note }}”</div>{% endif %}
+      {% if v.note %}<div class="pr-mut u-mt4">“{{ v.note }}”</div>{% endif %}
       <div class="pr-body">{{ v.body }}</div>
       {% if not v.is_active %}
         <form method="post" action="/admin/ai-prompts/{{ cap.name|url_encode }}/activate"

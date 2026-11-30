@@ -135,8 +135,8 @@
         <tr>
           <td><strong>{{ d.name }}</strong></td>
           <td>{{ d.variant ?: '—' }}</td>
-          <td><strong style="font-size:14px">{{ d.waiting }}</strong></td>
-          <td style="color:var(--cn-soft)">{{ d.latest }}</td>
+          <td><strong class="u-fs14">{{ d.waiting }}</strong></td>
+          <td class="u-c-soft">{{ d.latest }}</td>
           <td>
             <a class="so-btn so-btn--ghost so-btn--tiny" href="/admin/products/{{ d.product_id }}">Restock</a>
             <a class="so-btn so-btn--ghost so-btn--tiny" href="/shop/{{ d.slug }}" target="_blank" rel="noopener noreferrer">View</a>
@@ -218,13 +218,13 @@
           <td>{% if has_ful %}<input type="checkbox" class="so-check" name="ids[]" value="{{ o.id }}" form="soBulk" aria-label="Tick {{ o.reference }}">{% endif %}</td>
           <td>
             <a class="so-ref" href="/admin/shop/orders/{{ o.id }}">{{ o.reference }}</a>
-            <div style="color:var(--cn-soft);margin-top:4px">{{ o.created_at }}</div>
-            {% if o.provider %}<div style="color:var(--cn-soft)">{{ o.provider }}</div>{% endif %}
+            <div class="u-c-soft u-mt4">{{ o.created_at }}</div>
+            {% if o.provider %}<div class="u-c-soft">{{ o.provider }}</div>{% endif %}
           </td>
           <td>
             <strong>{{ o.name }}</strong><br>
-            <span style="color:var(--cn-soft)">{{ o.email }}</span>
-            {% if o.phone %}<br><span style="color:var(--cn-soft)">{{ o.phone }}</span>{% endif %}
+            <span class="u-c-soft">{{ o.email }}</span>
+            {% if o.phone %}<br><span class="u-c-soft">{{ o.phone }}</span>{% endif %}
             <div style="color:var(--cn-soft);margin-top:5px;white-space:pre-line;font-size:12px">{{ o.address }}</div>
           </td>
           <td>
@@ -233,13 +233,13 @@
               {{ l.qty }} × {{ l.name }}{% if l.variant|default('') %} <span class="so-var">{{ l.variant }}</span>{% endif %}
             </div>
             {% else %}
-            <span style="color:var(--cn-soft)">—</span>
+            <span class="u-c-soft">—</span>
             {% endfor %}
           </td>
           <td>
             <strong>₦{{ o.subtotal_naira|number_format }}</strong>
             {% if o.goods_naira is defined and o.goods_naira is not null %}
-            <div style="color:var(--cn-soft);font-size:12px;margin-top:4px;line-height:1.6">
+            <div class="u-c-soft u-fs12 u-mt4 u-lh16">
               goods ₦{{ o.goods_naira|number_format }}<br>
               {% if (o.discount_naira|default(0)) > 0 %}
                 −₦{{ o.discount_naira|number_format }} {{ o.discount_code|default('') }}<br>
@@ -259,13 +259,13 @@
           <td>
             {% if has_ful %}
             {% set state = o.fulfilment|default('unfulfilled') ?: 'unfulfilled' %}
-            <div style="margin-bottom:6px">
+            <div class="u-mb6">
               {% if state == 'delivered' or state == 'shipped' %}<span class="so-tag so-tag--ok">{{ fulfilments[state] }}</span>
               {% elseif state == 'cancelled' %}<span class="so-tag so-tag--no">Cancelled</span>
               {% else %}<span class="so-tag">{{ fulfilments[state]|default(state) }}</span>{% endif %}
             </div>
             {% if o.tracking_note|default('') %}
-              <div style="color:var(--cn-soft);font-size:12px;margin-bottom:6px">{{ o.tracking_note }}</div>
+              <div class="u-c-soft u-fs12 u-mb6">{{ o.tracking_note }}</div>
             {% endif %}
             {% if o.status == 'paid' %}
             <form method="post" action="/admin/shop/orders/fulfil" class="so-move">
@@ -286,7 +286,7 @@
             </form>
             {% endif %}
             {% else %}
-            <span style="color:var(--cn-soft)">—</span>
+            <span class="u-c-soft">—</span>
             {% endif %}
           </td>
         </tr>

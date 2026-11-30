@@ -331,7 +331,7 @@
           {{ sealed.gone == 1 ? 'is' : 'are' }} still published from it.{% endif %}
       </p>
       {% if sealed.moved is not empty %}
-        <div class="ja-scroll" style="margin-top:10px">
+        <div class="ja-scroll u-mt10">
           <table class="ja-t">
             <thead><tr>
               <th>Nominee</th><th>Category</th>
@@ -372,7 +372,7 @@
             </tbody>
           </table>
         </div>
-        <p style="margin:8px 0 0"><span class="ja-den">Announced is read from
+        <p class="u-m0 u-mt8"><span class="ja-den">Announced is read from
           <code>gates_vote_snapshots</code>, the sealed capture taken at promotion. Nothing
           on this screen can change it, and neither can a rules change &mdash; that is what
           it is for.</span></p>
@@ -1101,7 +1101,7 @@
             mark &mdash; the <a href="/admin/judging-audit">judging audit</a> says whether
             one did.</p>
         {% else %}
-          <p class="ja-den" style="margin-top:12px">First is {{ c.margin }} ahead of second
+          <p class="ja-den u-mt12">First is {{ c.margin }} ahead of second
             on a 0&ndash;1000 index.</p>
         {% endif %}
       {% endif %}
@@ -1137,7 +1137,7 @@
     </div>
   {% endfor %}
 
-  <p class="ja-den" style="margin-top:16px">&ldquo;Index&rdquo; is the Cultural Power
+  <p class="ja-den u-mt16">&ldquo;Index&rdquo; is the Cultural Power
     Index: the community half and the judge half, weighted as shown on each category and
     scaled to 1000.<br>
     {#

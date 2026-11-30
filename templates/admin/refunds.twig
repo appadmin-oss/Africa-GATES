@@ -78,8 +78,8 @@
 
 {% if not schema_ok %}
   <div class="rf-card" style="border-color:var(--cn-red-edge);background:var(--cn-red-wash)">
-    <h3 style="color:var(--cn-red-ink)">Refunds are switched off — the schema is not migrated</h3>
-    <p class="rf-sub" style="color:var(--cn-red-ink);margin:0">Nothing can be refunded until the bookkeeping columns exist,
+    <h3 class="u-c-redink">Refunds are switched off — the schema is not migrated</h3>
+    <p class="rf-sub u-c-redink u-m0">Nothing can be refunded until the bookkeeping columns exist,
       and that refusal is deliberate: paying money out without being able to write down that we did it is how
       somebody gets refunded twice. Run <code>/__setup/migrate</code>.</p>
   </div>
@@ -135,11 +135,11 @@
     {# The button exists only when the verdict says it should. #}
     {% if is_super and schema_ok %}
       {% if o == 'OWED' %}
-        <form method="post" action="/admin/refunds/issue" class="rf-row" style="margin-top:16px">
+        <form method="post" action="/admin/refunds/issue" class="rf-row u-mt16">
           <input type="hidden" name="_token" value="{{ csrf_token }}">
           <input type="hidden" name="reference" value="{{ ref }}">
           <button class="rf-btn rf-btn--pay" type="submit">Refund ₦{{ verdict.amount|default(0)|number_format }} now</button>
-          <span style="font-size:13px;color:var(--cn-soft)">The buyer is emailed automatically.</span>
+          <span class="u-fs13 u-c-soft">The buyer is emailed automatically.</span>
         </form>
       {% elseif o in ['NEVER_PAID','DELIVERED','DELIVERABLE','UNVERIFIABLE'] %}
         <div class="rf-danger">
@@ -205,7 +205,7 @@
   </div>
 
   {% if queue %}
-    <div class="rf-scroll" style="margin-top:14px">
+    <div class="rf-scroll u-mt14">
       <table class="rf">
         <thead>
           <tr><th>Reference</th><th>Amount</th><th>Votes</th><th>Why it is here</th><th>Last gateway answer</th><th>Ordered</th><th></th></tr>
@@ -218,14 +218,14 @@
               <td>{{ r.votes }}</td>
               <td>
                 <span class="rf-tag {{ r.state in ['manual','exhausted'] ? 'rf-tag--bad' : 'rf-tag--wait' }}">{{ r.state ?: 'unclaimed' }}</span>
-                <div style="margin-top:4px;font-size:12px;color:var(--cn-soft)">{{ r.why_manual }}</div>
-                {% if r.attempts %}<div style="font-size:12px;color:var(--cn-soft)">{{ r.attempts }} attempt(s)</div>{% endif %}
+                <div class="u-mt4 u-fs12 u-c-soft">{{ r.why_manual }}</div>
+                {% if r.attempts %}<div class="u-fs12 u-c-soft">{{ r.attempts }} attempt(s)</div>{% endif %}
               </td>
               <td>
-                {% if r.gateway %}{{ r.gateway }}{% else %}<span style="color:var(--cn-soft)">never asked</span>{% endif %}
-                {% if r.checked_at %}<div style="font-size:12px;color:var(--cn-soft)">{{ r.checked_at }}</div>{% endif %}
+                {% if r.gateway %}{{ r.gateway }}{% else %}<span class="u-c-soft">never asked</span>{% endif %}
+                {% if r.checked_at %}<div class="u-fs12 u-c-soft">{{ r.checked_at }}</div>{% endif %}
               </td>
-              <td style="white-space:nowrap">{{ r.created_at }}</td>
+              <td class="u-nowrap">{{ r.created_at }}</td>
               <td><a href="/admin/refunds?ref={{ r.reference|url_encode }}">Check &amp; decide →</a></td>
             </tr>
           {% endfor %}

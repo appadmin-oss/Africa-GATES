@@ -82,12 +82,12 @@
           <td>
             {% if r.edited %}
               <span class="ap-tag ap-tag--on">Yours · v{{ r.version }}</span>
-              {% if r.note %}<div class="ap-mut" style="margin-top:5px">“{{ r.note }}”</div>{% endif %}
+              {% if r.note %}<div class="ap-mut u-mt5">“{{ r.note }}”</div>{% endif %}
               {% if r.changed_at %}<div class="ap-mut">{{ r.changed_at|slice(0,16) }}</div>{% endif %}
             {% else %}
               <span class="ap-tag">As shipped</span>
               {% if r.versions > 0 %}
-                <div class="ap-mut" style="margin-top:5px">{{ r.versions }} earlier version(s) kept</div>
+                <div class="ap-mut u-mt5">{{ r.versions }} earlier version(s) kept</div>
               {% endif %}
             {% endif %}
           </td>
@@ -97,7 +97,7 @@
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="5" style="color:var(--cn-ink-3)">No AI features are declared.</td></tr>
+        <tr><td class="u-c-ink3" colspan="5">No AI features are declared.</td></tr>
       {% endfor %}
       </tbody>
     </table>

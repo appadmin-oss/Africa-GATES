@@ -130,12 +130,12 @@
 
 <form method="get" action="/admin/judging-audit" class="ja-row">
   <div>
-    <label for="jaProg" style="display:block;font-size:12px;font-weight:600;color:var(--cn-ink)">Award programme</label>
+    <label class="u-d-block u-fs12 u-fw-semi u-c-ink" for="jaProg">Award programme</label>
     {# data-ag-do, NOT an inline onchange: the admin CSP has no 'unsafe-inline' in
        script-src, so an inline handler silently never runs and CspTest fails the build
        over it. The button below is not decoration — it is what makes the selector work
        if admin.js ever fails to load. #}
-    <select id="jaProg" name="programme" data-ag-do="submit-form" style="margin-top:5px">
+    <select class="u-mt5" id="jaProg" name="programme" data-ag-do="submit-form">
       {% for p in programmes %}
         <option value="{{ p.id }}"{% if p.id == programme_id %} selected{% endif %}>{{ p.title }}</option>
       {% endfor %}

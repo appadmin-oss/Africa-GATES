@@ -146,7 +146,7 @@
     </div>
 
     {% if categories %}
-    <div class="sc-f" style="margin-top:14px">
+    <div class="sc-f u-mt14">
       <label>Categories <small>(none ticked = everything)</small></label>
       <div class="sc-pills">
         {% for c in categories %}
@@ -159,7 +159,7 @@
     {% endif %}
 
     {% if products %}
-    <div class="sc-f" style="margin-top:14px">
+    <div class="sc-f u-mt14">
       <label>Or name individual products <small>(a category and a product are OR-ed, not both)</small></label>
       <div class="sc-pills">
         {% for p in products %}
@@ -177,7 +177,7 @@
     <label class="sc-check"><input type="checkbox" name="free_shipping" value="1" x-model="form.free_shipping"> Also pays for delivery</label>
     <label class="sc-check"><input type="checkbox" name="is_active" value="1" x-model="form.is_active"> Active</label>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+    <div class="u-d-flex u-gap8 u-wrap u-mt16">
       <button class="sc-btn" type="submit" x-text="editing ? 'Save changes' : 'Create code'">Create code</button>
       <button class="sc-btn sc-btn--ghost" type="button" x-show="editing" x-cloak @click="reset()">Cancel edit</button>
     </div>
@@ -191,12 +191,12 @@
       <tr>
         <td>
           <span class="sc-code">{{ c.code }}</span>
-          {% if c.label %}<br><span style="color:var(--cn-soft)">{{ c.label }}</span>{% endif %}
+          {% if c.label %}<br><span class="u-c-soft">{{ c.label }}</span>{% endif %}
         </td>
         <td>
           {% if c.amount > 0 %}{{ c.kind == 'fixed' ? '₦' ~ c.amount|number_format : c.amount ~ '%' }}{% endif %}
           {% if c.free_shipping %}{% if c.amount > 0 %}<br>{% endif %}<span class="sc-tag sc-tag--ship">free delivery</span>{% endif %}
-          {% if c.min_spend_naira %}<br><span style="color:var(--cn-soft);font-size:12px">over ₦{{ c.min_spend_naira|number_format }}</span>{% endif %}
+          {% if c.min_spend_naira %}<br><span class="u-c-soft u-fs12">over ₦{{ c.min_spend_naira|number_format }}</span>{% endif %}
         </td>
         <td>
           {% if c.category_list|default([]) %}{% for cat in c.category_list %}<span class="sc-tag">{{ cat }}</span> {% endfor %}{% endif %}
@@ -204,7 +204,7 @@
             {% for p in products %}{% if p.id in c.product_list %}<span class="sc-tag">{{ p.name }}</span> {% endif %}{% endfor %}
           {% endif %}
           {% if not c.category_list|default([]) and not c.product_list|default([]) %}
-            <span style="color:var(--cn-soft)">everything</span>
+            <span class="u-c-soft">everything</span>
           {% endif %}
         </td>
         <td>
@@ -212,9 +212,9 @@
           {% if c.max_uses %}
           <div class="sc-bar"><i class="{{ pct >= 100 ? 'is-done' : '' }}" style="width:{{ pct > 100 ? 100 : pct }}%"></i></div>
           {% endif %}
-          <br><span style="color:var(--cn-soft);font-size:12px">{{ c.max_per_email }} per person</span>
+          <br><span class="u-c-soft u-fs12">{{ c.max_per_email }} per person</span>
         </td>
-        <td style="color:var(--cn-soft)">
+        <td class="u-c-soft">
           {{ c.starts_at ?: 'now' }}<br>→ {{ c.ends_at ?: 'no end' }}
           <br>{% if c.is_active %}<span class="sc-tag sc-tag--ok">active</span>{% else %}<span class="sc-tag sc-tag--no">off</span>{% endif %}
         </td>

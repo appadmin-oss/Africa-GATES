@@ -102,7 +102,7 @@
   {% for f in screen.findings|default([]) %}
     <div class="vb-find vb-find--{{ f.level }}">{{ f.text }}</div>
   {% else %}
-    <p class="vb-sub" style="margin:0">
+    <p class="vb-sub u-m0">
       Nothing was flagged: no single network fingerprint dominates the window, no nominee is near
       their cap, and the spread across nominees looks like an outage rather than a campaign.
     </p>
@@ -202,7 +202,7 @@
       </p>
       <form method="post" action="/admin/vote-recovery/{{ batch.id }}/approve">
         <input type="hidden" name="_token" value="{{ csrf_token }}">
-        <label class="vb-sub" for="vb-approve-note" style="display:block;margin-bottom:6px">Anything worth recording (optional)</label>
+        <label class="vb-sub u-d-block u-mb6" for="vb-approve-note">Anything worth recording (optional)</label>
         <input class="vb-in" type="text" name="reason" id="vb-approve-note" maxlength="300">
         <button class="vb-btn vb-btn--go" type="submit"
           data-confirm="Approve {{ batch.candidate_count }} recovered vote(s)? Applying is still a separate press.">Approve</button>
@@ -210,12 +210,12 @@
     {% elseif is_preparer %}
       {# Explained rather than hidden. A button that simply vanishes teaches nobody
          that a second person is required, and the operator concludes the page is broken. #}
-      <p class="vb-sub" style="margin:0">
+      <p class="vb-sub u-m0">
         You prepared this batch, so you cannot also approve it. Somebody else with superadmin access
         has to open this page and agree — that is the whole two-person rule, and it is not a setting.
       </p>
     {% else %}
-      <p class="vb-sub" style="margin:0">This batch is not waiting on an approval.</p>
+      <p class="vb-sub u-m0">This batch is not waiting on an approval.</p>
     {% endif %}
   </div>
   {% endif %}
@@ -245,7 +245,7 @@
   </p>
   <form method="post" action="/admin/vote-recovery/{{ batch.id }}/apply">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
-    <label class="vb-sub" for="vb-confirm" style="display:block;margin-bottom:6px">Type APPLY to confirm</label>
+    <label class="vb-sub u-d-block u-mb6" for="vb-confirm">Type APPLY to confirm</label>
     <input class="vb-in" type="text" name="confirm" id="vb-confirm" autocomplete="off" required
            pattern="APPLY" title="Type APPLY in capitals">
     <button class="vb-btn vb-btn--no" type="submit">Write them to the tally</button>
@@ -271,7 +271,7 @@
 </div>
 {% endif %}
 
-<p class="vb-sub" style="margin-top:18px">
+<p class="vb-sub u-mt18">
   <a href="/admin/vote-recovery">← Every batch</a>
 </p>
 

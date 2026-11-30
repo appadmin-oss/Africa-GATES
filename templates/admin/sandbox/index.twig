@@ -9,7 +9,7 @@
     <small>Builds a hidden rehearsal programme with three nominees, a questionnaire in each state, evidence, an interview, a judge with scores, and votes.</small>
   </div></div>
   <div class="ad-card__body">
-    <p style="margin:0 0 12px;font-size:14px;line-height:1.7">
+    <p class="u-m0 u-mb12 u-fs14 u-lh17">
       Everything it creates lives inside one <strong>inactive</strong> programme called
       <code>{{ slug }}</code>, and every name starts with <strong>{{ prefix }}</strong>.
     </p>
@@ -33,7 +33,7 @@
 
 {% if exists %}
 <div class="ad-card">
-  <div class="ad-card__head"><div class="ad-card__title" style="color:var(--cn-ink)">
+  <div class="ad-card__head"><div class="ad-card__title u-c-ink">
     A sandbox is live
     <small>Walk these in order — it is roughly the path a real nominee takes.</small>
   </div>
@@ -49,9 +49,9 @@
       <tbody>
         {% for l in current.links %}
         <tr>
-          <td style="color:var(--cn-soft);font-variant-numeric:tabular-nums">{{ loop.index }}</td>
-          <td><a href="{{ l.href }}" style="color:var(--cn-ink);font-weight:600">{{ l.label }} →</a>
-            <br><span style="font-size:12px;color:var(--cn-soft)"><code>{{ l.href }}</code></span></td>
+          <td class="u-c-soft u-tnum">{{ loop.index }}</td>
+          <td><a class="u-c-ink u-fw-semi" href="{{ l.href }}">{{ l.label }} →</a>
+            <br><span class="u-fs12 u-c-soft"><code>{{ l.href }}</code></span></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -78,7 +78,7 @@
   <div class="ad-card__body">
 
     {# ── the judge ─────────────────────────────────────────────────────────── #}
-    <h3 style="margin:0 0 6px;font-size:14px">Sign in as the test judge</h3>
+    <h3 class="u-m0 u-mb6 u-fs14">Sign in as the test judge</h3>
     <p style="margin:0 0 10px;font-size:13px;line-height:1.65;color:var(--cn-soft)">
       The real sign-in screen, the real code, the real fifteen-minute expiry — it just is not
       emailed, because <code>{{ doors.judge_email }}</code> is at a domain no mail server
@@ -88,33 +88,32 @@
     {% if judge_code %}
       {# Shown once and not persisted: a code still on screen after a refresh is one still
          there when somebody walks past the desk, and it is valid for fifteen minutes. #}
-      <div class="ad-callout" style="margin:0 0 12px">
+      <div class="ad-callout u-m0 u-mb12">
         <strong>Your code — this is the only time it is shown</strong>
         <div style="font-family:var(--ag-font-mono,ui-monospace,Consolas,monospace);font-weight:700;font-size:30px;letter-spacing:.3em;padding:10px 0 4px">{{ judge_code }}</div>
-        <p style="margin:0;font-size:13px">
-          Go to <a href="{{ doors.judge_login }}" target="_blank" rel="noopener" style="color:var(--cn-ink);font-weight:600">{{ doors.judge_login }}</a>,
+        <p class="u-m0 u-fs13">
+          Go to <a class="u-c-ink u-fw-semi" href="{{ doors.judge_login }}" target="_blank" rel="noopener">{{ doors.judge_login }}</a>,
           enter <code>{{ doors.judge_email }}</code>, then this code. It expires in 15 minutes.
         </p>
       </div>
     {% endif %}
 
-    <form method="post" action="/admin/sandbox/judge-code" style="margin:0 0 20px">
+    <form class="u-m0 u-mb20" method="post" action="/admin/sandbox/judge-code">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <button class="ad-btn ad-btn--sm" type="submit">{{ judge_code ? 'Get another code' : 'Get a sign-in code' }}</button>
     </form>
 
     {# ── the interviewee ───────────────────────────────────────────────────── #}
-    <h3 style="margin:0 0 6px;font-size:14px;padding-top:16px;border-top:1px solid var(--cn-line-card)">The interviewee's own page</h3>
+    <h3 class="u-m0 u-mb6 u-fs14 u-pt16 u-bt">The interviewee's own page</h3>
     {% if doors.interview %}
       <p style="margin:0 0 6px;font-size:13px;line-height:1.65;color:var(--cn-soft)">
         Consent, the appointment, and rescheduling — what <strong>{{ doors.interview.label }}</strong>
         opens{% if doors.interview.when %}, for the sitting on {{ doors.interview.when }}{% endif %}.
       </p>
-      <a href="{{ doors.interview.href }}" target="_blank" rel="noopener"
-         style="color:var(--cn-ink);font-weight:600;font-size:13px">Open it →</a>
-      <div><code style="font-size:12px;color:var(--cn-soft)">{{ doors.interview.href }}</code></div>
+      <a class="u-c-ink u-fw-semi u-fs13" href="{{ doors.interview.href }}" target="_blank" rel="noopener">Open it →</a>
+      <div><code class="u-fs12 u-c-soft">{{ doors.interview.href }}</code></div>
     {% else %}
-      <p style="margin:0;font-size:13px;color:var(--cn-soft)">
+      <p class="u-m0 u-fs13 u-c-soft">
         No sitting is scheduled. Rebuild the sandbox — it opens one three days out.
       </p>
     {% endif %}
@@ -128,13 +127,12 @@
     </p>
     {% for q in doors.questionnaires %}
       <div style="padding:7px 0;border-bottom:1px solid var(--cn-line-card)">
-        <a href="{{ q.href }}" target="_blank" rel="noopener"
-           style="color:var(--cn-ink);font-weight:600;font-size:13px">{{ q.label }}</a>
+        <a class="u-c-ink u-fw-semi u-fs13" href="{{ q.href }}" target="_blank" rel="noopener">{{ q.label }}</a>
         <span style="font-size:12px;color:var(--cn-soft);margin-left:8px">{{ q.state }}</span>
-        <div><code style="font-size:12px;color:var(--cn-soft)">{{ q.href }}</code></div>
+        <div><code class="u-fs12 u-c-soft">{{ q.href }}</code></div>
       </div>
     {% else %}
-      <p style="margin:0;font-size:13px;color:var(--cn-soft)">None yet — build the sandbox.</p>
+      <p class="u-m0 u-fs13 u-c-soft">None yet — build the sandbox.</p>
     {% endfor %}
   </div>
 </div>
@@ -160,7 +158,7 @@
   </form>
   </div>
   <div class="ad-card__body">
-    <p style="margin:0;font-size:13px;color:var(--cn-ink-3)">
+    <p class="u-m0 u-fs13 u-c-ink3">
       Takes a moment. When it is done this page lists every screen the sandbox makes
       reachable, so you can click straight through instead of hunting for the rows.
     </p>

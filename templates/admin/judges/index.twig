@@ -8,17 +8,17 @@
    score or result; a prompt for a human to review possible bias/lobbying. #}
 {% if anomalies is defined and anomalies.flags|length %}
 <details class="ad-card" style="margin-bottom:16px;border-left:4px solid var(--cn-gold)">
-  <summary style="cursor:pointer;font-weight:600;font-size:13px">
+  <summary class="u-pointer u-fw-semi u-fs13">
     ⚖ Score anomalies — {{ anomalies.flags|length }} flag{{ anomalies.flags|length == 1 ? '' : 's' }}
     across {{ anomalies.judges|length }} judge{{ anomalies.judges|length == 1 ? '' : 's' }}
-    <span style="font-weight:400;color:var(--cn-soft)">· advisory, nothing is changed automatically</span>
+    <span class="u-fw-normal u-c-soft">· advisory, nothing is changed automatically</span>
   </summary>
   <p style="font-size:12px;color:var(--cn-soft);margin:6px 0 10px">
     A judge whose complete scorecard is a statistical outlier vs. the rest of the panel for a nominee
     (far harsher or more generous than consensus). Review for possible bias, lobbying, or a scoring error.
   </p>
   {% if anomalies.judges|length %}
-  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">
+  <div class="u-d-flex u-wrap u-gap6 u-mb10">
     {% for j in anomalies.judges %}
     <span class="ad-chip ad-chip--grey" title="{{ j.harsh }} harsh · {{ j.generous }} generous">{{ j.judge }} — {{ j.flags }} flag{{ j.flags == 1 ? '' : 's' }}</span>
     {% endfor %}
@@ -32,10 +32,10 @@
         <tr>
           <td>{{ f.judge }}</td>
           <td>{{ f.nominee }}</td>
-          <td style="font-family:'Space Mono',monospace">{{ f.score }}</td>
-          <td style="font-family:'Space Mono',monospace">{{ f.panel_centre }}</td>
+          <td class="u-code">{{ f.score }}</td>
+          <td class="u-code">{{ f.panel_centre }}</td>
           <td><span class="ad-chip ad-chip--{{ f.direction == 'harsh' ? 'red' : 'gold' }}">{{ f.deviation > 0 ? '+' : '' }}{{ f.deviation }} {{ f.direction }}</span></td>
-          <td style="font-family:'Space Mono',monospace">{{ f.z }}</td>
+          <td class="u-code">{{ f.z }}</td>
           <td>{{ f.panel }} judges</td>
         </tr>
         {% endfor %}
@@ -54,10 +54,10 @@
         <td>
           {% if r.avatar_path %}<span class="ad-avatar" style="background-image:url('{{ r.avatar_path|media_url('avatar') }}')"></span>{% endif %}
           <strong>{{ r.name }}</strong>
-          <div style="font-size:12px;color:var(--cn-ink-3)">{{ r.email }}</div>
+          <div class="u-fs12 u-c-ink3">{{ r.email }}</div>
         </td>
         <td>{{ r.title }}{% if r.organisation %} · {{ r.organisation }}{% endif %}</td>
-        <td><span style="font-family:'Space Mono',monospace">{{ r.country_code }}</span></td>
+        <td><span class="u-code">{{ r.country_code }}</span></td>
         <td>
           {% for pid in r.programme_ids %}
             {% for p in programmes %}{% if p.id == pid %}<span class="ad-chip ad-chip--grey" style="margin-right:4px">{{ p.icon_emoji }} {{ p.title|slice(0,20) }}</span>{% endif %}{% endfor %}
@@ -66,11 +66,11 @@
         <td>{% if r.is_active %}<span class="ad-chip ad-chip--green">Active</span>{% else %}<span class="ad-chip ad-chip--grey">Inactive</span>{% endif %}</td>
         <td class="col-actions">
           <a class="ad-btn ad-btn--sm" href="/admin/judges/{{ r.id }}">Edit</a>
-          <form method="post" action="/admin/judges/{{ r.id }}/regenerate-form" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm" type="submit" data-confirm="Email this judge a fresh single-use onboarding form link? Any previous link will stop working." title="Resend / regenerate onboarding form link">✉</button></form>
-          <form method="post" action="/admin/judges/{{ r.id }}/delete" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--danger" type="submit" data-confirm="Take {{ r.name }} off the panel? They lose access immediately, and any marks they have given stop counting towards results. A judge who has marked anything is kept as inactive (so the record survives and can be reactivated); one who has judged nothing is deleted.">×</button></form>
+          <form class="u-d-inline" method="post" action="/admin/judges/{{ r.id }}/regenerate-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm" type="submit" data-confirm="Email this judge a fresh single-use onboarding form link? Any previous link will stop working." title="Resend / regenerate onboarding form link">✉</button></form>
+          <form class="u-d-inline" method="post" action="/admin/judges/{{ r.id }}/delete"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--danger" type="submit" data-confirm="Take {{ r.name }} off the panel? They lose access immediately, and any marks they have given stop counting towards results. A judge who has marked anything is kept as inactive (so the record survives and can be reactivated); one who has judged nothing is deleted.">×</button></form>
         </td>
       </tr>
-      {% else %}<tr><td colspan="6" style="text-align:center;color:var(--cn-soft);padding:30px">No judges yet.</td></tr>{% endfor %}
+      {% else %}<tr><td class="u-ta-center u-c-soft u-p30" colspan="6">No judges yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div></div>

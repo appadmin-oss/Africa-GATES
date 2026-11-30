@@ -182,7 +182,7 @@
     {% for p in programmes %}
       <a class="qz-btn qz-btn--ghost" href="/admin/questionnaires/programme/{{ p.id }}">{{ p.title }}</a>
     {% else %}
-      <span style="font-size:13px; color:var(--cn-soft)">No award programmes yet.</span>
+      <span class="u-fs13 u-c-soft">No award programmes yet.</span>
     {% endfor %}
   </div>
 </div>
@@ -221,7 +221,7 @@
           {% if r.evidence %}<span class="qz-tag qz-tag--ok">{{ r.evidence }} in the dossier</span>{% endif %}
         </div>
       </div>
-      <div class="qz-row" style="margin-top:0">
+      <div class="qz-row u-mt0">
         <a class="qz-btn qz-btn--ghost" href="/admin/questionnaires/{{ r.id }}">Open</a>
         {% if r.is_test|default(false) %}
           <form method="post" action="/admin/questionnaires/{{ r.id }}/delete-test">

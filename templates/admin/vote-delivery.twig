@@ -171,14 +171,14 @@
      deployment and a repair you cannot reach is a repair that does not exist. Checking writes nothing.</p>
 
   {% if not is_super %}
-    <p style="margin:0;font-size:13px;color:var(--cn-red-ink)">Only a superadmin can deliver votes — it writes to a live
+    <p class="u-m0 u-fs13 u-c-redink">Only a superadmin can deliver votes — it writes to a live
        public tally.</p>
   {% else %}
     <form method="post" action="/admin/vote-delivery/deliver" class="vd-row">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <input type="hidden" name="mode" value="check">
       <button class="vd-btn vd-btn--check" type="submit">Check what is owed</button>
-      <span style="font-size:13px;color:var(--cn-soft)">Safe. Reports the population and changes nothing.</span>
+      <span class="u-fs13 u-c-soft">Safe. Reports the population and changes nothing.</span>
     </form>
 
     <div class="vd-danger">
@@ -198,11 +198,11 @@
   {% endif %}
 
   {% if run %}
-    <div class="vd-note" style="margin-top:18px">
+    <div class="vd-note u-mt18">
       <strong>{{ run.applied ? 'Delivered' : 'Dry run' }} —</strong> {{ run.say }}
     </div>
     {% if run.items %}
-      <div class="vd-scroll" style="margin-top:14px">
+      <div class="vd-scroll u-mt14">
         <table class="vd">
           <thead><tr><th>Reference</th><th>Votes</th><th>Amount</th><th>Ordered</th><th>Outcome</th></tr></thead>
           <tbody>
@@ -211,7 +211,7 @@
                 <td><code>{{ i.ref }}</code></td>
                 <td>{{ i.votes }}</td>
                 <td>₦{{ i.naira|number_format }}</td>
-                <td style="white-space:nowrap">{{ i.when }}</td>
+                <td class="u-nowrap">{{ i.when }}</td>
                 <td>
                   <span class="vd-tag {{ i.outcome == 'delivered' ? 'vd-tag--ok' : (i.outcome == 'would try' ? 'vd-tag--wait' : 'vd-tag--bad') }}">
                     {{ i.outcome }}
@@ -241,7 +241,7 @@
     {% if not lookup.found %}
       <div class="vd-note" style="background:var(--cn-gold-wash);border-color:var(--cn-gold-edge);color:var(--cn-gold-ink)">{{ lookup.say }}</div>
     {% else %}
-      <div class="vd-scroll" style="margin-top:14px">
+      <div class="vd-scroll u-mt14">
         <table class="vd">
           <tbody>
             <tr><th style="width:150px">State</th><td>

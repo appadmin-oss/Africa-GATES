@@ -9,8 +9,8 @@
 
 {% if cycle_id == 0 %}
   <div class="ad-card"><div class="ad-card__body">
-    <p style="margin:0">No award cycle has any questionnaires yet. Open some from the
-      <a href="/admin/questionnaires" style="color:var(--cn-ink);font-weight:600">queue</a> first.</p>
+    <p class="u-m0">No award cycle has any questionnaires yet. Open some from the
+      <a class="u-c-ink u-fw-semi" href="/admin/questionnaires">queue</a> first.</p>
   </div></div>
 {% else %}
 
@@ -36,7 +36,7 @@
             {% for c in cycles %}<option value="{{ c.id }}" {% if c.id == cycle_id %}selected{% endif %}>{{ c.programme|default('Awards') }} — {{ c.year }}{% if c.edition_label %} · {{ c.edition_label }}{% endif %}</option>{% endfor %}
           </select>
         </div>
-        <div style="display:flex;align-items:flex-end">
+        <div class="u-d-flex u-ai-end">
           <button class="ad-btn ad-btn--sm" type="submit">Update</button>
         </div>
       </div>
@@ -92,7 +92,7 @@
         {{ policy_text }}
       </div>
     </div></div>
-    <div class="ad-card__body" style="padding-top:0"><div class="ad-form__actions" style="justify-content:flex-end">
+    <div class="ad-card__body u-pt0"><div class="ad-form__actions u-jc-end">
       <button class="ad-btn ad-btn--primary" type="submit">Save deadline</button>
     </div></div>
   </div>
@@ -106,7 +106,7 @@
    screen" reads as "the rule found nobody", which is the opposite of what is true. #}
 {% if policy.autodisqualify and enforce and (enforce.would > 0 or enforce.held|default([])|length) %}
 <div class="ad-card">
-  <div class="ad-card__head"><div class="ad-card__title" style="color:var(--cn-red)">
+  <div class="ad-card__head"><div class="ad-card__title u-c-red">
     {% if enforce.would > 0 %}{{ enforce.would }} nominee{{ enforce.would == 1 ? '' : 's' }} would be disqualified now
     {%- else %}Nobody would be disqualified yet{% endif %}
     <small>Nothing has happened yet. This is what the rule would do if it ran this minute.</small>
@@ -122,11 +122,11 @@
   </div>
   <div class="ad-card__body">
     {% if enforce.would > 0 %}
-    <p style="margin:0 0 8px;font-size:13px;color:var(--cn-soft)">
+    <p class="u-m0 u-mb8 u-fs13 u-c-soft">
       Try sending to them again first — most of these are people who never saw the email.</p>
-    <p style="margin:0;font-size:13px;line-height:1.7">
+    <p class="u-m0 u-fs13 u-lh17">
       {% for n in enforce.names|slice(0, 40) %}<span class="ad-chip ad-chip--grey" style="margin:0 4px 4px 0">{{ n }}</span>{% endfor %}
-      {% if enforce.names|length > 40 %}<span style="color:var(--cn-soft)">and {{ enforce.names|length - 40 }} more</span>{% endif %}
+      {% if enforce.names|length > 40 %}<span class="u-c-soft">and {{ enforce.names|length - 40 }} more</span>{% endif %}
     </p>
     {% endif %}
 
@@ -137,15 +137,15 @@
     {% if enforce.held|default([])|length %}
     <div style="margin-top:{{ enforce.would > 0 ? '14px' : '0' }};padding-top:{{ enforce.would > 0 ? '14px' : '0' }};
                 border-top:{{ enforce.would > 0 ? '1px solid var(--cn-line-card)' : 'none' }}">
-      <p style="margin:0 0 8px;font-size:13px;color:var(--cn-soft)">
+      <p class="u-m0 u-mb8 u-fs13 u-c-soft">
         <strong>{{ enforce.held|length }} {{ enforce.would > 0 ? 'more ' : '' }}being held back:
         {{ enforce.held|length == 1 ? 'this nominee has' : 'these nominees have' }} not been warned yet.</strong>
         The rule will not take a nomination from somebody whose only message was the
         invitation. Warnings go out with the daily run; each person is taken by a later
         run if they still say nothing.</p>
-      <p style="margin:0;font-size:13px;line-height:1.7">
+      <p class="u-m0 u-fs13 u-lh17">
         {% for n in enforce.held|slice(0, 40) %}<span class="ad-chip ad-chip--grey" style="margin:0 4px 4px 0">{{ n }}</span>{% endfor %}
-        {% if enforce.held|length > 40 %}<span style="color:var(--cn-soft)">and {{ enforce.held|length - 40 }} more</span>{% endif %}
+        {% if enforce.held|length > 40 %}<span class="u-c-soft">and {{ enforce.held|length - 40 }} more</span>{% endif %}
       </p>
     </div>
     {% endif %}
@@ -163,13 +163,13 @@
     <div class="ad-card__body"><div class="ad-form">
 
       <div>
-        <label>Programmes <small style="font-weight:500;color:var(--cn-soft)">— none ticked means every programme in this cycle</small></label>
+        <label>Programmes <small class="u-fw-medium u-c-soft">— none ticked means every programme in this cycle</small></label>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:6px">
           {% for pr in programmes %}
           <label class="checkbox" style="border:1px solid var(--cn-line-card);border-radius:8px;padding:9px 12px;margin:0">
             <input type="checkbox" name="p[]" value="{{ pr.id }}" {% if pr.id in picked %}checked{% endif %}>
             <span>{{ pr.title }}
-              <span style="display:block;font-weight:500;font-size:12px;color:var(--cn-soft)">
+              <span class="u-d-block u-fw-medium u-fs12 u-c-soft">
                 {{ pr.open }} still to submit of {{ pr.n }}</span>
             </span>
           </label>
@@ -203,7 +203,7 @@
     {# The counts. Every recipient lands in exactly one of these, and all of them are
        shown — a nominee with no email is not "nothing happened", it is somebody an
        organiser has to reach another way. #}
-    <div class="ad-card__body" style="padding-top:0">
+    <div class="ad-card__body u-pt0">
       <div class="ad-stat-grid">
         <div class="ad-stat ad-stat--accent">
           <span class="ad-stat__num">{{ plan.counts.sendable|default(0) }}</span>
@@ -248,7 +248,7 @@
     <small>{% if history and history.last_at %}Last delivered {{ history.last_at|date('j M Y, H:i') }} — {{ history.count }} sent{% if history.failed %}, {{ history.failed }} failed{% endif %}.{% else %}Nothing has been sent for this cycle yet.{% endif %}{% if pending %} <strong>{{ pending }} still in the queue.</strong>{% endif %}</small>
   </div>
   {% if may_write and plan.counts.sendable|default(0) > 0 %}
-  <form method="post" action="/admin/questionnaires/invitations/send" style="display:flex;gap:8px;align-items:center">
+  <form class="u-d-flex u-gap8 u-ai-center" method="post" action="/admin/questionnaires/invitations/send">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <input type="hidden" name="cycle_id" value="{{ cycle_id }}">
     <input type="hidden" name="audience" value="{{ audience }}">
@@ -270,10 +270,10 @@
   </div>
   <div class="ad-card__body">
     {% if plan.counts.sendable|default(0) == 0 %}
-      <p style="margin:0;color:var(--cn-soft)">Nobody matches this selection.
+      <p class="u-m0 u-c-soft">Nobody matches this selection.
         {% if plan.counts.already|default(0) > 0 %}Everyone eligible has already been written to — tick “resend” above to write again.{% endif %}</p>
     {% else %}
-      <p style="margin:0 0 10px;font-size:13px;color:var(--cn-soft)">
+      <p class="u-m0 u-mb10 u-fs13 u-c-soft">
         <strong>Queue all</strong> hands the whole list to the maintenance run, which delivers
         it in the background — one press, however many nominees. Queueing twice adds nothing
         the second time, so a double-click cannot double-send.
@@ -285,9 +285,9 @@
           <tbody>
             {% for r in plan.rows|slice(0, plan.batch) %}
             <tr>
-              <td><a href="/admin/questionnaires/{{ r.submission_id }}" style="color:var(--cn-ink);font-weight:600">{{ r.name }}</a></td>
-              <td style="font-size:13px;color:var(--cn-ink-3)">{{ r.programme|default('—') }}</td>
-              <td style="font-size:13px;color:var(--cn-ink-3)">{{ r.email }}</td>
+              <td><a class="u-c-ink u-fw-semi" href="/admin/questionnaires/{{ r.submission_id }}">{{ r.name }}</a></td>
+              <td class="u-fs13 u-c-ink3">{{ r.programme|default('—') }}</td>
+              <td class="u-fs13 u-c-ink3">{{ r.email }}</td>
               <td><span class="ad-chip ad-chip--grey">{{ r.status }}</span></td>
             </tr>
             {% endfor %}
@@ -303,7 +303,7 @@
    matters is somebody with no address, and that person is invisible otherwise. #}
 {% if plan.skipped|default([])|length > 0 %}
 <details class="ad-card">
-  <summary class="ad-card__head" style="cursor:pointer"><div class="ad-card__title">
+  <summary class="ad-card__head u-pointer"><div class="ad-card__title">
     {{ plan.skipped|length }} not being written to
     <small>Every reason, so nobody is dropped silently.</small>
   </div></summary>
@@ -313,8 +313,8 @@
       <tbody>
         {% for r in plan.skipped|slice(0, 200) %}
         <tr>
-          <td><a href="/admin/questionnaires/{{ r.submission_id }}" style="color:var(--cn-ink)">{{ r.name }}</a></td>
-          <td style="font-size:13px;color:var(--cn-ink-3)">{{ r.programme|default('—') }}</td>
+          <td><a class="u-c-ink" href="/admin/questionnaires/{{ r.submission_id }}">{{ r.name }}</a></td>
+          <td class="u-fs13 u-c-ink3">{{ r.programme|default('—') }}</td>
           <td><span class="ad-chip {{ r.reason starts with 'no email' ? 'ad-chip--gold' : 'ad-chip--grey' }}">{{ r.reason }}</span></td>
         </tr>
         {% endfor %}

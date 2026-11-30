@@ -92,24 +92,24 @@
   {% endif %}
 
   {% if cloudinary.total|default(0) > 0 and not cloudinary.may_run %}
-    <p class="md-cdn__p" style="margin:0">An administrator can move these to Cloudinary — the migration spends against the CDN account, so it is not available to this role.</p>
+    <p class="md-cdn__p u-m0">An administrator can move these to Cloudinary — the migration spends against the CDN account, so it is not available to this role.</p>
   {% elseif cloudinary.total|default(0) > 0 %}
   <div class="md-cdn__btns">
-    <form method="post" action="/admin/media/cloudinary" style="display:inline">
+    <form class="u-d-inline" method="post" action="/admin/media/cloudinary">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <input type="hidden" name="preview" value="1">
       <button type="submit" class="ad-btn">Preview (changes nothing)</button>
     </form>
     {% if cloudinary.configured %}
-    <form method="post" action="/admin/media/cloudinary" id="cdnRun" style="display:inline">
+    <form class="u-d-inline" method="post" action="/admin/media/cloudinary" id="cdnRun">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <button type="submit" class="ad-btn ad-btn--primary">{{ cloudinary.running ? "Migrating…" : "Migrate to Cloudinary" }}</button>
     </form>
     {% endif %}
-    <span style="font-size:12px;color:var(--cn-ink-3)">Local files are never deleted. Safe to re-run.</span>
+    <span class="u-fs12 u-c-ink3">Local files are never deleted. Safe to re-run.</span>
   </div>
   {% elseif cloudinary.configured %}
-    <p class="md-cdn__p" style="margin:0"><strong>Nothing left to migrate</strong> — every referenced image is already on Cloudinary.</p>
+    <p class="md-cdn__p u-m0"><strong>Nothing left to migrate</strong> — every referenced image is already on Cloudinary.</p>
   {% endif %}
 
   {% if cloudinary.report is not empty %}
@@ -140,7 +140,7 @@
   <div class="md-empty">
     <div class="md-empty__i">🖼️</div>
     <h3 style="margin:.5rem 0 .25rem;font-family:'Cormorant Garamond',serif;font-size:1.4rem">No media yet</h3>
-    <p style="margin:0">Uploads from nominations, profiles and content will appear here for review.</p>
+    <p class="u-m0">Uploads from nominations, profiles and content will appear here for review.</p>
   </div>
 {% else %}
   <div class="md-grid">

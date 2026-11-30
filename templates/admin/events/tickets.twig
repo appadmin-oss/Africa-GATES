@@ -132,7 +132,7 @@
    end up holding admin accounts on a platform that runs an awards cycle and moves money —
    and because the alternative, creating and deleting logins by hand around a gala, is the
    part that never happens. #}
-<div class="ad-card" style="margin-bottom:14px">
+<div class="ad-card u-mb14">
   <div class="ad-card__head"><div class="ad-card__title">
     Door passes
     <small>A scanning link for whoever is on the gate. Works only between the times you set,
@@ -146,7 +146,7 @@
     <div style="margin-bottom:14px;padding:12px 14px;border-radius:8px;background:#eaf7ec;
                 border-left:4px solid #237b22">
       <strong style="font-size:14px;color:#14531a">Copy this now — it is not shown again</strong>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <div class="u-d-flex u-gap8 u-mt8 u-wrap">
         <input id="dpLink" readonly value="{{ site_url|default('') }}/door/{{ new_pass }}"
                style="flex:1 1 320px;min-width:0;font-family:var(--ag-font-mono,monospace);
                       font-size:13px;padding:10px;min-height:44px;border:1px solid #b6d8bb;
@@ -187,7 +187,7 @@
 
     {% if passes %}
     <div class="ad-table-wrap">
-      <table class="ad-table" style="margin-top:14px">
+      <table class="ad-table u-mt14">
         <thead><tr>
           <th scope="col">Door</th><th scope="col">Window</th>
           <th scope="col">State</th><th scope="col" class="fi-right">Scans</th><th scope="col"></th>
@@ -213,7 +213,7 @@
             <td class="fi-right fi-num">{{ p.scans }}</td>
             <td class="fi-right">
               {% if not p.revoked and p.state != 'closed' %}
-              <form method="post" action="/admin/events/{{ event.id }}/door/revoke" style="display:inline">
+              <form class="u-d-inline" method="post" action="/admin/events/{{ event.id }}/door/revoke">
                 <input type="hidden" name="_token" value="{{ csrf_token }}">
                 <input type="hidden" name="pass_id" value="{{ p.id }}">
                 {# Immediate and one-way: revoke() stamps revoked_at and there is no
@@ -233,7 +233,7 @@
     </div>
     {% else %}
     {# Empty state: what this is, why it is empty, what fills it. #}
-    <p class="st-hint" style="margin-top:12px">
+    <p class="st-hint u-mt12">
       No scanning links yet. Create one shortly before the doors open and send it to whoever
       is working the gate — they will not need an account.
     </p>
@@ -262,21 +262,21 @@
        Drawn always now, and it names the FIRST broken link rather than a count. #}
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(16,41,44,.12)">
       {% if welcome_state.blocker %}
-        <p class="st-hint" style="margin:0">
+        <p class="st-hint u-m0">
           <strong>The voice at the door:</strong> {{ welcome_state.blocker }}
-          <span style="color:var(--cn-soft)">{{ welcome_state.fix }}</span>
+          <span class="u-c-soft">{{ welcome_state.fix }}</span>
         </p>
         {# The button only where pressing it can achieve something. Offering "make them
            now" while the voice is switched off is a control that fails on purpose. #}
         {% if welcome_state.on and welcome_state.voice and welcome_state.writable
               and welcome_state.lines > welcome_state.ready %}
-          <form method="post" action="/admin/events/{{ event.id }}/welcome-render" style="margin-top:8px">
+          <form class="u-mt8" method="post" action="/admin/events/{{ event.id }}/welcome-render">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
             <button type="submit" class="ad-btn ad-btn--xs">Make the greetings now</button>
           </form>
         {% endif %}
       {% else %}
-        <p class="st-hint" style="margin:0">
+        <p class="st-hint u-m0">
           <strong>The voice at the door:</strong> all {{ welcome_state.lines }}
           greeting{{ welcome_state.lines == 1 ? '' : 's' }} are ready — everyone on the
           list will be welcomed by name.
@@ -346,14 +346,14 @@
                 <span class="tx-tag tx-tag--no">✕ did not go through</span>
               {% else %}
                 <span class="tx-tag tx-tag--wait">⋯ with the gateway</span>
-                {% if r.stale %}<br><span class="tx-tag tx-tag--no" style="margin-top:4px;display:inline-block">3+ days</span>{% endif %}
+                {% if r.stale %}<br><span class="tx-tag tx-tag--no u-mt4 u-d-inline-block">3+ days</span>{% endif %}
               {% endif %}
             </td>
             <td style="color:#67797b">{{ r.when ? r.when|slice(0, 16)|replace({'-': '/'}) : '—' }}</td>
             <td>
               {% if r.status == 'failed' %}
-              <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-                <form method="post" action="/admin/events/{{ event.id }}/refunds/retry" style="margin:0">
+              <div class="u-d-flex u-gap6 u-wrap u-jc-end">
+                <form class="u-m0" method="post" action="/admin/events/{{ event.id }}/refunds/retry">
                   <input type="hidden" name="_token" value="{{ csrf_token }}">
                   <input type="hidden" name="reg_id" value="{{ r.id }}">
                   {# Named in the label, not just in the row. Five buttons all reading "Try
@@ -365,8 +365,7 @@
                 {# Two presses. It is not destructive, but it makes the platform's books say the
                    money went back — and a mis-click that quietly closes a debt is worse than one
                    extra tap. Same pattern as "release seat" above. #}
-                <form method="post" action="/admin/events/{{ event.id }}/refunds/settle" style="margin:0"
-                      x-data="{ sure: false }" @submit="if(!sure){ $event.preventDefault(); sure = true }">
+                <form class="u-m0" method="post" action="/admin/events/{{ event.id }}/refunds/settle" x-data="{ sure: false }" @submit="if(!sure){ $event.preventDefault(); sure = true }">
                   <input type="hidden" name="_token" value="{{ csrf_token }}">
                   <input type="hidden" name="reg_id" value="{{ r.id }}">
                   {# The accessible name is BOUND, not fixed: `x-text` swaps the visible words on
@@ -396,7 +395,7 @@
   {# Folded, not dropped. Settled refunds are the answer to "did that ever go back?", asked
      weeks later — but they are not work, and putting them in the same list as the debts is
      what makes the debts hard to see. #}
-  <details style="margin-top:12px">
+  <details class="u-mt12">
     <summary style="cursor:pointer;font-size:13px;color:#5a6d6f;padding:6px 0">
       {{ done|length }} refund{{ done|length == 1 ? '' : 's' }} already settled
     </summary>
@@ -426,7 +425,7 @@
 {% endif %}
 
 {# ── what is sold ────────────────────────────────────────────────────────── #}
-<div class="tx-stat" style="margin-bottom:14px">
+<div class="tx-stat u-mb14">
   <div class="tx-s">
     <div class="tx-s__k">Seats taken</div>
     <div class="tx-s__v">{{ summary.sold|number_format }}</div>
@@ -538,7 +537,7 @@
               {# The button appears only when there is somebody to offer a seat TO. A control
                  that would email nobody is a control that teaches you to stop trusting it. #}
               {% if waiting %}
-                <form method="post" action="/admin/events/{{ event.id }}/promote" style="margin:0">
+                <form class="u-m0" method="post" action="/admin/events/{{ event.id }}/promote">
                   <input type="hidden" name="_token" value="{{ csrf_token }}">
                   <input type="hidden" name="tier_id" value="{{ t.id }}">
                   <button class="tx-btn" type="submit" data-confirm="Offer the free seats to the people who have waited longest? Each is emailed an offer that holds a seat for them for a fixed number of hours, and an offer that has gone out cannot be withdrawn quietly." style="padding:8px 14px;font-size:12px">
@@ -699,8 +698,7 @@
                  it back. Money is NOT refunded here — a withdrawal and a refund are different
                  decisions, and the confirmation says so out loud. #}
               {% if a.status in ['confirmed', 'pending', 'waitlisted'] %}
-                <form method="post" action="/admin/events/{{ event.id }}/release" style="margin:0"
-                      x-data="{ sure: false }" @submit="if(!sure){ $event.preventDefault(); sure = true }">
+                <form class="u-m0" method="post" action="/admin/events/{{ event.id }}/release" x-data="{ sure: false }" @submit="if(!sure){ $event.preventDefault(); sure = true }">
                   <input type="hidden" name="_token" value="{{ csrf_token }}">
                   <input type="hidden" name="reg_id" value="{{ a.id }}">
                   <input type="hidden" name="why" value="withdrawn by an organiser">

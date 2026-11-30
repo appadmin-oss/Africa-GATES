@@ -41,13 +41,13 @@
       </div>
       <div class="row">
         <div><label for="f-sort_order">Sort order</label><input type="number" name="sort_order" id="f-sort_order" min="0" max="255" value="{{ row.sort_order|default(0) }}"></div>
-        <div style="display:flex;align-items:flex-end"><label class="checkbox"><input type="checkbox" name="is_active" {% if row.is_active is not defined or row.is_active %}checked{% endif %}> Active</label></div>
+        <div class="u-d-flex u-ai-end"><label class="checkbox"><input type="checkbox" name="is_active" {% if row.is_active is not defined or row.is_active %}checked{% endif %}> Active</label></div>
       </div>
       <div><label for="f-terms">Terms &amp; conditions <small>(surfaced on this programme's nominate/vote forms; editable anytime)</small></label>
         {% include 'admin/partials/ai-assist.twig' with { target: 'f-terms', kind: 'programme terms & conditions' } only %}
         <textarea name="terms" id="f-terms" rows="8" data-richtext placeholder="By participating you agree…">{{ row.terms|default('') }}</textarea></div>
         <div><label for="f-terms-log">What changed in the terms <span class="hint">(optional; shown in the public changelog when the wording changes)</span></label><input type="text" name="terms_changelog" id="f-terms-log" maxlength="500"></div>
-      {% if not is_new and row.slug %}<p style="margin:-4px 0 0;font-size:12px;color:var(--cn-soft)"><a href="/terms/{{ row.slug }}" target="_blank" rel="noopener" style="color:var(--cn-ink);font-weight:600">Preview public terms page →</a></p>{% endif %}
+      {% if not is_new and row.slug %}<p style="margin:-4px 0 0;font-size:12px;color:var(--cn-soft)"><a class="u-c-ink u-fw-semi" href="/terms/{{ row.slug }}" target="_blank" rel="noopener">Preview public terms page →</a></p>{% endif %}
     </div>
   </div></div>
 
@@ -59,7 +59,7 @@
     <div class="ad-card__head"><div class="ad-card__title">Award details<small>What the public "Award details" tab says in this award's own words. The rules themselves are written by the platform.</small></div>
       {% if not is_new and row.slug %}<a class="ad-btn ad-btn--sm" href="/awards/{{ row.slug }}?tab=details" target="_blank" rel="noopener">Preview the tab →</a>{% endif %}</div>
     <div class="ad-card__body">
-      <p class="hint" style="margin:0 0 12px">Prizes are set per edition, by place{% if not is_new %}: <a href="/admin/programmes/{{ row.id }}/cycle#prizes">Edition → Prizes</a>{% endif %}.</p>
+      <p class="hint u-m0 u-mb12">Prizes are set per edition, by place{% if not is_new %}: <a href="/admin/programmes/{{ row.id }}/cycle#prizes">Edition → Prizes</a>{% endif %}.</p>
       <div class="ad-form">
         {% for k, fdef in detail_fields %}
           <div>
@@ -152,17 +152,17 @@
   #}
   {% if not is_new %}
     <div class="ad-card"><div class="ad-card__body">
-      <h3 style="margin:0 0 4px;font-size:14px">This award’s pages</h3>
-      <p style="margin:0 0 12px;font-size:13px;line-height:1.6;color:var(--cn-soft)">
+      <h3 class="u-m0 u-mb4 u-fs14">This award’s pages</h3>
+      <p class="u-m0 u-mb12 u-fs13 u-lh16 u-c-soft">
         Saved separately from the details above.
       </p>
-      <div style="display:flex;flex-wrap:wrap;gap:10px">
+      <div class="u-d-flex u-wrap u-gap10">
         <a class="ad-btn" href="/admin/programmes/{{ row.id }}/wording">Wording on the nomination form</a>
         <a class="ad-btn" href="/admin/programmes/{{ row.id }}/sponsors">Sponsors</a>
       </div>
     </div></div>
   {% endif %}
-  <div style="display:flex;justify-content:flex-end;gap:10px">
+  <div class="u-d-flex u-jc-end u-gap10">
     <a class="ad-btn" href="/admin/programmes">Cancel</a>
     <button class="ad-btn ad-btn--primary" type="submit">Save</button>
   </div>

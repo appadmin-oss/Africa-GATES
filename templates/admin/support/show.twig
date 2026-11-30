@@ -264,7 +264,7 @@
       {% endif %}
 
       {% if not messages and not t.transcript %}
-        <p style="margin:0;font-size:14px;color:var(--cn-soft)">Nothing on this support ticket yet.</p>
+        <p class="u-m0 u-fs14 u-c-soft">Nothing on this support ticket yet.</p>
       {% endif %}
     </div>
 
@@ -320,7 +320,7 @@
       <div class="tk-status">
         {% for to, label in {'open':'Reopen','answered':'Answered','resolved':'Resolved'} %}
           {% if t.status != to %}
-            <form method="post" action="/admin/support/{{ t.reference }}/status/{{ to }}" style="display:inline">
+            <form class="u-d-inline" method="post" action="/admin/support/{{ t.reference }}/status/{{ to }}">
               <input type="hidden" name="_token" value="{{ csrf_token }}">
               <button type="submit">{{ label }}</button>
             </form>
@@ -370,7 +370,7 @@
         {% if proof.confirmed_at %}<div class="tk-kv"><span class="tk-kv__k">Confirmed</span><span class="tk-kv__v">{{ proof.confirmed_at }}</span></div>{% endif %}
 
         {% if proof.mismatch %}
-          <div class="tk-verdict tk-verdict--bad" style="margin-top:12px;margin-bottom:0">
+          <div class="tk-verdict tk-verdict--bad u-mt12 u-mb0">
             <strong>Counter/tally mismatch.</strong> The order claims {{ proof.claimed }}; the tally holds
             {{ proof.delivered }}. A mint that died half-way — nothing else detects this.
           </div>
