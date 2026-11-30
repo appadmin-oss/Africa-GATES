@@ -198,7 +198,7 @@
 .ei-type{ display:flex; flex-direction:column; gap:8px; color:var(--ag-ink); text-decoration:none }
 .ei-type__cover{ position:relative; display:block; aspect-ratio:1 / 1; border-radius:var(--ag-r-18); overflow:hidden; transition:transform .2s }
 .ei-type__cover .ag-photo{ position:absolute; inset:0; width:100%; height:100% }
-.ei-type:hover .ei-type__cover{ transform:translateY(-2px) }
+@media (hover:hover){ .ei-type:hover .ei-type__cover{ transform:translateY(-2px) } }
 .ei-type__l{ display:flex; flex-direction:column; gap:1px }
 .ei-type__l b{ font-size:var(--ag-fs-15) }
 .ei-type__l span{ font-size:var(--ag-fs-13); color:var(--ag-soft) }

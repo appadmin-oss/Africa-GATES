@@ -14,64 +14,62 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .qz-lede{ margin:0 0 16px; font-size:13px; line-height:1.65; color:var(--cn-ink-3); max-width:90ch }
+  .qz-lede{ margin:0 0 16px; font-size:var(--cn-fs-13-5); line-height:1.55; color:var(--cn-ink-3); max-width:78ch }
   .qz-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
     gap:10px; margin-bottom:18px }
-  .qz-stat{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:12px; padding:13px 15px }
+  .qz-stat{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:var(--cn-r-16); padding:14px 16px }
   .qz-stat--warn{ border-color:var(--cn-gold-edge); background:var(--cn-gold-wash) }
   .qz-stat--ok{ border-color:var(--cn-green-edge-2); background:var(--cn-green-wash) }
-  .qz-stat__k{ font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;
-     color:var(--cn-soft) }
-  .qz-stat__v{ font-size:22px; font-weight:700; color:var(--cn-ink); margin-top:7px }
-  .qz-stat__n{ font-size:12px; line-height:1.5; color:var(--cn-soft); margin-top:4px }
+  .qz-stat__k{ font-size:var(--cn-fs-12-5); font-weight:600; color:var(--cn-ink-3) }
+  .qz-stat__v{ font-family:var(--cn-mono); font-size:var(--cn-fs-22); font-weight:600; color:var(--cn-ink); margin-top:6px }
+  .qz-stat__n{ font-size:var(--cn-fs-12); line-height:1.5; color:var(--cn-soft); margin-top:4px }
 
-  .qz-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
-    padding:18px 20px; margin-bottom:16px }
-  .qz-sec h2{ margin:0 0 3px; font-size:16px; color:var(--cn-ink) }
-  .qz-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft) }
+  .qz-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:var(--cn-r-16);
+    padding:20px 22px; margin-bottom:16px }
+  .qz-sec h2{ margin:0 0 3px; font-size:var(--cn-fs-15); font-weight:600; color:var(--cn-ink) }
+  .qz-sec p{ margin:6px 0 0; font-size:var(--cn-fs-13); line-height:1.55; color:var(--cn-ink-3); max-width:78ch }
   .qz-grid{ display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
     margin-top:14px }
-  .qz-in{ width:100%; box-sizing:border-box; font-family:inherit; font-size:14px; padding:9px 11px;
-    border:1px solid var(--cn-line-strong); border-radius:9px; background:var(--cn-surface); color:var(--cn-ink) }
-  .qz-lab{ display:block; font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;
-     color:var(--cn-soft); margin-bottom:6px }
-  .qz-btn{ cursor:pointer; font:650 13px/1 inherit; border:none; padding:10px 17px; border-radius:999px;
-    background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; display:inline-block }
-  .qz-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
+  .qz-in{ width:100%; box-sizing:border-box; font-family:inherit; font-size:var(--cn-fs-14); padding:9px 11px;
+    border:1px solid var(--cn-line); border-radius:var(--cn-r-8); background:var(--cn-surface); color:var(--cn-ink) }
+  .qz-in:focus-visible{ outline:2px solid var(--cn-ink); outline-offset:0 }
+  .qz-lab{ display:block; font-size:var(--cn-fs-12-5); font-weight:600; color:var(--cn-ink-2); margin-bottom:5px }
+  .qz-btn{ cursor:pointer; font:inherit; font-size:var(--cn-fs-13-5); font-weight:600; border:1px solid var(--cn-ink); min-height:36px; padding:0 16px;
+    border-radius:var(--cn-r-pill); background:var(--cn-ink); color:var(--cn-surface); text-decoration:none;
+    display:inline-flex; align-items:center; transition:transform var(--cn-dur-press) var(--cn-ease-out) }
+  .qz-btn:active{ transform:scale(.97) }
+  .qz-btn--ghost{ background:var(--cn-surface); border-color:var(--cn-line); color:var(--cn-ink) }
+  .qz-btn--ghost:hover{ border-color:var(--cn-ink) }
   .qz-row{ display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-top:14px }
 
-  .qz-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:13px;
-    padding:14px 16px; margin-bottom:9px; display:grid; gap:10px;
+  .qz-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:var(--cn-r-12);
+    padding:14px 16px; margin-bottom:8px; display:grid; gap:10px;
     grid-template-columns:minmax(0,1fr) auto; align-items:center }
   .qz-card--done{ border-color:var(--cn-green-edge-2); background:var(--cn-green-wash) }
   .qz-card--silent{ border-color:var(--cn-gold-edge); background:var(--cn-gold-wash-2) }
-  .qz-who{ font-size:14px; font-weight:650; color:var(--cn-ink) }
+  .qz-who{ font-size:var(--cn-fs-14); font-weight:600; color:var(--cn-ink) }
   .qz-who a{ color:inherit; text-decoration:none }
   .qz-who a:hover{ text-decoration:underline }
-  .qz-meta{ font-size:12px; line-height:1.6; color:var(--cn-soft); margin-top:3px }
+  .qz-meta{ font-size:var(--cn-fs-12-5); line-height:1.5; color:var(--cn-soft); margin-top:3px }
   .qz-tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:7px }
-  .qz-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; 
-    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
+  .qz-tag{ font-size:var(--cn-fs-12); font-weight:600;
+    padding:3px 9px; border-radius:var(--cn-r-pill); background:var(--cn-ground); color:var(--cn-ink-2) }
   .qz-tag--ok{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
   .qz-tag--no{ background:var(--cn-red-wash); color:var(--cn-red-ink) }
   .qz-tag--test{ background:var(--cn-ink); color:var(--cn-surface) }
   /* A test is dashed and grey, so a queue with one in it never reads as a queue of people. */
   .qz-card--test{ border-style:dashed; border-color:var(--cn-line-strong); background:var(--cn-panel) }
-  .qz-empty{ background:var(--cn-green-wash); border:1px solid var(--cn-green-edge-2); border-radius:14px; padding:20px;
-    font-size:14px; color:var(--cn-green-ink) }
+  .qz-empty{ background:var(--cn-green-wash); border:1px solid var(--cn-green-edge-2); border-radius:var(--cn-r-16); padding:20px;
+    font-size:var(--cn-fs-14); color:var(--cn-green-ink) }
   @media (max-width:640px){ .qz-card{ grid-template-columns:minmax(0,1fr) } }
 </style>
 {% endblock %}
 
 {% block content %}
-<p class="qz-lede">
-  A judge's dossier is otherwise written entirely by other people — the nominator's paragraph,
-  a category, a photograph. This is where a nominee describes the work <em>themselves</em> and
-  attaches what exists: links, documents, photographs, reports, letters, awards. Each answer is
-  filed against the scoring criterion it speaks to, and everything they send lands in the
-  dossier labelled <strong>as their own claim, never as verified</strong> — a judge is shown the
-  difference. <strong>Nothing here writes a score.</strong>
-</p>
+{# One line, not a paragraph (30 Nov 2026). What the paragraph explained is still true: each
+   answer is filed against a criterion and reaches the dossier labelled as the nominee's own
+   claim, never as verified — the show page says so where a judge's view is drawn. #}
+<p class="qz-lede">Shortlisted nominees describe their own work here; it reaches the judges labelled as their own claim. Nothing here writes a score.</p>
 
 <div class="qz-stats">
   <div class="qz-stat {{ summary.not_invited ? 'qz-stat--warn' : '' }}">
@@ -110,7 +108,7 @@
           {% endfor %}
         </select>
       </div>
-      <div style="align-self:end">
+      <div class="u-as-end">
         <button class="qz-btn" type="submit">Open one</button>
       </div>
     </div>
@@ -161,7 +159,7 @@
         <input class="qz-in" type="text" id="tlabel" name="label" maxlength="120"
                placeholder="Test nominee">
       </div>
-      <div style="align-self:end">
+      <div class="u-as-end">
         <button class="qz-btn" type="submit">Create a test questionnaire</button>
       </div>
     </div>

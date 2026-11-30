@@ -930,6 +930,10 @@ table[data-stacked] td:empty { display: none; }
    docs/handoff/PHASE-ADMIN.md): every rule here is deleted when the last page using
    it is rebuilt, and nothing new may be written against these names. */
 .ad-card { border: 1px solid var(--cn-line-card); border-radius: var(--cn-r-16); background: var(--cn-surface); margin-bottom: 16px; }
+/* A card meant for a head/body pair is often given its content directly (a filter bar, a
+   chart, a note), which then sat on the border — Finance's filters and chart did. Only a card
+   with none of the structured children gets inner padding, so the paired ones are unchanged. */
+.ad-card:not(:has(> .ad-card__head, > .ad-card__body, > .ad-table-wrap, > table, > .ad-form)) { padding: 16px 18px; }
 .ad-card__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--cn-line-row); }
 .ad-card__title { font-size: var(--cn-fs-15); font-weight: 600; }
 .ad-card__title small { display: block; font-size: var(--cn-fs-13); font-weight: 400; color: var(--cn-ink-3); margin-top: 2px; }
@@ -1313,3 +1317,4 @@ a.cn-ref:hover { text-decoration: underline; }
 .cn .u-tnum { font-variant-numeric:tabular-nums; }
 .cn .u-w100 { width:100%; }
 .cn .u-wrap { flex-wrap:wrap; }
+.cn .u-as-end { align-self:end; }

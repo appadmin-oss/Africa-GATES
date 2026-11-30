@@ -58,7 +58,12 @@ final class ConsoleShell
         // The purpose line belongs to the page it describes, not to a record inside it:
         // "Everyone on a ballot…" over one nominee's edit form would be a sentence about
         // the wrong thing.
-        $sub     = ($page !== null && $page['href'] === $path) ? ($page['sub'] ?? ($item['sub'] ?? null)) : null;
+        // And a CHILD page (Questionnaires under Nominees) speaks only for itself: inheriting the
+        // parent's line printed "Every approved nominee, their profile…" over the questionnaire
+        // queue. The parent itself still shows its own.
+        $sub     = ($page !== null && $page['href'] === $path)
+                 ? (($item !== null && $page['href'] !== ($item['href'] ?? null)) ? ($page['sub'] ?? null) : ($page['sub'] ?? ($item['sub'] ?? null)))
+                 : null;
 
         return [
             'role'        => $role,

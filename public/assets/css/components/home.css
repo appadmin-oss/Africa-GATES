@@ -362,9 +362,12 @@
   display:flex; flex-direction:column; gap:10px; padding:10px; border-radius:24px;
   background:var(--ag-surface); color:var(--ag-ink); text-decoration:none;
   box-shadow:0 8px 30px color-mix(in srgb, var(--ag-ink) 6%, transparent);
-  transition:transform .2s ease;
+  transition:transform var(--ag-dur-1) var(--ag-ease-out);
 }
-.hm-hon:hover{ transform:translateY(-3px) }
+/* Lift on hover only where something can hover: on a phone :hover sticks after a tap, so
+   the card stayed raised under the finger. A press answers everywhere (30 Nov 2026). */
+@media (hover:hover){ .hm-hon:hover{ transform:translateY(-3px) } }
+.hm-hon:active{ transform:scale(.98); transition-duration:var(--ag-dur-press) }
 .hm-hon__img{ display:block; width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:18px }
 .hm-hon__row{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px 4px }
 .hm-hon__l{ font-weight:700; font-size:var(--ag-fs-16) }
@@ -375,9 +378,10 @@
   display:grid; grid-template-columns:minmax(0, 1fr); overflow:hidden; border-radius:28px;
   background:var(--ag-surface); color:var(--ag-ink); text-decoration:none;
   box-shadow:0 8px 30px color-mix(in srgb, var(--ag-ink) 6%, transparent);
-  transition:transform .2s ease;
+  transition:transform var(--ag-dur-1) var(--ag-ease-out);
 }
-.hm-feat:hover{ transform:translateY(-3px) }
+@media (hover:hover){ .hm-feat:hover{ transform:translateY(-3px) } }
+.hm-feat:active{ transform:scale(.99); transition-duration:var(--ag-dur-press) }
 .hm-feat__media{ position:relative; min-height:240px; background:var(--ag-tint) }
 .hm-feat__media img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
 .hm-feat__tag{

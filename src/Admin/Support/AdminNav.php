@@ -252,6 +252,7 @@ final class AdminNav
              'children' => [
              ]],
             ['page' => 'settings', 'label' => 'Settings', 'href' => '/admin/settings', 'icon' => 'gear',
+             'sub' => 'How the platform runs: the site, mail, payments and voting, AI and automation.',
              'children' => [
                  ['page' => 'ai',       'label' => 'AI prompts',    'href' => '/admin/ai-prompts'],
                  ['page' => 'attendee', 'label' => 'Interview bot', 'href' => '/admin/attendee'],
@@ -283,7 +284,10 @@ final class AdminNav
     {
         $i['gate']     = self::gateOf($i['href']);
         $i['group']    = $group;
-        $i['sub']      = $i['sub'] ?? $tip;
+        // No fallback to the group's tagline (30 Nov 2026): "Health, integrations, the record,
+        // the team and settings" describes System, and printed under the Settings heading it
+        // read as a description of one page. A page without its own sentence shows none.
+        $i['sub']      = $i['sub'] ?? null;
         $i['children'] = array_map(static fn (array $c): array => $c + ['gate' => self::gateOf($c['href'])],
                                    $i['children'] ?? []);
         return $i;

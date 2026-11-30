@@ -138,7 +138,7 @@
 .dv__dock{
   flex:none; display:flex; align-items:center; gap:var(--ag-sp-8);
   max-width:0; opacity:0; overflow:hidden;
-  transition:max-width .3s var(--ag-ease), opacity var(--ag-dur-1) ease;
+  transition:max-width .3s var(--ag-ease), opacity var(--ag-dur-1) var(--ag-ease-out);
 }
 .dv__dock .dv__tabs{ overflow:visible }
 .dv__rule{ flex:none; width:1px; height:24px; background:var(--ag-line-2) }

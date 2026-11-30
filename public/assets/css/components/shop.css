@@ -226,7 +226,7 @@
 .sp-quick__dot{ display:inline-grid; place-items:center; width:36px; height:36px; border-radius:50%;
   background:var(--ag-surface); color:var(--ag-ink); box-shadow:var(--ag-sh-pop);
   transition:transform var(--ag-dur-1) var(--ag-ease-pop) }
-.sp-quick:hover .sp-quick__dot{ transform:scale(1.08) }
+@media (hover:hover){ .sp-quick:hover .sp-quick__dot{ transform:scale(1.08) } }
 .sp-dots{ display:flex; align-items:center; gap:6px; min-height:14px }
 .sp-dots__d{ width:12px; height:12px; border-radius:50%; background:var(--sw); box-shadow:inset 0 0 0 1px var(--ag-line-2) }
 .sp-dots__d.is-gone{ opacity:.35 }

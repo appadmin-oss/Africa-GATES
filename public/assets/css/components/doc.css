@@ -260,9 +260,10 @@
 .dp a.dp-refs__a:hover{ color:var(--ag-ink) }
 .dp a.dp-refs__a:hover .dp-refs__t{ text-decoration:underline; text-underline-offset:3px }
 .dp-refs__go{ flex:none; color:var(--ag-soft); transition:transform var(--ag-dur-1) var(--ag-ease) }
-.dp a.dp-refs__a:hover .dp-refs__go{ color:var(--ag-ink); transform:translateX(2px) }
+.dp a.dp-refs__a:hover .dp-refs__go{ color:var(--ag-ink) }
+@media (hover:hover){ .dp a.dp-refs__a:hover .dp-refs__go{ transform:translateX(2px) } }
 [dir="rtl"] .dp-refs__go{ transform:scaleX(-1) }
-[dir="rtl"] .dp a.dp-refs__a:hover .dp-refs__go{ transform:scaleX(-1) translateX(2px) }
+@media (hover:hover){ [dir="rtl"] .dp a.dp-refs__a:hover .dp-refs__go{ transform:scaleX(-1) translateX(2px) } }
 @media (pointer:coarse){ .dp a.dp-refs__a{ min-height:44px } }
 
 /* "Read more" (/integrity): every section's help articles, gathered at the end under the
