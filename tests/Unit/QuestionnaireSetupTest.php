@@ -226,4 +226,27 @@ final class QuestionnaireSetupTest extends TestCase
         $this->shortlistNominees(9771);
         $this->assertTrue(\AfricaGates\Services\QuestionnaireService::open(9771)['ok']);
     }
+
+    public function test_what_the_chat_asks_for_replaces_the_default_outcomes_one_at_a_time(): void
+    {
+        // A programme on the defaults: outcomes derived from the default questions.
+        $this->assertTrue((S::outcomes(self::PROG)[0]['derived'] ?? false) || S::outcomes(self::PROG) === []);
+
+        $r = Setup::apply(self::PROG, 'save_outcome', ['slug' => 'pupils', 'label' => 'Pupils taught',
+            'description' => 'A count, with who keeps the register.', 'required' => true]);
+        $this->assertTrue($r['ok']);
+        $this->assertSame(['pupils'], array_keys($this->outcomes()), 'the defaults must give way to what was asked for');
+        $this->assertFalse($this->outcomes()['pupils']['derived']);
+
+        Setup::apply(self::PROG, 'save_outcome', ['slug' => 'years', 'label' => 'Years in post', 'description' => 'x', 'required' => false]);
+        Setup::apply(self::PROG, 'save_outcome', ['slug' => 'pupils', 'label' => 'Pupils reached', 'description' => 'y', 'required' => false]);
+        $o = $this->outcomes();
+        $this->assertSame(['pupils', 'years'], array_keys($o), 'overwriting by slug must not add a second row or reorder');
+        $this->assertSame('Pupils reached', $o['pupils']['label']);
+        $this->assertFalse($o['pupils']['required']);
+
+        $this->assertTrue(Setup::apply(self::PROG, 'remove_outcome', ['slug' => 'years'])['ok']);
+        $this->assertSame(['pupils'], array_keys($this->outcomes()));
+        $this->assertFalse(Setup::apply(self::PROG, 'remove_outcome', ['slug' => 'pupils'])['ok'], 'the last outcome cannot go');
+    }
 }

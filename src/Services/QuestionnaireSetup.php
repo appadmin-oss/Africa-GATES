@@ -174,6 +174,29 @@ final class QuestionnaireSetup
                     'required' => ['outcomes']],
             ],
             [
+                'name' => 'save_outcome',
+                'description' => 'Create ONE outcome, or overwrite the one with the same slug, keeping every other '
+                    . 'outcome as it is. Use it when the administrator adds, renames, rewords or changes '
+                    . 'whether one thing is required. If the programme is still on the outcomes derived '
+                    . 'from the default questions, those are replaced by its own list first — so after '
+                    . 'this call the interview runs on what the administrator asked for, not the defaults.',
+                'parameters' => ['type' => 'object', 'additionalProperties' => false,
+                    'properties' => [
+                        'slug' => ['type' => 'string', 'description' => 'lowercase_with_underscores; reuse an existing slug to overwrite it'],
+                        'label' => ['type' => 'string', 'description' => 'Under 10 words.'],
+                        'description' => ['type' => 'string', 'description' => 'What counts as evidence, one or two sentences.'],
+                        'required' => ['type' => 'boolean'],
+                        'criterion' => ['type' => 'string', 'description' => 'Optional: the judging criterion title it serves.'],
+                    ],
+                    'required' => ['slug', 'label', 'description', 'required']],
+            ],
+            [
+                'name' => 'remove_outcome',
+                'description' => 'Switch off ONE outcome by slug (it can be restored by hand). Refused if it is the last one.',
+                'parameters' => ['type' => 'object', 'additionalProperties' => false,
+                    'properties' => ['slug' => ['type' => 'string']], 'required' => ['slug']],
+            ],
+            [
                 'name' => 'add_knowledge',
                 'description' => 'Add a fact the interviewer may use to answer nominees\' questions about the '
                     . 'award: dates, eligibility, how judging works, what happens next. Only facts the '
@@ -202,6 +225,8 @@ final class QuestionnaireSetup
         return match ($name) {
             'update_settings' => self::doSettings($programmeId, $args),
             'set_outcomes'    => self::doOutcomes($programmeId, $args),
+            'save_outcome'    => self::doSaveOne($programmeId, $args),
+            'remove_outcome'  => self::doRemoveOne($programmeId, $args),
             'add_knowledge'   => self::doKnowledge($programmeId, $args),
             'add_rule'        => self::doRule($programmeId, $args, $adminId),
             default           => ['ok' => false, 'reason' => 'unknown tool'],
@@ -275,6 +300,54 @@ final class QuestionnaireSetup
             . ': ' . implode(', ', array_values($kept))];
     }
 
+    /**
+     * Create or overwrite one outcome. A programme still on the DERIVED outcomes (the default
+     * questions) has no rows of its own, so the first own row would silently make every derived
+     * outcome vanish except this one. Instead the operator's intent is honoured explicitly: the
+     * derived set is not copied in — the conversation's outcomes REPLACE the defaults, which is
+     * what "use what I tell you instead of the default questions" means.
+     */
+    private static function doSaveOne(int $pid, array $a): array
+    {
+        $slug  = QuestionnaireStyle::slug((string) ($a['slug'] ?? $a['label'] ?? ''));
+        $label = trim((string) ($a['label'] ?? ''));
+        if ($slug === '' || $label === '') return ['ok' => false, 'reason' => 'a slug and a label are needed'];
+
+        $criteria = [];
+        try {
+            foreach ((new \AfricaGates\Judge\Services\JudgeService())->criteria($pid) as $c) {
+                $criteria[mb_strtolower(trim((string) ($c['title'] ?? $c['label'] ?? '')))] = (int) ($c['id'] ?? 0);
+            }
+        } catch (\Throwable) {}
+
+        $row = DB::table('gates_questionnaire_outcomes')->where('programme_id', $pid)->where('slug', $slug)->first();
+        $had = $row !== null;
+        $sort = $had ? (int) ($row->sort_order ?? 0)
+                     : (int) DB::table('gates_questionnaire_outcomes')->where('programme_id', $pid)->max('sort_order') + 1;
+        $id = QuestionnaireStyle::saveOutcome($pid, $had ? (int) $row->id : null, [
+            'slug' => $slug, 'label' => $label, 'description' => (string) ($a['description'] ?? ''),
+            'criterion_id' => $criteria[mb_strtolower(trim((string) ($a['criterion'] ?? '')))] ?? ($row->criterion_id ?? null),
+            'evidence_kind' => (string) ($row->evidence_kind ?? 'note'),
+            'required' => !empty($a['required']), 'sort_order' => $sort,
+        ]);
+        if ($id <= 0) return ['ok' => false, 'reason' => 'could not save'];
+        if ($had) QuestionnaireStyle::restore('gates_questionnaire_outcomes', $id);
+        QuestionnaireStyle::forget();
+        return ['ok' => true, 'did' => ($had && (int) ($row->is_active ?? 1) === 1 ? 'Updated' : 'Added') . ' the outcome: ' . $label];
+    }
+
+    private static function doRemoveOne(int $pid, array $a): array
+    {
+        $slug = QuestionnaireStyle::slug((string) ($a['slug'] ?? ''));
+        $row  = DB::table('gates_questionnaire_outcomes')->where('programme_id', $pid)->where('slug', $slug)->where('is_active', 1)->first();
+        if (!$row) return ['ok' => false, 'reason' => 'no such outcome of this programme\'s own'];
+        $left = DB::table('gates_questionnaire_outcomes')->where('programme_id', $pid)->where('is_active', 1)->count();
+        if ($left <= 1) return ['ok' => false, 'reason' => 'it is the last outcome; the interview would have nothing to ask'];
+        QuestionnaireStyle::retire('gates_questionnaire_outcomes', (int) $row->id);
+        QuestionnaireStyle::forget();
+        return ['ok' => true, 'did' => 'Removed the outcome: ' . (string) $row->label];
+    }
+
     private static function doKnowledge(int $pid, array $a): array
     {
         $title = trim((string) ($a['title'] ?? ''));
@@ -314,6 +387,11 @@ final class QuestionnaireSetup
         - After changing something, say in one or two sentences what you set and offer the one
           most useful next step (for example "Want me to make it shorter?" or "Try it with the
           Test button").
+        - OUTCOMES ARE YOURS TO WRITE. Whenever the administrator says what the judges need, or
+          what the interview should find out, turn it into outcomes with the tools — set_outcomes
+          for a whole list, save_outcome to add or change one, remove_outcome to drop one. Never
+          leave the programme on the outcomes derived from the default questions once they have
+          told you what they want: what they say REPLACES the defaults.
         - Outcomes are what the interview must come away with: three to seven, each one thing a
           judge needs evidenced. Mark the essentials required and the nice-to-haves optional.
           When judging criteria are listed, aim each outcome at one of them.
