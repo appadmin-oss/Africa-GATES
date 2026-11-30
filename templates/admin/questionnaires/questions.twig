@@ -30,19 +30,13 @@
 
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/console/questionnaire.css') }}">{% endblock %}
 
-{% block topbar_title %}Questionnaire — {{ programme.title }}{% endblock %}
+{% block topbar_eyebrow %}<a href="/admin/questionnaires">Questionnaires</a>{% endblock %}
+{% block topbar_title %}{{ programme.title }}{% endblock %}
+{% block topbar_sub %}How this programme's nominees tell the panel about their work.{% endblock %}
+{% block topbar_actions %}<a class="cn-btn cn-btn--primary" href="/admin/questionnaires/programme/{{ programme.id }}/rehearse">Test it as a nominee</a>{% endblock %}
 
 {% block content %}
 {% set pname = {'anthropic': 'Anthropic', 'openai': 'OpenAI', 'gemini': 'Gemini', 'groq': 'Groq'} %}
-<header class="cn-head">
-  <div class="cn-head__text">
-    <p class="cn-head__eyebrow"><a href="/admin/questionnaires">Questionnaires</a></p>
-    <h1 class="cn-h1">{{ programme.title }}</h1>
-  </div>
-  <div class="cn-head__actions">
-    <a class="cn-btn cn-btn--primary" href="/admin/questionnaires/programme/{{ programme.id }}/rehearse">Test it as a nominee</a>
-  </div>
-</header>
 
 <div class="qz-strip" role="status">
   <span class="qz-strip__i">Nominees get <strong>{{ cfg.style == 'interview' and live ? 'a live interview' : (cfg.style == 'interview' ? 'the guided form (interview cannot run)' : 'the guided form') }}</strong></span>

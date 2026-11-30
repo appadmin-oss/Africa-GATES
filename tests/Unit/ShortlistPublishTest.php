@@ -288,4 +288,26 @@ final class ShortlistPublishTest extends TestCase
         $flags = array_map('intval', array_column(ShortlistService::entries($p['id']), 'tied_at_cut'));
         $this->assertSame([0, 1, 1], $flags);
     }
+
+    // ══ publishing every ready category at once (30 Nov 2026) ═════════════════
+
+    public function test_publish_all_publishes_the_ready_skips_the_empty_and_leaves_the_published_alone(): void
+    {
+        DB::table('gates_award_categories')->insert([
+            ['id' => 2, 'cycle_id' => self::CYCLE, 'slug' => 'edu', 'title' => 'Education', 'sort_order' => 2],
+            ['id' => 3, 'cycle_id' => self::CYCLE, 'slug' => 'empty', 'title' => 'Empty one', 'sort_order' => 3],
+        ]);
+        $this->seedField();
+        $this->nominee(6, 'Folake', 40, ['category_id' => 2]);
+        $first = ShortlistService::publish(self::CYCLE, self::CAT, 1);
+        $this->assertTrue($first['ok']);
+
+        $r = ShortlistService::publishAll(self::CYCLE, 1);
+
+        $this->assertSame(['Education'], array_column($r['published'], 'title'));
+        $this->assertSame(['Empty one'], array_column($r['skipped'], 'title'), 'an empty category is named, not published');
+        $this->assertSame($first['id'], (int) ShortlistService::published(self::CAT)->id,
+            'a category already published must not be republished by a bulk press');
+        $this->assertSame(0, DB::table('gates_shortlists')->where('category_id', 3)->count());
+    }
 }

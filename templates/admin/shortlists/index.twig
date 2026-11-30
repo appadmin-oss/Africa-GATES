@@ -31,6 +31,19 @@
   "who advances" — and the honest order is: the policy, then the consequence of it in
   every category, then the button that makes one of them real.
 #}
+{% set unpublished = rows|filter(r => not r.published) %}
+{% set ready = unpublished|filter(r => r.would_take > 0) %}
+{% if may_publish and ready|length > 0 %}
+<form method="post" action="/admin/shortlists/publish-all" class="ad-callout sl-all" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px"
+      data-confirm="Publish {{ ready|length }} shortlist{{ ready|length == 1 ? '' : 's' }} ({{ ready|reduce((c, r) => c + r.would_take, 0) }} nominees)? Each list is fixed from now on — later votes will not change it.">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+  <input type="hidden" name="cycle_id" value="{{ cycle_id }}">
+  <div class="sl-all__t" style="flex:1 1 320px;display:flex;flex-direction:column;gap:2px"><strong>{{ ready|length }} of {{ rows|length }} categor{{ rows|length == 1 ? 'y' : 'ies' }} ready to publish</strong>
+    <span>{{ ready|reduce((c, r) => c + r.would_take, 0) }} nominees would be shortlisted under the rules below.{% if unpublished|length > ready|length %} {{ unpublished|length - ready|length }} would take nobody and will be skipped.{% endif %}</span></div>
+  <button class="ad-btn ad-btn--primary" type="submit">Publish all ready</button>
+</form>
+{% endif %}
+
 <form class="ad-form" method="post" action="/admin/shortlists/rule">
   <input type="hidden" name="_token" value="{{ csrf_token }}">
   <input type="hidden" name="cycle_id" value="{{ cycle_id }}">
@@ -81,18 +94,6 @@
   </div>
 </form>
 
-{% set unpublished = rows|filter(r => not r.published) %}
-{% set ready = unpublished|filter(r => r.would_take > 0) %}
-{% if may_publish and ready|length > 0 %}
-<form method="post" action="/admin/shortlists/publish-all" class="ad-callout sl-all" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:0 0 16px"
-      data-confirm="Publish {{ ready|length }} shortlist{{ ready|length == 1 ? '' : 's' }} ({{ ready|reduce((c, r) => c + r.would_take, 0) }} nominees)? Each list is fixed from now on — later votes will not change it.">
-  <input type="hidden" name="_token" value="{{ csrf_token }}">
-  <input type="hidden" name="cycle_id" value="{{ cycle_id }}">
-  <div class="sl-all__t" style="flex:1 1 320px;display:flex;flex-direction:column;gap:2px"><strong>{{ ready|length }} of {{ rows|length }} categor{{ rows|length == 1 ? 'y' : 'ies' }} ready to publish</strong>
-    <span>{{ ready|reduce((c, r) => c + r.would_take, 0) }} nominees would be shortlisted under the rules below.{% if unpublished|length > ready|length %} {{ unpublished|length - ready|length }} would take nobody and will be skipped.{% endif %}</span></div>
-  <button class="ad-btn ad-btn--primary" type="submit">Publish all ready</button>
-</form>
-{% endif %}
 
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Categories
   <small>“Would take” is live — it moves as votes arrive. A published shortlist does not.</small>

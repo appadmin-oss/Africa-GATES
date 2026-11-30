@@ -9,7 +9,7 @@
 {% if short_count > 0 or filters.view == 'shortlisted' %}
 <nav class="cn-related nm-views" aria-label="Which nominees" data-tabs="nominees">
   <a class="cn-related__i" href="/admin/nominees{{ tab_qs ? '?' ~ tab_qs : '' }}"{% if filters.view != 'shortlisted' %} aria-current="page"{% endif %}>All nominees</a>
-  <a class="cn-related__i" href="/admin/nominees?view=shortlisted{{ tab_qs ? '&' ~ tab_qs : '' }}"{% if filters.view == 'shortlisted' %} aria-current="page"{% endif %}>Shortlisted <span class="nm-states__n">{{ short_count|number_format }}</span></a>
+  <a class="cn-related__i" href="/admin/nominees?view=shortlisted{{ tab_qs ? '&' ~ tab_qs : '' }}"{% if filters.view == 'shortlisted' %} aria-current="page"{% endif %}>Shortlisted&nbsp;<span class="nm-states__n">{{ short_count|number_format }}</span></a>
   <a class="cn-related__i" href="/admin/shortlists">Manage shortlists</a>
 </nav>
 {% endif %}

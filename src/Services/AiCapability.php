@@ -342,7 +342,7 @@ final class AiCapability
      * providers roughly eighty times — once per pin and once per ladder hop — and each
      * miss is a settings query. {@see forget()} clears it.
      */
-    private static function chosenModel(string $provider): string
+    public static function chosenModel(string $provider): string
     {
         if (isset(self::$chosenMemo[$provider])) return self::$chosenMemo[$provider];
 

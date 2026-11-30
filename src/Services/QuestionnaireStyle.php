@@ -76,6 +76,20 @@ final class QuestionnaireStyle
     public const AUTO_ORDER = ['anthropic', 'openai', 'gemini', 'groq'];
 
     /**
+     * The model per provider for the interview, when the operator has not chosen one.
+     *
+     * The platform-wide defaults are each provider's SMALL model, which suits a one-line
+     * suggestion. The interview is the record a panel reads, built from tool calls with exact
+     * quotes and a plan to follow — so it gets each provider's capable conversational model.
+     * An operator's own `ai_<provider>_model` setting always wins.
+     */
+    public const INTERVIEW_MODELS = [
+        'anthropic' => 'claude-sonnet-5-5',
+        'openai'    => 'gpt-4o',
+        'groq'      => 'llama-3.3-70b-versatile',
+    ];
+
+    /**
      * The ordered hops to hand {@see AiService::chat()} for one programme.
      *
      * A named pin first (if any), then every tool-capable provider in {@see AUTO_ORDER}.
@@ -89,7 +103,11 @@ final class QuestionnaireStyle
         $pin = trim((string) (self::config($programmeId)['route'] ?? self::DEFAULT_ROUTE));
         $out = [];
         if ($pin !== '' && strtolower($pin) !== self::DEFAULT_ROUTE) $out[] = $pin;
-        foreach (self::AUTO_ORDER as $p) $out[] = $p;
+        foreach (self::AUTO_ORDER as $p) {
+            $chosen = '';
+            try { $chosen = AiCapability::chosenModel($p); } catch (\Throwable) {}
+            $out[] = ($chosen === '' && isset(self::INTERVIEW_MODELS[$p])) ? $p . ':' . self::INTERVIEW_MODELS[$p] : $p;
+        }
         return $out;
     }
 

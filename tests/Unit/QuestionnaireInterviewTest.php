@@ -505,7 +505,10 @@ final class QuestionnaireInterviewTest extends TestCase
         DB::table('gates_settings')->updateOrInsert(['key_name' => 'ai_groq_key'], ['value' => 'g-test']);
         DB::table('gates_settings')->updateOrInsert(['key_name' => 'ai_anthropic_key'], ['value' => 'a-test']);
         $this->assertSame('anthropic', S::liveModel(self::PROG)['provider'] ?? null);
-        $this->assertSame(['anthropic', 'openai', 'gemini', 'groq'], S::routeFor(self::PROG));
+        $this->assertSame(['anthropic', 'openai', 'gemini', 'groq'],
+            array_map(static fn(string $h): string => explode(':', $h)[0], S::routeFor(self::PROG)));
+        // The interview gets each provider's capable model, not the platform's small default.
+        $this->assertSame('anthropic:' . S::INTERVIEW_MODELS['anthropic'], S::routeFor(self::PROG)[0]);
 
         // A programme's own pin goes first, and is a preference rather than a gate.
         S::saveConfig(self::PROG, ['route' => 'groq:llama-3.3-70b-versatile']);
