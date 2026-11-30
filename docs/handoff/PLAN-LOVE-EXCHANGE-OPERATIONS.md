@@ -1,7 +1,8 @@
 # Love Exchange: implementation plan for the operational framework
 
-**Owner:** Programme Director, Love Exchange (to be named in the console) · **Version:** 1.1 · **Version date:** 30 Nov 2026
+**Owner:** Programme Director, Love Exchange (to be named in the console) · **Version:** 1.2 · **Version date:** 30 Nov 2026
 **Changes in 1.1:** designed to grow one station at a time (§1A) and to leave Africa GATES without a rebuild (§1B, §10).
+**Changes in 1.2:** the owner settled the detachment target on 30 Nov 2026: **a new domain, with the same legal entity**. §1B and §10 now describe that move, done in two steps. The separate-deployment path is kept as an option, not a plan.
 **Source:** *LOVE EXCHANGE — Operational Framework, Accountability, Safety & Documentation* (owner, 30 Nov 2026)
 **Applies the standard:** the organisation's Five Operating Tests. Each capability below names its evidence, and
 nothing moves from "campaign" to "operations" on four out of five.
@@ -107,10 +108,48 @@ The single global switch is replaced. A station is at one level at a time:
 
 ## 1B. Built to leave: detaching Love Exchange from Africa GATES
 
-Love Exchange is expected to become its own platform, under its own domain, accounts and possibly its own legal
-entity. If that is planned for now, the move is a data migration plus a configuration change. If it isn't, it
-becomes a rewrite, carried out while stations are handing out food. The boundary is built in Phase 1 and held by
-a test.
+**Decided (owner, 30 Nov 2026): Love Exchange moves to its own domain, and the organisation stays the
+same.** So the data controller under the NDPA doesn't change, receivers don't need to consent again, and sharing
+data between Love Exchange and Africa GATES stays within one controller. Data still moves only as far as each
+purpose needs, and the minimisation rules below still apply.
+
+**The move happens in two steps. Each one stands on its own.**
+
+| Step | What it is | What it costs then |
+|---|---|---|
+| **A · Own domain, same deployment** (the decided target) | The same application answers a second hostname. On that host, Love Exchange is mounted at `/` with its own layout and session cookie, and the old `/love-exchange/*` paths redirect permanently. | A DNS record, a TLS certificate, one host-routing rule, and a setting (`LexUrl` base). There's no data migration. |
+| **B · Own deployment** (an option, not a plan) | Love Exchange runs as its own application and database | The §10 runbook. It's only possible because of the boundary below. |
+
+**Why build the boundary when step A doesn't need it:** step A is cheap only if Love Exchange never assumed it
+lived under `/love-exchange` on the awards site. Step B stays available only if the module never reached into
+Africa GATES tables. Both cost little now and a lot later. The boundary is built in Phase 1 and held by a test.
+
+**What step A needs that's easy to miss.**
+
+- **Host routing.** One middleware maps the Love Exchange hostname to the module's routes, so the awards site's
+  routes don't answer on it. `/admin` on the Love Exchange domain is a 404, not the awards console.
+  `RouteTableIntegrityTest`'s sweep is extended to boot each host.
+- **Cookies and sessions are per host.** A new domain is a new cookie jar:
+  - Its own session cookie name, so the two sites' sessions never collide.
+  - Its own CSRF token flow (`csrf-fresh.js` follows the host).
+  - Its own entries in `CookieRegistry`, so the generated cookie notice on each domain is true for that domain.
+    The `/cookies` lesson is that "we set one cookie" goes stale the day a second site shares the code.
+- **Sign-in.** Same organisation, so the accounts stay the same accounts. They're shared through the Identity
+  port as **one sign-in serving both domains**:
+  - The person signs in on the awards domain, and the Love Exchange domain receives a one-time handoff code.
+  - There are no cross-domain cookies.
+  - This is permanent, not a transition window, since the legal entity is the same.
+- **The legal pages.**
+  - The privacy notice names the same controller and adds the Love Exchange domain and its purposes.
+  - Receivers and givers get a plain "we have a new address" notice in the channel they registered through. No
+    consent is needed, because nothing about who holds their data changed.
+- **Security headers and the CSP** are per host, from the same `SecurityHeadersMiddleware`. The static fallback
+  in `public/.htaccess` has to match for both hosts (`CspStaticFallbackTest`). The camera, microphone and
+  autoplay sweep covers the new host's templates too, because stations will scan collection codes.
+- **Search and links.** The canonical URL is the new domain from the day it goes live. Old URLs 301, and POSTs
+  308. SMS slips and printed codes keep working forever, because the redirect block is never removed.
+- **Mail and SMS** say "Love Exchange" and come from the new domain's sender, which needs SPF, DKIM and DMARC set
+  **before** the switch. `MailHealth` probes the new sender like the old one.
 
 **Code lives in one module and touches the host only through ports.**
 
@@ -482,15 +521,29 @@ codes here are placeholders wherever the framework's numbering differs.
 6. **General love fund at the campaign launch:** whether it takes money on 1 Dec, or nothing until operations.
    This plan assumes **nothing** until Phase 3, which is the conservative reading of "separate launching the
    campaign from authorising full operations".
-7. **The detachment target:** a new domain only, or a separate legal entity with its own bank account and data
-   controller registration under the NDPA. The second changes who signs the data processing terms and when
-   receivers must be told.
+7. ~~The detachment target~~ **Settled 30 Nov 2026: a new domain, same legal entity** (§1B step A).
 8. **Settlement account:** confirm a dedicated Love Exchange account and Paystack subaccount before Phase 3.
-   §1B depends on it.
+   - It's held by the same organisation, so it's an account designated for restricted funds, not a new company.
+   - It's still worth doing: restricted gifts kept apart is a framework rule in its own right.
+9. **The domain name**, and who controls its DNS, so the certificate, SPF, DKIM and DMARC can be set before the
+   switch.
 
 ---
 
-## 10. Detachment runbook (rehearsed, not improvised)
+## 10. Moving to the new domain (step A, decided)
+
+1. **Before the switch:** DNS, the TLS certificate, SPF, DKIM and DMARC for the new sender, the
+   `CookieRegistry` entries, and the privacy notice amended to name the new domain.
+2. **Host routing on in staging,** then the sweep: every Love Exchange route answers on the new host, no awards
+   route does, and every old path redirects.
+3. **Switch:** set `LexUrl`'s base to the new domain. Old paths redirect from that moment, and the new pages
+   carry the new canonical URL.
+4. **Tell people:** a "new address" notice in each person's own channel, plus a line on the old page for a
+   month. Codes and slips already issued keep working through the redirects.
+5. **Watch:** mail health for the new sender, the redirect hit count (falling over time, never removed), and
+   sign-in handoff failures.
+
+## 10B. Separate-deployment runbook (option, rehearsed, not improvised)
 
 1. **Freeze writes**, one station at a time:
    - The station is put into read-only mode, which is a station level.
@@ -499,8 +552,8 @@ codes here are placeholders wherever the framework's numbering differs.
 3. **Import** into the new platform, then run the same round-trip comparison the weekly test runs.
 4. **Identity:**
    - Import the subject-id map.
-   - Africa GATES acts as an OIDC sign-in provider for a transition window, so staff and givers sign in with the
-     accounts they have.
+   - Africa GATES stays the sign-in provider over OIDC, so staff and givers keep the accounts they have. It's
+     the same organisation, so this can be permanent.
 5. **Money:**
    - Point the Paystack webhook of the Love Exchange subaccount at the new platform.
    - The bank account doesn't change, because it was never shared.
@@ -512,6 +565,6 @@ codes here are placeholders wherever the framework's numbering differs.
 8. **Unfreeze** station by station, then retire the Gates adapters and the module from the Gates codebase.
    Remove it from Gates only after a full reconciliation shows zero differences on the new side.
 9. **Tell people:**
-   - The privacy notice changes if the data controller changes (open question 7).
+   - The controller is the same, so the privacy notice changes only to name where the data is now held.
    - Receivers are told in the channel they registered through.
 
