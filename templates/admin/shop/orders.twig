@@ -15,44 +15,44 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .so-sub{ font-size:13px; color:#5a6d6f; margin:2px 0 18px }
+  .so-sub{ font-size:13px; color:var(--cn-soft); margin:2px 0 18px }
   .so-stat{ display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); margin-bottom:16px }
-  .so-s{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:12px; padding:13px 15px }
-  .so-s__k{ font:700 10px/1 inherit; letter-spacing:.08em; text-transform:uppercase; color:#5a6d6f }
-  .so-s__v{ font-size:22px; font-weight:700; color:#10292C; margin-top:7px }
-  .so-s__n{ font-size:12px; line-height:1.5; color:#67797b; margin-top:4px }
-  .so-s--alarm{ background:#fdf2f2; border-color:rgba(180,35,24,.28) }
-  .so-s--alarm .so-s__v{ color:#8a2020 }
+  .so-s{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:12px; padding:13px 15px }
+  .so-s__k{ font:700 10px/1 inherit; letter-spacing:.08em;  color:var(--cn-soft) }
+  .so-s__v{ font-size:22px; font-weight:700; color:var(--cn-ink); margin-top:7px }
+  .so-s__n{ font-size:12px; line-height:1.5; color:var(--cn-soft); margin-top:4px }
+  .so-s--alarm{ background:var(--cn-red-wash-2); border-color:rgba(180,35,24,.28) }
+  .so-s--alarm .so-s__v{ color:var(--cn-red-ink) }
 
-  .so-sec{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px; padding:18px 20px; margin-bottom:14px }
-  .so-sec h2{ margin:0 0 3px; font-size:14px; color:#10292C }
-  .so-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f }
+  .so-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:18px 20px; margin-bottom:14px }
+  .so-sec h2{ margin:0 0 3px; font-size:14px; color:var(--cn-ink) }
+  .so-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft) }
   .so-find{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px }
-  .so-find input, .so-find select{ border:1px solid rgba(16,41,44,.18); border-radius:10px; padding:9px 12px; font-family:inherit; font-size:13px; color:#10292C }
-  .so-btn{ cursor:pointer; font:650 13px/1 inherit; border:none; padding:10px 18px; border-radius:999px; background:#10292C; color:#fff; text-decoration:none; display:inline-block }
-  .so-btn--ghost{ background:none; border:1px solid rgba(16,41,44,.2); color:#10292C }
+  .so-find input, .so-find select{ border:1px solid var(--cn-line-strong); border-radius:10px; padding:9px 12px; font-family:inherit; font-size:13px; color:var(--cn-ink) }
+  .so-btn{ cursor:pointer; font:650 13px/1 inherit; border:none; padding:10px 18px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; display:inline-block }
+  .so-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
   .so-btn--tiny{ padding:7px 13px; font-size:12px }
 
   .so-list{ width:100%; border-collapse:collapse; font-size:13px }
-  .so-list th{ text-align:left; font:700 10px/1.3 inherit; letter-spacing:.08em; text-transform:uppercase; color:#5a6d6f; padding:0 8px 8px 0 }
-  .so-list td{ padding:11px 8px 11px 0; border-top:1px solid rgba(16,41,44,.07); vertical-align:top }
-  .so-list tr.is-short td{ background:#fdf2f2 }
+  .so-list th{ text-align:left; font:700 10px/1.3 inherit; letter-spacing:.08em;  color:var(--cn-soft); padding:0 8px 8px 0 }
+  .so-list td{ padding:11px 8px 11px 0; border-top:1px solid var(--cn-line-card); vertical-align:top }
+  .so-list tr.is-short td{ background:var(--cn-red-wash-2) }
   .so-ref{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:13px }
-  .so-tag{ font-size:10px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
-  .so-tag--ok{ background:#eaf7ea; color:#1c5f1b }
-  .so-tag--wait{ background:#fff8df; color:#6b5312 }
-  .so-tag--no{ background:#fdeaea; color:#8a2020 }
-  .so-item{ font-size:12px; color:#3d4b4d; line-height:1.6 }
-  .so-var{ font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#4a5256; background:#eef2ee; padding:1px 6px; border-radius:999px }
+  .so-tag{ font-size:10px; font-weight:700; letter-spacing:.05em;  padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
+  .so-tag--ok{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
+  .so-tag--wait{ background:var(--cn-gold-wash); color:var(--cn-gold-ink) }
+  .so-tag--no{ background:var(--cn-red-wash); color:var(--cn-red-ink) }
+  .so-item{ font-size:12px; color:var(--cn-ink-2); line-height:1.6 }
+  .so-var{ font-size:10px; font-weight:700; letter-spacing:.04em;  color:var(--cn-ink-3); background:var(--cn-ground); padding:1px 6px; border-radius:999px }
   .so-move{ display:flex; gap:6px; flex-wrap:wrap; align-items:center }
-  .so-move select, .so-move input{ border:1px solid rgba(16,41,44,.18); border-radius:9px; padding:7px 9px; font-family:inherit; font-size:12px; color:#10292C }
+  .so-move select, .so-move input{ border:1px solid var(--cn-line-strong); border-radius:9px; padding:7px 9px; font-family:inherit; font-size:12px; color:var(--cn-ink) }
   .so-move input{ width:150px }
-  .so-date{ display:flex; gap:6px; align-items:center; font-size:12px; color:#3d4b4d }
+  .so-date{ display:flex; gap:6px; align-items:center; font-size:12px; color:var(--cn-ink-2) }
   .so-bulk{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 12px; border-radius:12px; background:#f1efe9; margin:8px 0 10px; font-size:12px }
-  .so-hint{ font-size:12px; color:#5a6d6f; margin:6px 0 10px }
+  .so-hint{ font-size:12px; color:var(--cn-soft); margin:6px 0 10px }
   .so-check{ width:18px; height:18px }
   .so-pager{ display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:12px; font-size:13px }
-  .so-warn{ background:#fdf2f2; border:1px solid rgba(180,35,24,.24); color:#8a2020; border-radius:10px; padding:9px 12px; font-size:12px; font-weight:600; margin-top:7px }
+  .so-warn{ background:var(--cn-red-wash-2); border:1px solid rgba(180,35,24,.24); color:var(--cn-red-ink); border-radius:10px; padding:9px 12px; font-size:12px; font-weight:600; margin-top:7px }
 </style>
 {% endblock %}
 
@@ -104,7 +104,7 @@
 </div>
 
 {% if not has_ful %}
-<div class="so-sec" style="border-color:#f3d38a;background:#fffbeb">
+<div class="so-sec" style="border-color:var(--cn-gold-edge);background:var(--cn-gold-wash)">
   <h2>One step outstanding on the server</h2>
   <p style="color:#7a5a1a">
     Orders can be read but not moved along: <code>gates_orders.fulfilment</code> is missing.
@@ -136,7 +136,7 @@
           <td><strong>{{ d.name }}</strong></td>
           <td>{{ d.variant ?: '—' }}</td>
           <td><strong style="font-size:14px">{{ d.waiting }}</strong></td>
-          <td style="color:#67797b">{{ d.latest }}</td>
+          <td style="color:var(--cn-soft)">{{ d.latest }}</td>
           <td>
             <a class="so-btn so-btn--ghost so-btn--tiny" href="/admin/products/{{ d.product_id }}">Restock</a>
             <a class="so-btn so-btn--ghost so-btn--tiny" href="/shop/{{ d.slug }}" target="_blank" rel="noopener noreferrer">View</a>
@@ -218,14 +218,14 @@
           <td>{% if has_ful %}<input type="checkbox" class="so-check" name="ids[]" value="{{ o.id }}" form="soBulk" aria-label="Tick {{ o.reference }}">{% endif %}</td>
           <td>
             <a class="so-ref" href="/admin/shop/orders/{{ o.id }}">{{ o.reference }}</a>
-            <div style="color:#67797b;margin-top:4px">{{ o.created_at }}</div>
-            {% if o.provider %}<div style="color:#8a9a9c">{{ o.provider }}</div>{% endif %}
+            <div style="color:var(--cn-soft);margin-top:4px">{{ o.created_at }}</div>
+            {% if o.provider %}<div style="color:var(--cn-soft)">{{ o.provider }}</div>{% endif %}
           </td>
           <td>
             <strong>{{ o.name }}</strong><br>
-            <span style="color:#67797b">{{ o.email }}</span>
-            {% if o.phone %}<br><span style="color:#67797b">{{ o.phone }}</span>{% endif %}
-            <div style="color:#8a9a9c;margin-top:5px;white-space:pre-line;font-size:12px">{{ o.address }}</div>
+            <span style="color:var(--cn-soft)">{{ o.email }}</span>
+            {% if o.phone %}<br><span style="color:var(--cn-soft)">{{ o.phone }}</span>{% endif %}
+            <div style="color:var(--cn-soft);margin-top:5px;white-space:pre-line;font-size:12px">{{ o.address }}</div>
           </td>
           <td>
             {% for l in o.lines %}
@@ -233,13 +233,13 @@
               {{ l.qty }} × {{ l.name }}{% if l.variant|default('') %} <span class="so-var">{{ l.variant }}</span>{% endif %}
             </div>
             {% else %}
-            <span style="color:#8a9a9c">—</span>
+            <span style="color:var(--cn-soft)">—</span>
             {% endfor %}
           </td>
           <td>
             <strong>₦{{ o.subtotal_naira|number_format }}</strong>
             {% if o.goods_naira is defined and o.goods_naira is not null %}
-            <div style="color:#8a9a9c;font-size:12px;margin-top:4px;line-height:1.6">
+            <div style="color:var(--cn-soft);font-size:12px;margin-top:4px;line-height:1.6">
               goods ₦{{ o.goods_naira|number_format }}<br>
               {% if (o.discount_naira|default(0)) > 0 %}
                 −₦{{ o.discount_naira|number_format }} {{ o.discount_code|default('') }}<br>
@@ -265,7 +265,7 @@
               {% else %}<span class="so-tag">{{ fulfilments[state]|default(state) }}</span>{% endif %}
             </div>
             {% if o.tracking_note|default('') %}
-              <div style="color:#67797b;font-size:12px;margin-bottom:6px">{{ o.tracking_note }}</div>
+              <div style="color:var(--cn-soft);font-size:12px;margin-bottom:6px">{{ o.tracking_note }}</div>
             {% endif %}
             {% if o.status == 'paid' %}
             <form method="post" action="/admin/shop/orders/fulfil" class="so-move">
@@ -286,12 +286,12 @@
             </form>
             {% endif %}
             {% else %}
-            <span style="color:#8a9a9c">—</span>
+            <span style="color:var(--cn-soft)">—</span>
             {% endif %}
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="7" style="padding:22px 0;text-align:center;color:#8a9a9c">
+        <tr><td colspan="7" style="padding:22px 0;text-align:center;color:var(--cn-soft)">
           {% if error %}The list could not be read.{% elseif q or status or ful or from or to %}Nothing matches that filter.{% else %}No orders yet.{% endif %}
         </td></tr>
         {% endfor %}

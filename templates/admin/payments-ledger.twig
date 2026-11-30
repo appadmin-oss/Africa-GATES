@@ -2,38 +2,38 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .gl-lede{ margin:0 0 16px; font-size:13px; line-height:1.65; color:#4a5256; max-width:84ch }
-  .gl-card{ background:#fff; border:1px solid rgba(16,41,44,.10); border-radius:14px; padding:18px 20px; margin-bottom:18px }
-  .gl-card h2{ margin:0 0 3px; font-size:16px; color:#10292C }
+  .gl-lede{ margin:0 0 16px; font-size:13px; line-height:1.65; color:var(--cn-ink-3); max-width:84ch }
+  .gl-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:18px 20px; margin-bottom:18px }
+  .gl-card h2{ margin:0 0 3px; font-size:16px; color:var(--cn-ink) }
   .gl-card h2 .gl-n{ font-family:var(--ag-font-mono,monospace); font-weight:700 }
-  .gl-card__note{ margin:0 0 12px; font-size:13px; line-height:1.6; color:#5a6d6f; max-width:84ch }
-  .gl-card--bad{ border-color:#f0c9c9; background:#fdf3f3 }
-  .gl-card--warn{ border-color:#ecd9a0; background:#fff8df }
-  .gl-card--ok{ border-color:#bfe0bd; background:#f7fbf6 }
+  .gl-card__note{ margin:0 0 12px; font-size:13px; line-height:1.6; color:var(--cn-soft); max-width:84ch }
+  .gl-card--bad{ border-color:var(--cn-red-edge); background:var(--cn-red-wash) }
+  .gl-card--warn{ border-color:var(--cn-gold-edge); background:var(--cn-gold-wash) }
+  .gl-card--ok{ border-color:var(--cn-green-edge-2); background:var(--cn-green-wash) }
   .gl-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:20px }
-  .gl-stat{ background:#fff; border:1px solid rgba(16,41,44,.10); border-radius:13px; padding:14px 16px }
-  .gl-stat--bad{ border-color:#f0c9c9; background:#fdf3f3 }
-  .gl-stat--warn{ border-color:#ecd9a0; background:#fff8df }
-  .gl-stat--ok{ border-color:#bfe0bd; background:#f2f9f1 }
-  .gl-stat__k{ font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.09em; text-transform:uppercase; color:#5a6d6f }
-  .gl-stat__n{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:26px; color:#10292C; margin:8px 0 3px }
-  .gl-stat__s{ font-size:12px; color:#5a6d6f }
+  .gl-stat{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:13px; padding:14px 16px }
+  .gl-stat--bad{ border-color:var(--cn-red-edge); background:var(--cn-red-wash) }
+  .gl-stat--warn{ border-color:var(--cn-gold-edge); background:var(--cn-gold-wash) }
+  .gl-stat--ok{ border-color:var(--cn-green-edge-2); background:#f2f9f1 }
+  .gl-stat__k{ font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.09em;  color:var(--cn-soft) }
+  .gl-stat__n{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:26px; color:var(--cn-ink); margin:8px 0 3px }
+  .gl-stat__s{ font-size:12px; color:var(--cn-soft) }
   .gl-table{ width:100%; border-collapse:collapse; font-size:13px; margin-top:6px }
   .gl-table th{ text-align:left; font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;
-    text-transform:uppercase; color:#5a6d6f; padding:8px 10px; border-bottom:1px solid rgba(16,41,44,.12) }
-  .gl-table td{ padding:9px 10px; border-bottom:1px solid rgba(16,41,44,.06); vertical-align:top }
+     color:var(--cn-soft); padding:8px 10px; border-bottom:1px solid var(--cn-line-card) }
+  .gl-table td{ padding:9px 10px; border-bottom:1px solid var(--cn-line-card); vertical-align:top }
   .gl-mono{ font-family:var(--ag-font-mono,monospace) }
-  .gl-why{ margin:0; padding-left:15px; font-size:12px; line-height:1.55; color:#8a2020 }
-  .gl-tag{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
+  .gl-why{ margin:0; padding-left:15px; font-size:12px; line-height:1.55; color:var(--cn-red-ink) }
+  .gl-tag{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; 
+    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
   .gl-btn{ cursor:pointer; font-family:inherit; font-size:13px; font-weight:650; border:none;
-    padding:10px 18px; border-radius:999px; background:#10292C; color:#fff }
-  .gl-btn--go{ background:#177015 }
-  .gl-in{ font-family:inherit; font-size:13px; padding:9px 13px; border:1px solid rgba(16,41,44,.16); border-radius:9px; width:88px }
+    padding:10px 18px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface) }
+  .gl-btn--go{ background:var(--cn-green-ink) }
+  .gl-in{ font-family:inherit; font-size:13px; padding:9px 13px; border:1px solid var(--cn-line-strong); border-radius:9px; width:88px }
   .gl-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap }
-  .gl-warnbar{ background:#fff8df; border:1px solid #ecd9a0; color:#6b4a00; border-radius:11px;
+  .gl-warnbar{ background:var(--cn-gold-wash); border:1px solid var(--cn-gold-edge); color:var(--cn-gold-ink); border-radius:11px;
     padding:12px 15px; font-size:13px; line-height:1.6; margin:0 0 16px }
-  .gl-empty{ font-size:13px; color:#5a6d6f; margin:6px 0 0 }
+  .gl-empty{ font-size:13px; color:var(--cn-soft); margin:6px 0 0 }
   .gl-scroll{ overflow-x:auto }
 </style>
 {% endblock %}
@@ -172,7 +172,7 @@
           <tr>
             <td class="gl-mono">{{ r.gateway.reference }}</td>
             <td class="gl-mono">₦{{ r.gateway.amount|number_format }}</td>
-            <td>{{ r.gateway.email }}{% if r.gateway.name %}<br><span style="color:#5a6d6f">{{ r.gateway.name }}</span>{% endif %}</td>
+            <td>{{ r.gateway.email }}{% if r.gateway.name %}<br><span style="color:var(--cn-soft)">{{ r.gateway.name }}</span>{% endif %}</td>
             <td>{{ r.gateway.channel }}</td>
             <td class="gl-mono">{{ r.gateway.paid_at }}</td>
           </tr>
@@ -201,8 +201,8 @@
           <tr>
             <td class="gl-mono">{{ r.gateway.reference }}</td>
             <td><span class="gl-tag">{{ r.local.ledger }}</span></td>
-            <td class="gl-mono">₦{{ r.gateway.amount|number_format }}<br><span style="color:#5a6d6f">{{ r.gateway.status }}</span></td>
-            <td class="gl-mono">₦{{ r.local.amount|number_format }}<br><span style="color:#5a6d6f">{{ r.local.status }}</span></td>
+            <td class="gl-mono">₦{{ r.gateway.amount|number_format }}<br><span style="color:var(--cn-soft)">{{ r.gateway.status }}</span></td>
+            <td class="gl-mono">₦{{ r.local.amount|number_format }}<br><span style="color:var(--cn-soft)">{{ r.local.status }}</span></td>
             <td><ul class="gl-why">{% for w in r.why %}<li>{{ w }}</li>{% endfor %}</ul></td>
           </tr>
         {% endfor %}

@@ -398,8 +398,8 @@
         <div class="an-split__b" style="width:{{ voting.paid_pct }}%"></div>
       </div>
       <div class="an-key">
-        <span><i style="background:#237B22"></i>Organic — {{ voting.standard|number_format }}</span>
-        <span><i style="background:#5A6D6F"></i>Points — {{ voting.bonus|number_format }}</span>
+        <span><i style="background:var(--cn-green)"></i>Organic — {{ voting.standard|number_format }}</span>
+        <span><i style="background:var(--cn-soft)"></i>Points — {{ voting.bonus|number_format }}</span>
         <span><i style="background:#C9A24B"></i>Paid — {{ voting.paid|number_format }}</span>
       </div>
       {{ ch.spark(voting.standard_series, 'var(--cn-green)', 46, 0.13, 'Standard votes') }}
@@ -451,7 +451,7 @@
                 <td class="void">—</td>
               {% else %}
                 <td style="background:rgba(35,123,34,{{ (v / 100 * 0.72 + 0.05)|round(3) }});
-                           color:{{ v > 55 ? '#fff' : '#10292C' }}">{{ v }}%</td>
+                           color:{{ v > 55 ? 'var(--cn-surface)' : 'var(--cn-ink)' }}">{{ v }}%</td>
               {% endif %}
             {% endfor %}
             {% for _ in 1..(retention.weeks|length - row.retained|length) %}<td class="void"></td>{% endfor %}
@@ -683,7 +683,7 @@
           The queue grew by {{ support.backlog_delta }} this period — more came in than went out.
         </div>
       {% elseif support.opened > 0 %}
-        <div class="an-warn" style="background:#f2f9f1;border-color:#bfe0bd;color:#1a4d18">
+        <div class="an-warn" style="background:#f2f9f1;border-color:var(--cn-green-edge-2);color:var(--cn-green-ink)">
           The queue shrank by {{ support.backlog_delta|abs }} this period.
         </div>
       {% endif %}

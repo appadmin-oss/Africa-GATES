@@ -12,43 +12,43 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .in-lede{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .in-lede{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:16px }
-  .in-lede h2{ margin:0 0 6px; font-size:14px; color:#10292C }
-  .in-lede p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f; max-width:76ch }
-  .in-brief{ border-left:3px solid #237b22; background:#f6faf6; border-radius:0 10px 10px 0;
-    padding:13px 16px; margin-top:12px; font-size:14px; line-height:1.7; color:#3d5254 }
-  .in-brief small{ display:block; margin-top:7px; font-size:12px; color:#5a6d6f }
-  .in-caveat{ margin:12px 0 0; padding:12px 15px; border-left:3px solid #d49a0e;
-    background:#fffaf0; border-radius:0 8px 8px 0; font-size:13px; line-height:1.65;
-    color:#7a5605 }
-  .in-find{ border-top:1px solid rgba(16,41,44,.08); padding:14px 0 }
+  .in-lede h2{ margin:0 0 6px; font-size:14px; color:var(--cn-ink) }
+  .in-lede p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft); max-width:76ch }
+  .in-brief{ border-left:3px solid var(--cn-green); background:var(--cn-green-wash); border-radius:0 10px 10px 0;
+    padding:13px 16px; margin-top:12px; font-size:14px; line-height:1.7; color:var(--cn-ink-2) }
+  .in-brief small{ display:block; margin-top:7px; font-size:12px; color:var(--cn-soft) }
+  .in-caveat{ margin:12px 0 0; padding:12px 15px; border-left:3px solid var(--cn-gold);
+    background:var(--cn-gold-wash-2); border-radius:0 8px 8px 0; font-size:13px; line-height:1.65;
+    color:var(--cn-gold-ink) }
+  .in-find{ border-top:1px solid var(--cn-line-card); padding:14px 0 }
   .in-find:first-of-type{ border-top:none }
   .in-eff{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:13px }
-  .in-eff--up{ color:#8a2b18 }
-  .in-eff--dn{ color:#1c5f1b }
-  .in-mut{ font-size:12px; color:#5a6d6f; line-height:1.6 }
+  .in-eff--up{ color:var(--cn-red-ink) }
+  .in-eff--dn{ color:var(--cn-green-ink) }
+  .in-mut{ font-size:12px; color:var(--cn-soft); line-height:1.6 }
   .in-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px }
-  .in-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
+  .in-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; 
+    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
 
   /* Four numbers, read at a glance before anything below them is read at all. */
   .in-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:1px;
-    background:rgba(16,41,44,.1); border:1px solid rgba(16,41,44,.1); border-radius:10px;
+    background:var(--cn-line-card); border:1px solid var(--cn-line-card); border-radius:10px;
     overflow:hidden; margin-bottom:14px }
-  .in-stat{ background:#fff; padding:12px 14px }
+  .in-stat{ background:var(--cn-surface); padding:12px 14px }
   .in-stat__k{ font-family:var(--ag-font-mono,monospace); font-size:10px; font-weight:700;
-    letter-spacing:.09em; text-transform:uppercase; color:#5a6d6f; margin:0 }
+    letter-spacing:.09em;  color:var(--cn-soft); margin:0 }
   .in-stat__v{ font-family:var(--ag-font-mono,monospace); font-size:20px; font-weight:700;
-    color:#10292C; margin:4px 0 0; line-height:1 }
-  .in-stat--open .in-stat__v{ color:#8a2b18 }
+    color:var(--cn-ink); margin:4px 0 0; line-height:1 }
+  .in-stat--open .in-stat__v{ color:var(--cn-red-ink) }
   /* The one action on this page. Emerald is reserved for it. */
   .in-act{ display:inline-flex; align-items:center; gap:7px; margin-top:12px; cursor:pointer;
-    border:none; border-radius:999px; padding:9px 18px; background:#237b22; color:#fff;
+    border:none; border-radius:999px; padding:9px 18px; background:var(--cn-green); color:var(--cn-surface);
     font-family:inherit; font-size:13px; font-weight:700 }
   .in-act:disabled{ background:#9db39c; cursor:not-allowed }
-  .in-act:focus-visible{ outline:3px solid #f3b416; outline-offset:2px }
-  .in-check{ width:17px; height:17px; accent-color:#237b22 }
+  .in-act:focus-visible{ outline:3px solid var(--cn-gold); outline-offset:2px }
+  .in-check{ width:17px; height:17px; accent-color:var(--cn-green) }
 </style>
 {% endblock %}
 
@@ -84,7 +84,7 @@
     <small>a pattern across many scores — not a disagreement about one nominee</small></div></div>
 
   <div class="ad-card__body">
-    <p style="margin:0;font-size:13px;line-height:1.7;color:#5a6d6f;max-width:76ch">
+    <p style="margin:0;font-size:13px;line-height:1.7;color:var(--cn-soft);max-width:76ch">
       For every nominee and criterion a judge scored, we take their score minus the average
       of the <em>other</em> judges on that same nominee and criterion. That removes the
       nominee's actual quality from the measurement — otherwise this would only discover
@@ -96,7 +96,7 @@
 
     <form method="get" action="/admin/integrity" class="in-row" style="margin-top:16px">
       <div>
-        <label for="inCycle" style="display:block;font-size:12px;font-weight:600;color:#10292C">Cycle</label>
+        <label for="inCycle" style="display:block;font-size:12px;font-weight:600;color:var(--cn-ink)">Cycle</label>
         <select id="inCycle" name="cycle" data-ag-do="submit-form" style="margin-top:5px">
           {% for c in cycles %}
             <option value="{{ c.id }}"{% if c.id == cycle_id %} selected{% endif %}>
@@ -121,7 +121,7 @@
         {% for f in bias.findings %}
           <div class="in-find">
             <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-              <strong style="font-size:14px;color:#10292C">{{ f.judge }}</strong>
+              <strong style="font-size:14px;color:var(--cn-ink)">{{ f.judge }}</strong>
               <span class="in-tag">{{ f.axis_label }}</span>
               <span class="in-tag">{{ f.group }}</span>
               {# Sign, word AND colour — never colour alone. #}
@@ -143,8 +143,8 @@
     {% if bias.thin|length %}
       {# Named rather than dropped. If the thin groups are invisible, the absence of a
          finding reads as a clean bill of health for groups nobody could actually test. #}
-      <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(16,41,44,.08)">
-        <p style="margin:0;font-size:13px;font-weight:600;color:#10292C">
+      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--cn-line-card)">
+        <p style="margin:0;font-size:13px;font-weight:600;color:var(--cn-ink)">
           Asked, and could not be answered</p>
         <p class="in-mut" style="margin-top:5px;max-width:74ch">
           These groups had fewer than {{ min_obs }} scores, which is too few for an average to
@@ -174,7 +174,7 @@
       <div style="margin-top:12px">
         {% for j in anomalies.judges|slice(0, 10) %}
           <div class="in-find">
-            <strong style="font-size:13px;color:#10292C">{{ j.name|default('Judge #' ~ j.judge_id) }}</strong>
+            <strong style="font-size:13px;color:var(--cn-ink)">{{ j.name|default('Judge #' ~ j.judge_id) }}</strong>
             <span class="in-mut"> · {{ j.flags|default(0) }} flag(s)</span>
           </div>
         {% endfor %}

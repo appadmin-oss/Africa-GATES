@@ -19,7 +19,7 @@
   </div></div></div>
 
   <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Fields <small>add, configure, set conditional logic &amp; reorder</small></div></div><div class="ad-card__body">
-    <div style="border:1px dashed var(--cn-ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:#f6faf6">
+    <div style="border:1px dashed var(--cn-ink);border-radius:12px;padding:12px 14px;margin-bottom:14px;background:var(--cn-green-wash)">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cn-ink)" stroke-width="2" aria-hidden="true"><path d="M12 3l2.1 5.4L19.5 10l-5.4 2.1L12 17l-2.1-4.9L4.5 10l5.4-1.6z"/></svg>
         <strong style="font-size:13px">Generate fields with AI</strong>
@@ -33,17 +33,17 @@
         <button type="button" class="ad-btn ad-btn--primary ad-btn--sm" @click="aiGenerate(false)" x-bind:disabled="aiBusy" x-text="aiBusy ? 'Generating…' : 'Generate'"></button>
         <button type="button" class="ad-btn ad-btn--sm" @click="aiGenerate(true)" x-bind:disabled="aiBusy" title="Add the generated fields after the current ones">Append</button>
       </div>
-      <p role="alert" x-show="aiError" x-cloak x-text="aiError" style="color:#b42318;font-size:13px;font-weight:600;margin:8px 0 0"></p>
+      <p role="alert" x-show="aiError" x-cloak x-text="aiError" style="color:var(--cn-red);font-size:13px;font-weight:600;margin:8px 0 0"></p>
     </div>
     <template x-for="(f, i) in fields" :key="f._id">
-      <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fafcfa">
+      <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--cn-panel)">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <select x-model="f.type" aria-label="Field type" style="width:130px"><template x-for="t in types" :key="t"><option :value="t" x-text="t"></option></template></select>
           <input x-model="f.label" aria-label="Field label" placeholder="Field label" style="flex:1;min-width:160px">
           <label style="font-size:12px;display:flex;align-items:center;gap:4px;white-space:nowrap"><input type="checkbox" x-model="f.required"> Required</label>
           <button type="button" @click="up(i)" title="Move up" style="border:none;background:#eef2f0;border-radius:7px;width:30px;height:30px;cursor:pointer">↑</button>
           <button type="button" @click="down(i)" title="Move down" style="border:none;background:#eef2f0;border-radius:7px;width:30px;height:30px;cursor:pointer">↓</button>
-          <button type="button" @click="remove(i)" title="Remove" aria-label="Remove field" style="border:none;background:#fbeaea;color:#a4243a;font-weight:700;border-radius:7px;width:30px;height:30px;cursor:pointer">×</button>
+          <button type="button" @click="remove(i)" title="Remove" aria-label="Remove field" style="border:none;background:var(--cn-red-wash);color:var(--cn-red-ink);font-weight:700;border-radius:7px;width:30px;height:30px;cursor:pointer">×</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <input x-model="f.placeholder" aria-label="Placeholder" placeholder="Placeholder" style="flex:1;min-width:140px">

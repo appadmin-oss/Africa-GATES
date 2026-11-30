@@ -61,7 +61,7 @@
           <td><span style="font-family:'Space Mono',monospace">{{ r.country_code }}</span> · {{ r.region|capitalize }}</td>
           <td>
             <strong style="font-family:'Space Mono',monospace">{{ r.cpi_score }}</strong>
-            <div style="font-size:11px;color:var(--cn-ink-3);text-transform:uppercase">{{ r.cpi_tier }}</div>
+            <div style="font-size:11px;color:var(--cn-ink-3);">{{ r.cpi_tier }}</div>
           </td>
           <td>
             {% set chip = {'approved':'green','pending':'gold','suspended':'red','rejected':'red'}[r.status]|default('grey') %}

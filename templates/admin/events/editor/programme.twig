@@ -10,8 +10,8 @@
        there are no sessions. Sessions exist for the day an event has two rooms: a blob
        cannot be grouped by day, filtered by track, or attached to — two parallel items at
        14:00 read as a contradiction rather than a choice. #}
-    <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:#fafcfa" x-data="evRepeater({{ session_seed|default([])|json_encode|e('html_attr') }}, {sid:0,title:'',body:'',from:'',until:'',room:'',track:'',who:'',live:true})">
-      <strong style="font-size:14px">Agenda <small style="font-weight:400;color:#8a9a9c">(sessions — use this instead of the run of show for anything with tracks or more than one room)</small></strong>
+    <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:var(--cn-panel)" x-data="evRepeater({{ session_seed|default([])|json_encode|e('html_attr') }}, {sid:0,title:'',body:'',from:'',until:'',room:'',track:'',who:'',live:true})">
+      <strong style="font-size:14px">Agenda <small style="font-weight:400;color:var(--cn-soft)">(sessions — use this instead of the run of show for anything with tracks or more than one room)</small></strong>
       <template x-for="(r, i) in rows" :key="r.id">
         <div style="border-top:1px solid var(--cn-line-card);margin-top:10px;padding-top:10px">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -31,7 +31,7 @@
                       :aria-label="'Move ' + (r.title || 'this session') + ' down'">▼</button>
             </span>
             <input name="ses_title[]" aria-label="Session title" x-model="r.title" maxlength="200" placeholder="Session title" style="flex:1;min-width:180px">
-            <button type="button" @click="rm(r.id)" aria-label="Remove session" style="border:none;background:#fbeaea;color:#a4243a;font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer;flex:none">×</button>
+            <button type="button" @click="rm(r.id)" aria-label="Remove session" style="border:none;background:var(--cn-red-wash);color:var(--cn-red-ink);font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer;flex:none">×</button>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px">
             <input name="ses_from[]" aria-label="Session starts" type="datetime-local" x-model="r.from" style="width:200px" step="1">
@@ -46,16 +46,16 @@
           </div>
         </div>
       </template>
-      <button type="button" @click="add()" style="margin-top:10px;border:none;background:#eef7ee;color:#1a6118;font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add session</button>
-      <p style="font-size:12px;color:#8a9a9c;margin:8px 0 0">
+      <button type="button" @click="add()" style="margin-top:10px;border:none;background:var(--cn-green-wash);color:var(--cn-green-ink);font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add session</button>
+      <p style="font-size:12px;color:var(--cn-soft);margin:8px 0 0">
         Sessions with no time are kept and shown under “timings to be confirmed”, so you can
         type the titles now and the times later. Leave this list empty to keep using the run of show above.
       </p>
     </div>
 
     {# Run-of-show repeater #}
-    <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:#fafcfa" x-data="evRepeater({{ sched_seed|json_encode|e('html_attr') }}, {time:'',title:'',body:''})">
-      <strong style="font-size:14px">Run of show <small style="font-weight:400;color:#8a9a9c">(optional — renders as a timeline)</small></strong>
+    <div style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:var(--cn-panel)" x-data="evRepeater({{ sched_seed|json_encode|e('html_attr') }}, {time:'',title:'',body:''})">
+      <strong style="font-size:14px">Run of show <small style="font-weight:400;color:var(--cn-soft)">(optional — renders as a timeline)</small></strong>
       <template x-for="(r, i) in rows" :key="r.id">
         <div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px">
           {# The run of show is stored as a JSON array in exactly this order — there is no
@@ -73,10 +73,10 @@
             <input name="sched_title[]" aria-label="Schedule item title" x-model="r.title" maxlength="160" placeholder="Item title">
             <input name="sched_body[]" aria-label="Schedule item detail" x-model="r.body" maxlength="300" placeholder="Short detail (optional)">
           </div>
-          <button type="button" @click="rm(r.id)" aria-label="Remove row" style="border:none;background:#fbeaea;color:#a4243a;font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer;flex:none">×</button>
+          <button type="button" @click="rm(r.id)" aria-label="Remove row" style="border:none;background:var(--cn-red-wash);color:var(--cn-red-ink);font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer;flex:none">×</button>
         </div>
       </template>
-      <button type="button" @click="add()" style="margin-top:10px;border:none;background:#eef7ee;color:#1a6118;font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add item</button>
+      <button type="button" @click="add()" style="margin-top:10px;border:none;background:var(--cn-green-wash);color:var(--cn-green-ink);font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add item</button>
     </div>
 
     </section>

@@ -36,67 +36,67 @@
   .rn{ max-width:none }
   .rn-top{ display:flex; justify-content:space-between; align-items:center; gap:14px;
     flex-wrap:wrap; margin-bottom:14px }
-  .rn-who{ font-size:19px; font-weight:700; color:#10292C; margin:0 }
-  .rn-who small{ display:block; font-size:13px; font-weight:400; color:#5a6d6f; margin-top:3px }
-  .rn-join{ background:#10292C; color:#fff; text-decoration:none; border-radius:999px;
+  .rn-who{ font-size:19px; font-weight:700; color:var(--cn-ink); margin:0 }
+  .rn-who small{ display:block; font-size:13px; font-weight:400; color:var(--cn-soft); margin-top:3px }
+  .rn-join{ background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; border-radius:999px;
     padding:11px 20px; font:700 14px/1 inherit }
-  .rn-join--off{ background:none; border:1px solid rgba(16,41,44,.2); color:#8a2020 }
+  .rn-join--off{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-red-ink) }
 
   /* consent, and it is the first thing on the screen when it is missing */
   .rn-consent{ border-radius:12px; padding:13px 16px; font-size:13px; line-height:1.65;
     margin-bottom:14px }
   .rn-consent--ok{ background:#f2faf2; border:1px solid #cbe6c9; color:#265825 }
-  .rn-consent--no{ background:#fdf3f3; border:1px solid #f0c9c9; color:#8a2020 }
+  .rn-consent--no{ background:var(--cn-red-wash); border:1px solid var(--cn-red-edge); color:var(--cn-red-ink) }
 
   .rn-wrap{ display:grid; gap:16px; grid-template-columns:minmax(0,1fr) 19rem; align-items:start }
 
-  .rn-card{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:16px; padding:22px 24px }
+  .rn-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:16px; padding:22px 24px }
   .rn-crit{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.07em;
-    text-transform:uppercase; color:#1c5f1b; background:#eaf7ea; border-radius:999px; padding:5px 12px }
-  .rn-crit--claim{ color:#6b5312; background:#fff4d6 }
-  .rn-q{ margin:14px 0 0; font-size:21px; line-height:1.45; font-weight:600; color:#10292C;
+     color:var(--cn-green-ink); background:var(--cn-green-wash); border-radius:999px; padding:5px 12px }
+  .rn-crit--claim{ color:var(--cn-gold-ink); background:#fff4d6 }
+  .rn-q{ margin:14px 0 0; font-size:21px; line-height:1.45; font-weight:600; color:var(--cn-ink);
     letter-spacing:-.01em }
-  .rn-why{ margin:12px 0 0; font-size:13px; line-height:1.7; color:#67797b;
-    border-left:3px solid rgba(16,41,44,.12); padding-left:11px }
+  .rn-why{ margin:12px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft);
+    border-left:3px solid var(--cn-line-card); padding-left:11px }
   .rn-probe{ margin:14px 0 0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:7px }
-  .rn-probe li{ font-size:13px; color:#3d5254; background:#f4f7f4;
-    border:1px solid rgba(16,41,44,.08); border-radius:999px; padding:6px 12px }
+  .rn-probe li{ font-size:13px; color:var(--cn-ink-2); background:#f4f7f4;
+    border:1px solid var(--cn-line-card); border-radius:999px; padding:6px 12px }
 
   .rn-note{ width:100%; box-sizing:border-box; margin-top:16px; font:inherit; font-size:14px;
-    line-height:1.6; color:#10292C; border:1px solid rgba(16,41,44,.18); border-radius:12px;
+    line-height:1.6; color:var(--cn-ink); border:1px solid var(--cn-line-strong); border-radius:12px;
     padding:12px 14px; min-height:104px; resize:vertical }
-  .rn-note:focus{ outline:none; border-color:#237b22; box-shadow:0 0 0 3px rgba(35,123,34,.12) }
+  .rn-note:focus{ outline:none; border-color:var(--cn-green); box-shadow:0 0 0 3px rgba(35,123,34,.12) }
   .rn-flags{ display:flex; gap:7px; flex-wrap:wrap; margin-top:10px }
-  .rn-flag{ cursor:pointer; font:600 12px/1 inherit; border:1px solid rgba(16,41,44,.18);
-    background:#fff; color:#3d5254; border-radius:999px; padding:8px 13px }
-  .rn-flag[aria-pressed="true"]{ background:#10292C; color:#fff; border-color:#10292C }
+  .rn-flag{ cursor:pointer; font:600 12px/1 inherit; border:1px solid var(--cn-line-strong);
+    background:var(--cn-surface); color:var(--cn-ink-2); border-radius:999px; padding:8px 13px }
+  .rn-flag[aria-pressed="true"]{ background:var(--cn-ink); color:var(--cn-surface); border-color:var(--cn-ink) }
   .rn-bar{ display:flex; gap:9px; align-items:center; margin-top:16px; flex-wrap:wrap }
   .rn-btn{ cursor:pointer; font:650 14px/1 inherit; border:none; padding:12px 20px;
-    border-radius:999px; background:#237b22; color:#fff }
-  .rn-btn--ghost{ background:none; border:1px solid rgba(16,41,44,.2); color:#10292C }
+    border-radius:999px; background:var(--cn-green); color:var(--cn-surface) }
+  .rn-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
   .rn-btn:disabled{ opacity:.5; cursor:default }
-  .rn-said{ font-size:12px; color:#237b22; font-weight:600 }
+  .rn-said{ font-size:12px; color:var(--cn-green); font-weight:600 }
 
   /* the rail: where we are, and what is still uncovered */
   .rn-rail{ display:grid; gap:12px; position:sticky; top:14px }
-  .rn-mini{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px; padding:15px 16px }
+  .rn-mini{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:15px 16px }
   .rn-mini h3{ margin:0 0 9px; font:700 11px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;
-    text-transform:uppercase; color:#5a6d6f }
+     color:var(--cn-soft) }
   .rn-cov{ display:grid; gap:6px }
-  .rn-cov__r{ display:flex; justify-content:space-between; gap:10px; font-size:13px; color:#3d5254 }
+  .rn-cov__r{ display:flex; justify-content:space-between; gap:10px; font-size:13px; color:var(--cn-ink-2) }
   .rn-cov__r b{ font-weight:700 }
-  .rn-cov__r--no b{ color:#8a2020 }
-  .rn-cov__r--ok b{ color:#237b22 }
+  .rn-cov__r--no b{ color:var(--cn-red-ink) }
+  .rn-cov__r--ok b{ color:var(--cn-green) }
   .rn-list{ display:grid; gap:3px; margin:0; padding:0; list-style:none; max-height:15rem; overflow:auto }
   .rn-list button{ width:100%; text-align:left; cursor:pointer; font:inherit; font-size:13px;
-    line-height:1.5; background:none; border:none; border-radius:8px; padding:7px 9px; color:#3d5254 }
+    line-height:1.5; background:none; border:none; border-radius:8px; padding:7px 9px; color:var(--cn-ink-2) }
   .rn-list button:hover{ background:#f4f7f4 }
-  .rn-list button[aria-current="true"]{ background:#10292C; color:#fff }
-  .rn-list .done{ color:#237b22 }
-  .rn-open{ font-size:12px; line-height:1.65; color:#5a6d6f }
-  .rn-open a{ color:#237b22; font-weight:600 }
-  .rn-warn{ background:#fff8df; border:1px solid #ecd9a0; border-radius:10px; padding:11px 13px;
-    font-size:12px; line-height:1.6; color:#6b5312 }
+  .rn-list button[aria-current="true"]{ background:var(--cn-ink); color:var(--cn-surface) }
+  .rn-list .done{ color:var(--cn-green) }
+  .rn-open{ font-size:12px; line-height:1.65; color:var(--cn-soft) }
+  .rn-open a{ color:var(--cn-green); font-weight:600 }
+  .rn-warn{ background:var(--cn-gold-wash); border:1px solid var(--cn-gold-edge); border-radius:10px; padding:11px 13px;
+    font-size:12px; line-height:1.6; color:var(--cn-gold-ink) }
   @media (max-width:900px){ .rn-wrap{ grid-template-columns:minmax(0,1fr) } .rn-rail{ position:static } }
 </style>
 {% endblock %}
@@ -187,7 +187,7 @@
         </template>
 
         <label for="rn-note" style="display:block; margin-top:18px; font:700 11px/1 inherit;
-               letter-spacing:.08em; text-transform:uppercase; color:#5a6d6f">
+               letter-spacing:.08em;  color:var(--cn-soft)">
           What they said — the gist, names, numbers</label>
         <textarea class="rn-note" id="rn-note" :value="note()"
                   @input="set({note: $event.target.value}); saved = ''"

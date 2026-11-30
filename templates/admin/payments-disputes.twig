@@ -17,41 +17,41 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .dp-lede{ margin:0 0 16px; font-size:13px; line-height:1.65; color:#4a5256; max-width:84ch }
-  .dp-card{ background:#fff; border:1px solid rgba(16,41,44,.10); border-radius:14px; padding:18px 20px; margin-bottom:16px }
+  .dp-lede{ margin:0 0 16px; font-size:13px; line-height:1.65; color:var(--cn-ink-3); max-width:84ch }
+  .dp-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:18px 20px; margin-bottom:16px }
   /* The clock decides the colour. Under four hours is a different kind of row. */
-  .dp-card--soon{ border-color:#ecd9a0; background:#fff8df }
-  .dp-card--now{ border-color:#f0c9c9; background:#fdf3f3 }
+  .dp-card--soon{ border-color:var(--cn-gold-edge); background:var(--cn-gold-wash) }
+  .dp-card--now{ border-color:var(--cn-red-edge); background:var(--cn-red-wash) }
   .dp-card--gone{ border-color:#e2c4c4; background:#faeceb }
   .dp-head{ display:flex; align-items:baseline; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:4px }
-  .dp-clock{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:19px; color:#10292C }
-  .dp-clock--now{ color:#8a2020 }
-  .dp-due{ font-size:12px; color:#5a6d6f }
-  .dp-ref{ font-family:var(--ag-font-mono,monospace); font-size:13px; color:#10292C }
-  .dp-tag{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
-  .dp-tag--fraud{ background:#fdeaf0; color:#b03a5b }
+  .dp-clock{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:19px; color:var(--cn-ink) }
+  .dp-clock--now{ color:var(--cn-red-ink) }
+  .dp-due{ font-size:12px; color:var(--cn-soft) }
+  .dp-ref{ font-family:var(--ag-font-mono,monospace); font-size:13px; color:var(--cn-ink) }
+  .dp-tag{ display:inline-block; font-size:11px; font-weight:700; letter-spacing:.05em; 
+    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
+  .dp-tag--fraud{ background:#fdeaf0; color:var(--cn-red-ink) }
   .dp-facts{ display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px; margin:14px 0 4px }
-  .dp-fact{ background:rgba(16,41,44,.035); border-radius:10px; padding:10px 12px }
-  .dp-fact__k{ font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em; text-transform:uppercase; color:#5a6d6f }
-  .dp-fact__v{ font-size:14px; font-weight:600; color:#10292C; margin-top:6px; word-break:break-word }
-  .dp-fact__v--ok{ color:#237b22 }
-  .dp-fact__v--no{ color:#8a2020 }
-  .dp-say{ margin:10px 0 0; font-size:13px; line-height:1.6; color:#4a5256 }
+  .dp-fact{ background:var(--cn-line-card); border-radius:10px; padding:10px 12px }
+  .dp-fact__k{ font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;  color:var(--cn-soft) }
+  .dp-fact__v{ font-size:14px; font-weight:600; color:var(--cn-ink); margin-top:6px; word-break:break-word }
+  .dp-fact__v--ok{ color:var(--cn-green) }
+  .dp-fact__v--no{ color:var(--cn-red-ink) }
+  .dp-say{ margin:10px 0 0; font-size:13px; line-height:1.6; color:var(--cn-ink-3) }
   .dp-acts{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-top:16px;
-    border-top:1px solid rgba(16,41,44,.08); padding-top:16px }
+    border-top:1px solid var(--cn-line-card); padding-top:16px }
   .dp-acts label{ display:block; font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;
-    text-transform:uppercase; color:#5a6d6f; margin-bottom:6px }
-  .dp-in{ font-family:inherit; font-size:13px; padding:9px 11px; border:1px solid rgba(16,41,44,.18);
-    border-radius:9px; background:#fff; color:#10292C; min-width:0 }
+     color:var(--cn-soft); margin-bottom:6px }
+  .dp-in{ font-family:inherit; font-size:13px; padding:9px 11px; border:1px solid var(--cn-line-strong);
+    border-radius:9px; background:var(--cn-surface); color:var(--cn-ink); min-width:0 }
   .dp-in--wide{ flex:1 1 22rem }
   .dp-btn{ cursor:pointer; font-family:inherit; font-size:13px; font-weight:650; border:none;
-    padding:10px 18px; border-radius:999px; background:#10292C; color:#fff }
-  .dp-btn--ghost{ background:none; border:1px solid rgba(16,41,44,.2); color:#10292C }
-  .dp-btn--warn{ background:#8a2020; color:#fff }
-  .dp-link{ font-size:13px; color:#237b22; font-weight:600 }
-  .dp-empty{ background:#f7fbf6; border:1px solid #bfe0bd; border-radius:14px; padding:22px; font-size:14px; color:#2b5c2a }
-  .dp-err{ background:#fdf3f3; border:1px solid #f0c9c9; border-radius:14px; padding:18px; font-size:14px; color:#8a2020 }
+    padding:10px 18px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface) }
+  .dp-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
+  .dp-btn--warn{ background:var(--cn-red-ink); color:var(--cn-surface) }
+  .dp-link{ font-size:13px; color:var(--cn-green); font-weight:600 }
+  .dp-empty{ background:var(--cn-green-wash); border:1px solid var(--cn-green-edge-2); border-radius:14px; padding:22px; font-size:14px; color:var(--cn-green-ink) }
+  .dp-err{ background:var(--cn-red-wash); border:1px solid var(--cn-red-edge); border-radius:14px; padding:18px; font-size:14px; color:var(--cn-red-ink) }
   @media (max-width:640px){ .dp-acts{ flex-direction:column; align-items:stretch } }
 </style>
 {% endblock %}

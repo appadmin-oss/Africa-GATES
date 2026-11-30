@@ -109,8 +109,8 @@
      recorded were given against the OLD weights, and the published result moves under
      them — so they are told, with the number. #}
 {% if exposure.scored %}
-<div class="ad-card" style="border-color:#ecd9a0;background:#fffdf5">
-  <div class="ad-card__body" style="font-size:14px;line-height:1.7;color:#6b5312">
+<div class="ad-card" style="border-color:var(--cn-gold-edge);background:var(--cn-gold-wash-2)">
+  <div class="ad-card__body" style="font-size:14px;line-height:1.7;color:var(--cn-gold-ink)">
     <p style="margin:0">{{ exposure.note }}</p>
 
     {# ── AND ADDING ONE IS THE DANGEROUS EDIT ────────────────────────────────
@@ -129,7 +129,7 @@
        Retiring is the safe direction — the required set shrinks, and a scorecard that
        covered five still covers the remaining four. #}
     {% if exposure.scorecards|default(0) > 0 %}
-      <p style="margin:12px 0 0;padding-top:12px;border-top:1px solid #ecd9a0">
+      <p style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--cn-gold-edge)">
         <strong>Adding a criterion would void
         {{ exposure.scorecards }} completed scorecard{{ exposure.scorecards == 1 ? '' : 's' }}.</strong>
         A scorecard counts only when it covers every criterion, so a new one leaves every

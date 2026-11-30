@@ -14,11 +14,11 @@
 <p style="margin:0 0 16px;font-size:13px;color:var(--cn-soft);max-width:60ch">
   Posts are auto-moderated on submit — clean content goes live instantly and obvious spam is blocked outright.
   Only borderline items wait here for a human decision, so there's nothing to approve unless something lands in the grey area.
-  {% if pending == 0 %}<strong style="color:#16794d">Nothing pending — the filter is keeping up.</strong>{% endif %}
+  {% if pending == 0 %}<strong style="color:var(--cn-green)">Nothing pending — the filter is keeping up.</strong>{% endif %}
 </p>
 
 {% macro verdict(score, reason) %}
-  <span style="font-family:monospace;font-size:11px;color:#b03a5b">AI {{ (score|default(0) * 100)|round }}%</span>
+  <span style="font-family:monospace;font-size:11px;color:var(--cn-red-ink)">AI {{ (score|default(0) * 100)|round }}%</span>
   {% if reason %}<span style="font-size:11px;color:var(--cn-soft)"> · {{ reason }}</span>{% endif %}
 {% endmacro %}
 {% import _self as ui %}
@@ -82,7 +82,7 @@
 {% if vote_messages|default([])|length %}
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Messages of support<small>{{ vote_messages|length }} awaiting review · shown on a nominee's page once approved</small></div></div><div class="ad-card__body">
   {% for m in vote_messages %}
-  <div style="border:1px solid var(--cn-line-card);border-left:3px solid {{ m.status == 'pending' ? '#a47306' : '#b03a5b' }};border-radius:0 10px 10px 0;padding:14px;margin-bottom:10px">
+  <div style="border:1px solid var(--cn-line-card);border-left:3px solid {{ m.status == 'pending' ? '#a47306' : 'var(--cn-red-ink)' }};border-radius:0 10px 10px 0;padding:14px;margin-bottom:10px">
     <div style="font-size:14px;line-height:1.6;color:var(--cn-ink)">{{ m.body }}</div>
     <div style="font-size:11px;color:var(--cn-soft);margin:7px 0 9px">
       about <strong style="color:var(--cn-ink)">{{ m.nominee_name|default('nominee #' ~ m.nominee_id) }}</strong>
@@ -92,11 +92,11 @@
          moderator deciding on words about a real person should see who wrote them.
          Whether it is PUBLISHED is a separate question the label answers. #}
       {% if m.display_name %} · by {{ m.display_name }}{{ m.show_name ? ' (asked to be named)' : ' (will publish as “A supporter”)' }}{% endif %}
-      · <span style="font-weight:700;color:{{ m.status == 'pending' ? '#a47306' : '#b03a5b' }}">{{ m.status == 'pending' ? 'held — not yet judged' : 'quarantined' }}</span>
+      · <span style="font-weight:700;color:{{ m.status == 'pending' ? '#a47306' : 'var(--cn-red-ink)' }}">{{ m.status == 'pending' ? 'held — not yet judged' : 'quarantined' }}</span>
       {# Reader reports, and they sort this list. A message readers flagged is the one
          with a person on the other end of the delay — the classifier cleared it and
          people who can see who it is about disagreed. #}
-      {% if m.reports %}· <span style="font-weight:700;color:#b03a5b">⚑ {{ m.reports }} reader {{ m.reports == 1 ? 'report' : 'reports' }}</span>{% endif %}
+      {% if m.reports %}· <span style="font-weight:700;color:var(--cn-red-ink)">⚑ {{ m.reports }} reader {{ m.reports == 1 ? 'report' : 'reports' }}</span>{% endif %}
       {% if m.mod_score is not null %} · {{ ui.verdict(m.mod_score, m.mod_reason) }}{% elseif m.mod_reason %} · <span style="font-size:11px">{{ m.mod_reason }}</span>{% endif %}
     </div>
     <form method="post" action="/admin/moderation/vote_message/{{ m.id }}/approve" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">Approve &amp; publish</button></form>
@@ -153,7 +153,7 @@
       <tr style="border-top:1px solid var(--cn-line-card)">
         <td style="padding:6px 8px;white-space:nowrap;color:var(--cn-soft)">{{ l.created_at }}</td>
         <td style="padding:6px 8px">{{ l.target_type }} #{{ l.target_id }}</td>
-        <td style="padding:6px 8px"><span style="font-weight:700;color:{{ l.decision == 'allow' ? '#16794d' : (l.decision == 'reject' ? '#b03a5b' : '#a47306') }}">{{ l.decision }}</span></td>
+        <td style="padding:6px 8px"><span style="font-weight:700;color:{{ l.decision == 'allow' ? 'var(--cn-green)' : (l.decision == 'reject' ? 'var(--cn-red-ink)' : '#a47306') }}">{{ l.decision }}</span></td>
         <td style="padding:6px 8px">{{ l.provider }}</td>
         <td style="padding:6px 8px;font-family:monospace">{{ (l.score|default(0) * 100)|round }}%</td>
         <td style="padding:6px 8px;color:var(--cn-soft)">{{ l.reason }}</td>

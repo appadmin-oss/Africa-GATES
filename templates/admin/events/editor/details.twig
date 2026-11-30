@@ -29,7 +29,7 @@
            operator had run it, repeatedly, so the feature read as one that had never been
            built. EventInvites::linkBlocker() decides which of the two faults it is. #}
         {% if programme_link %}
-        <div style="grid-column:1/-1;background:#fdf6e3;border:1px solid #f3b416;border-radius:11px;padding:12px 14px;font-size:13px;line-height:1.7;color:#10292C">
+        <div style="grid-column:1/-1;background:#fdf6e3;border:1px solid var(--cn-gold);border-radius:11px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--cn-ink)">
           <strong style="display:block;margin-bottom:2px">Awards cannot be linked to this event yet.</strong>
           {{ programme_link.what }} {{ programme_link.fix }}
           {% if programme_link.rerun and row.id is defined %}

@@ -11,38 +11,38 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .cq-lede{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .cq-lede{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:16px }
-  .cq-lede h2{ margin:0 0 8px; font-size:14px; color:#10292C }
-  .cq-lede p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f; max-width:76ch }
-  .cq-tbl{ width:100%; background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .cq-lede h2{ margin:0 0 8px; font-size:14px; color:var(--cn-ink) }
+  .cq-lede p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft); max-width:76ch }
+  .cq-tbl{ width:100%; background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     border-collapse:separate; border-spacing:0; overflow:hidden }
-  .cq-tbl th{ text-align:start; font-size:12px; color:#5a6d6f; font-weight:600;
-    padding:12px 14px; border-bottom:1px solid rgba(16,41,44,.08) }
-  .cq-tbl td{ padding:12px 14px; font-size:13.5px; border-bottom:1px solid rgba(16,41,44,.06) }
+  .cq-tbl th{ text-align:start; font-size:12px; color:var(--cn-soft); font-weight:600;
+    padding:12px 14px; border-bottom:1px solid var(--cn-line-card) }
+  .cq-tbl td{ padding:12px 14px; font-size:13.5px; border-bottom:1px solid var(--cn-line-card) }
   .cq-tbl tr:last-child td{ border-bottom:0 }
-  .cq-t{ font-weight:600; color:#10292C }
-  .cq-sub{ display:block; font-size:12px; color:#5a6d6f }
+  .cq-t{ font-weight:600; color:var(--cn-ink) }
+  .cq-sub{ display:block; font-size:12px; color:var(--cn-soft) }
   .cq-pill{ display:inline-flex; align-items:center; min-height:22px; padding:0 9px;
     border-radius:999px; border:1px solid currentColor; font-size:11px; font-weight:700;
-    letter-spacing:.04em; text-transform:uppercase }
-  .cq-pill[data-s="draft"]{ color:#5a6d6f }
-  .cq-pill[data-s="open"]{ color:#1a6118 }
+    letter-spacing:.04em;  }
+  .cq-pill[data-s="draft"]{ color:var(--cn-soft) }
+  .cq-pill[data-s="open"]{ color:var(--cn-green-ink) }
   .cq-pill[data-s="upcoming"]{ color:#1f6fa3 }
-  .cq-pill[data-s="full"]{ color:#7a5600 }
-  .cq-pill[data-s="ended"],.cq-pill[data-s="cancelled"]{ color:#5a6d6f }
-  .cq-warn{ color:#b42318; font-weight:600 }
+  .cq-pill[data-s="full"]{ color:var(--cn-gold-ink) }
+  .cq-pill[data-s="ended"],.cq-pill[data-s="cancelled"]{ color:var(--cn-soft) }
+  .cq-warn{ color:var(--cn-red); font-weight:600 }
   .cq-act{ display:inline-flex; align-items:center; min-height:34px; padding:0 12px;
-    border-radius:9px; border:1px solid rgba(16,41,44,.18); font-size:13px; color:#10292C }
+    border-radius:9px; border:1px solid var(--cn-line-strong); font-size:13px; color:var(--cn-ink) }
   .cq-seed{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px;
-    padding:12px 0; border-top:1px solid rgba(16,41,44,.08) }
+    padding:12px 0; border-top:1px solid var(--cn-line-card) }
   .cq-seed__b{ display:flex; flex-direction:column; gap:4px; min-width:0 }
   .cq-seed__b .cq-pill{ align-self:flex-start }
   /* The reason is the content of this row, so it is not muted to the soft grey a
      caption gets: somebody acts on this sentence. */
-  .cq-seed__why{ color:#10292C; max-width:80ch; line-height:1.6 }
+  .cq-seed__why{ color:var(--cn-ink); max-width:80ch; line-height:1.6 }
   .cq-new{ display:inline-flex; align-items:center; min-height:40px; padding:0 16px;
-    border-radius:10px; background:#237b22; color:#fff; font-weight:600; font-size:14px }
+    border-radius:10px; background:var(--cn-green); color:var(--cn-surface); font-weight:600; font-size:14px }
 </style>
 {% endblock %}
 

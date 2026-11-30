@@ -17,51 +17,51 @@
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
   .vd-verdict{ border-radius:16px; padding:22px 24px; margin-bottom:18px; }
-  .vd-verdict--ok{ background:#eef7ee; border:1px solid #bfe0bd; }
-  .vd-verdict--bad{ background:#fdf3f3; border:1px solid #f0c9c9; }
-  .vd-verdict--none{ background:#f7f9f7; border:1px solid rgba(16,41,44,.12); }
+  .vd-verdict--ok{ background:var(--cn-green-wash); border:1px solid var(--cn-green-edge-2); }
+  .vd-verdict--bad{ background:var(--cn-red-wash); border:1px solid var(--cn-red-edge); }
+  .vd-verdict--none{ background:var(--cn-panel); border:1px solid var(--cn-line-card); }
   .vd-verdict h2{ margin:0; font-family:var(--ag-font-display,inherit); font-weight:700; font-size:20px; line-height:1.3; }
-  .vd-verdict--ok h2{ color:#1a4d18 } .vd-verdict--bad h2{ color:#8a2020 }
-  .vd-verdict p{ margin:9px 0 0; font-size:14px; line-height:1.65; color:#39464a; }
-  .vd-verdict__stamp{ margin-top:12px; font-size:12px; color:#5a6d6f; }
+  .vd-verdict--ok h2{ color:var(--cn-green-ink) } .vd-verdict--bad h2{ color:var(--cn-red-ink) }
+  .vd-verdict p{ margin:9px 0 0; font-size:14px; line-height:1.65; color:var(--cn-ink-2); }
+  .vd-verdict__stamp{ margin-top:12px; font-size:12px; color:var(--cn-soft); }
 
   .vd-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
-  .vd-stat{ background:#fff; border:1px solid rgba(16,41,44,.09); border-radius:12px; padding:15px 16px; }
-  .vd-stat__n{ font-family:var(--ag-font-display,inherit); font-weight:700; font-size:24px; line-height:1; color:#10292C; }
-  .vd-stat__k{ margin-top:6px; font-size:12px; font-weight:650; letter-spacing:.05em; text-transform:uppercase; color:#5a6d6f; }
-  .vd-stat__d{ margin-top:5px; font-size:12px; line-height:1.5; color:#7a8a86; }
-  .vd-stat--bad .vd-stat__n{ color:#8a2020 }
-  .vd-stat--ok  .vd-stat__n{ color:#1a6118 }
+  .vd-stat{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:12px; padding:15px 16px; }
+  .vd-stat__n{ font-family:var(--ag-font-display,inherit); font-weight:700; font-size:24px; line-height:1; color:var(--cn-ink); }
+  .vd-stat__k{ margin-top:6px; font-size:12px; font-weight:650; letter-spacing:.05em;  color:var(--cn-soft); }
+  .vd-stat__d{ margin-top:5px; font-size:12px; line-height:1.5; color:var(--cn-soft); }
+  .vd-stat--bad .vd-stat__n{ color:var(--cn-red-ink) }
+  .vd-stat--ok  .vd-stat__n{ color:var(--cn-green-ink) }
 
-  .vd-card{ background:#fff; border:1px solid rgba(16,41,44,.09); border-radius:14px; padding:20px 22px; }
+  .vd-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:20px 22px; }
   .vd-card + .vd-card{ margin-top:16px }
-  .vd-card h3{ margin:0 0 6px; font-family:var(--ag-font-display,inherit); font-weight:700; font-size:16px; color:#10292C; }
-  .vd-card p.vd-sub{ margin:0 0 16px; font-size:13px; line-height:1.6; color:#5a6d6f; }
+  .vd-card h3{ margin:0 0 6px; font-family:var(--ag-font-display,inherit); font-weight:700; font-size:16px; color:var(--cn-ink); }
+  .vd-card p.vd-sub{ margin:0 0 16px; font-size:13px; line-height:1.6; color:var(--cn-soft); }
 
   .vd-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
   .vd-btn{ cursor:pointer; border:none; font-family:inherit; font-weight:650; font-size:14px;
     padding:11px 20px; border-radius:999px; }
-  .vd-btn--check{ background:#10292C; color:#fff }
-  .vd-btn--go{ background:#a32020; color:#fff }
-  .vd-input{ border:1px solid rgba(16,41,44,.16); border-radius:10px; padding:10px 13px;
+  .vd-btn--check{ background:var(--cn-ink); color:var(--cn-surface) }
+  .vd-btn--go{ background:#a32020; color:var(--cn-surface) }
+  .vd-input{ border:1px solid var(--cn-line-strong); border-radius:10px; padding:10px 13px;
     font-family:inherit; font-size:14px; outline:none; }
-  .vd-input:focus{ border-color:#3f9c3c }
-  .vd-danger{ background:#fdf3f3; border:1px solid #f0c9c9; border-radius:12px; padding:14px 16px; margin-top:14px; }
-  .vd-danger p{ margin:0 0 11px; font-size:13px; line-height:1.6; color:#8a2020 }
+  .vd-input:focus{ border-color:var(--cn-green) }
+  .vd-danger{ background:var(--cn-red-wash); border:1px solid var(--cn-red-edge); border-radius:12px; padding:14px 16px; margin-top:14px; }
+  .vd-danger p{ margin:0 0 11px; font-size:13px; line-height:1.6; color:var(--cn-red-ink) }
 
   .vd-scroll{ overflow-x:auto }
   table.vd{ width:100%; border-collapse:collapse; min-width:620px; font-size:13px }
-  .vd th{ text-align:left; font:650 11px/1 inherit; letter-spacing:.07em; text-transform:uppercase;
-    color:#5a6d6f; padding:10px 12px; background:#f7f9f7; border-bottom:1px solid rgba(16,41,44,.09); white-space:nowrap }
-  .vd td{ padding:11px 12px; border-bottom:1px solid rgba(16,41,44,.06); color:#39464a; vertical-align:top }
+  .vd th{ text-align:left; font:650 11px/1 inherit; letter-spacing:.07em; 
+    color:var(--cn-soft); padding:10px 12px; background:var(--cn-panel); border-bottom:1px solid var(--cn-line-card); white-space:nowrap }
+  .vd td{ padding:11px 12px; border-bottom:1px solid var(--cn-line-card); color:var(--cn-ink-2); vertical-align:top }
   .vd tr:last-child td{ border-bottom:none }
   .vd code{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px }
-  .vd a{ color:#177015; text-decoration:none; font-weight:600 }
-  .vd-tag{ display:inline-block; font:700 10px/1 inherit; letter-spacing:.05em; text-transform:uppercase;
+  .vd a{ color:var(--cn-green-ink); text-decoration:none; font-weight:600 }
+  .vd-tag{ display:inline-block; font:700 10px/1 inherit; letter-spacing:.05em; 
     padding:4px 8px; border-radius:999px; white-space:nowrap }
-  .vd-tag--ok{ background:#eef7ee; color:#1a6118 }
-  .vd-tag--bad{ background:#fdf3f3; color:#8a2020 }
-  .vd-tag--wait{ background:#fff8df; color:#7a5600 }
+  .vd-tag--ok{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
+  .vd-tag--bad{ background:var(--cn-red-wash); color:var(--cn-red-ink) }
+  .vd-tag--wait{ background:var(--cn-gold-wash); color:var(--cn-gold-ink) }
 
   .vd-note{ background:#f4f7f4; border:1px solid #d6e8d3; border-radius:12px; padding:14px 16px;
     font-size:13px; line-height:1.65; color:#2d4a2c; margin-top:16px }
@@ -171,14 +171,14 @@
      deployment and a repair you cannot reach is a repair that does not exist. Checking writes nothing.</p>
 
   {% if not is_super %}
-    <p style="margin:0;font-size:13px;color:#8a2020">Only a superadmin can deliver votes — it writes to a live
+    <p style="margin:0;font-size:13px;color:var(--cn-red-ink)">Only a superadmin can deliver votes — it writes to a live
        public tally.</p>
   {% else %}
     <form method="post" action="/admin/vote-delivery/deliver" class="vd-row">
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <input type="hidden" name="mode" value="check">
       <button class="vd-btn vd-btn--check" type="submit">Check what is owed</button>
-      <span style="font-size:13px;color:#5a6d6f">Safe. Reports the population and changes nothing.</span>
+      <span style="font-size:13px;color:var(--cn-soft)">Safe. Reports the population and changes nothing.</span>
     </form>
 
     <div class="vd-danger">
@@ -239,7 +239,7 @@
 
   {% if lookup %}
     {% if not lookup.found %}
-      <div class="vd-note" style="background:#fff8df;border-color:#ecd9a0;color:#6b4a00">{{ lookup.say }}</div>
+      <div class="vd-note" style="background:var(--cn-gold-wash);border-color:var(--cn-gold-edge);color:var(--cn-gold-ink)">{{ lookup.say }}</div>
     {% else %}
       <div class="vd-scroll" style="margin-top:14px">
         <table class="vd">

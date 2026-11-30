@@ -46,7 +46,7 @@
      margin is correct everywhere else in the admin. */
   .pv-f{ display:block; margin-bottom:0 }
   .pv-f > span{ display:block; font-size:10px; font-weight:700; letter-spacing:.05em;
-    text-transform:uppercase; color:var(--cn-soft); margin-bottom:4px }
+     color:var(--cn-soft); margin-bottom:4px }
   .pv-row input, .pv-row select{ margin:0 }
   .pv-w-sm{ width:104px } .pv-w-md{ width:132px } .pv-w-lg{ width:196px }
   .pv-swatch{ display:inline-flex; align-items:flex-end; gap:6px }
@@ -57,11 +57,11 @@
   /* Pinned to the row's corner at every width. Left in the flex flow it landed wherever the
      wrap put it — in the screenshot, in the middle of the second line, beside Stock — which
      reads as "remove the stock" rather than "remove the row". */
-  .pv-rm{ position:absolute; top:8px; right:8px; border:none; background:#fbeaea; color:#a4243a;
+  .pv-rm{ position:absolute; top:8px; right:8px; border:none; background:var(--cn-red-wash); color:var(--cn-red-ink);
     font-weight:700; border-radius:9px; width:32px; height:32px; cursor:pointer; font-size:16px;
     line-height:1; font-family:inherit }
   .pv-rm:hover{ background:#f6d8d8 }
-  .pv-add{ border:none; background:#eef7ee; color:#1a6118; font-weight:600; border-radius:999px;
+  .pv-add{ border:none; background:var(--cn-green-wash); color:var(--cn-green-ink); font-weight:600; border-radius:999px;
     padding:9px 16px; cursor:pointer; font-size:13px; font-family:inherit }
 
   @media (max-width:560px){
@@ -144,7 +144,7 @@
         </div>
 
         {% if shop_missing|default([])|length %}
-          <div style="border:1px solid #f3d38a;border-radius:12px;padding:13px 15px;background:#fffbeb">
+          <div style="border:1px solid var(--cn-gold-edge);border-radius:12px;padding:13px 15px;background:var(--cn-gold-wash)">
             <strong style="font-size:14px">Subtitle, details and featured need one more step</strong>
             <div style="font-size:13px;color:#7a5a1a;margin-top:5px">
               The database is missing <code>{{ shop_missing|join('</code>, <code>')|raw }}</code>.

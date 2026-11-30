@@ -16,32 +16,32 @@
 #}
 {% block content %}
 <style nonce="{{ csp_nonce }}">
-  .po-note{margin:0 0 14px;font-size:13px;line-height:1.6;color:#5a6d6f;max-width:88ch}
+  .po-note{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--cn-soft);max-width:88ch}
   .po-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
-  .po-kpi{border:1px solid rgba(16,41,44,.1);border-radius:10px;padding:12px 14px;background:#fff}
-  .po-kpi__l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a6d6f}
+  .po-kpi{border:1px solid var(--cn-line-card);border-radius:10px;padding:12px 14px;background:var(--cn-surface)}
+  .po-kpi__l{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--cn-soft)}
   .po-kpi__v{font-size:23px;font-weight:800;margin-top:4px;line-height:1.1}
-  .po-card{border:1px solid rgba(16,41,44,.12);border-radius:11px;padding:14px 16px;margin-bottom:12px;background:#fff}
+  .po-card{border:1px solid var(--cn-line-card);border-radius:11px;padding:14px 16px;margin-bottom:12px;background:var(--cn-surface)}
   .po-head{display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;margin-bottom:10px}
   .po-amt{font-size:21px;font-weight:800}
-  .po-bank{font-size:13px;line-height:1.7;color:#43473f;background:#f7f9f7;border-radius:8px;padding:9px 12px;margin:0 0 12px}
+  .po-bank{font-size:13px;line-height:1.7;color:#43473f;background:var(--cn-panel);border-radius:8px;padding:9px 12px;margin:0 0 12px}
   .po-bank b{font-variant-numeric:tabular-nums;letter-spacing:.04em}
   .po-acts{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end}
   .po-acts form{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-  .po-acts label{font-size:12px;font-weight:700;color:#5a6d6f}
+  .po-acts label{font-size:12px;font-weight:700;color:var(--cn-soft)}
   .po-acts input{display:block;font:inherit;font-size:13px;padding:7px 9px;margin-top:3px;
-    border:1px solid rgba(16,41,44,.18);border-radius:7px;min-width:190px}
+    border:1px solid var(--cn-line-strong);border-radius:7px;min-width:190px}
   .po-pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}
   .po-requested{background:#fff3d6;color:#8a6100}
-  .po-paid{background:#e4f5e3;color:#177015}
+  .po-paid{background:#e4f5e3;color:var(--cn-green-ink)}
   .po-rejected{background:#f3eeee;color:#7a5252}
   .po-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-  .po-tabs a{border:1px solid rgba(16,41,44,.14);background:#fff;color:#10292c;border-radius:999px;
+  .po-tabs a{border:1px solid var(--cn-line-card);background:var(--cn-surface);color:var(--cn-ink);border-radius:999px;
     padding:6px 14px;font-size:13px;font-weight:600;text-decoration:none}
   .po-h2{font-size:17px;margin:26px 0 10px}
   .po-sub{color:var(--cn-soft);font-size:12px}
   .po-right{text-align:right}
-  .po-tabs a.is-on{background:#237b22;border-color:transparent;color:#fff}
+  .po-tabs a.is-on{background:var(--cn-green);border-color:transparent;color:var(--cn-surface)}
 </style>
 
 <p class="po-note">
@@ -62,7 +62,7 @@
   <div class="po-kpi">
     <div class="po-kpi__l">Waiting to be paid</div>
     <div class="po-kpi__v">₦{{ totals.pending_naira|number_format }}</div>
-    <div style="font-size:12px;color:#5a6d6f;margin-top:3px">{{ totals.pending|number_format }} request{{ totals.pending == 1 ? '' : 's' }}</div>
+    <div style="font-size:12px;color:var(--cn-soft);margin-top:3px">{{ totals.pending|number_format }} request{{ totals.pending == 1 ? '' : 's' }}</div>
   </div>
   <div class="po-kpi">
     <div class="po-kpi__l">Paid all time</div>
@@ -71,7 +71,7 @@
   <div class="po-kpi">
     <div class="po-kpi__l">Owed but not requested</div>
     <div class="po-kpi__v">₦{{ (liability.payable_naira - totals.pending_naira) > 0 ? (liability.payable_naira - totals.pending_naira)|number_format : 0 }}</div>
-    <div style="font-size:12px;color:#5a6d6f;margin-top:3px">members past the threshold who have not asked yet</div>
+    <div style="font-size:12px;color:var(--cn-soft);margin-top:3px">members past the threshold who have not asked yet</div>
   </div>
 </div>
 
@@ -89,8 +89,8 @@
       <div class="po-head">
         <div>
           <strong>{{ r.name }}</strong>
-          {% if r.email %}<span style="color:#5a6d6f;font-size:12px"> · {{ r.email }}</span>{% endif %}
-          <br><span style="color:#5a6d6f;font-size:12px">
+          {% if r.email %}<span style="color:var(--cn-soft);font-size:12px"> · {{ r.email }}</span>{% endif %}
+          <br><span style="color:var(--cn-soft);font-size:12px">
             requested {{ p.requested_at ? p.requested_at|slice(0,16) : '—' }}
             {% if p.settled_at %} · settled {{ p.settled_at|slice(0,16) }}{% endif %}
           </span>
@@ -140,7 +140,7 @@
     </div>
   {% endfor %}
 {% else %}
-  <p style="color:#5a6d6f">
+  <p style="color:var(--cn-soft)">
     {% if status == 'requested' %}
       No withdrawals waiting. Members request them from their own account page once they
       pass the referral threshold.

@@ -18,32 +18,32 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .iv-sub{ font-size:13px; color:#5a6d6f; margin:2px 0 18px }
-  .iv-sec{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .iv-sub{ font-size:13px; color:var(--cn-soft); margin:2px 0 18px }
+  .iv-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:14px }
-  .iv-sec h2{ margin:0 0 3px; font-size:14px; color:#10292C }
-  .iv-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f }
-  .iv-warn{ background:#fdf6e3; border:1px solid #f3b416; border-radius:14px;
-    padding:16px 18px; margin-bottom:14px; font-size:13px; line-height:1.7; color:#10292C }
+  .iv-sec h2{ margin:0 0 3px; font-size:14px; color:var(--cn-ink) }
+  .iv-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft) }
+  .iv-warn{ background:#fdf6e3; border:1px solid var(--cn-gold); border-radius:14px;
+    padding:16px 18px; margin-bottom:14px; font-size:13px; line-height:1.7; color:var(--cn-ink) }
   .iv-warn strong{ display:block; margin-bottom:4px }
   .iv-num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
-  .iv-mute{ color:#8a9a9c }
-  .iv-who{ font-size:11px; color:#8a9a9c }
+  .iv-mute{ color:var(--cn-soft) }
+  .iv-who{ font-size:11px; color:var(--cn-soft) }
   .iv-act{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:14px }
-  .iv-act .hint{ font-size:12px; color:#5a6d6f; margin:0 }
-  .iv-bad{ margin:12px 0 0; font-size:13px; color:#5a6d6f }
-  .iv-bad summary{ cursor:pointer; color:#10292C }
+  .iv-act .hint{ font-size:12px; color:var(--cn-soft); margin:0 }
+  .iv-bad{ margin:12px 0 0; font-size:13px; color:var(--cn-soft) }
+  .iv-bad summary{ cursor:pointer; color:var(--cn-ink) }
   .iv-bad ul{ margin:8px 0 0 18px; line-height:1.8 }
 
   /* One person the platform has no address for, and the box to give them one. */
   .iv-addr{ list-style:none; margin:10px 0 0; padding:0 }
-  .iv-addr > li{ padding:12px 0; border-top:1px solid rgba(16,41,44,.08) }
+  .iv-addr > li{ padding:12px 0; border-top:1px solid var(--cn-line-card) }
   .iv-addr > li:first-child{ border-top:none }
   .iv-addr__row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px }
   .iv-addr__row input{ flex:1 1 260px; min-width:0; min-height:40px; box-sizing:border-box;
-    padding:0 12px; font:inherit; font-size:14px; border:1px solid rgba(16,41,44,.18);
-    border-radius:8px; background:#fff; color:#10292C }
-  .iv-addr__row input:focus{ outline:none; border-color:#237b22;
+    padding:0 12px; font:inherit; font-size:14px; border:1px solid var(--cn-line-strong);
+    border-radius:8px; background:var(--cn-surface); color:var(--cn-ink) }
+  .iv-addr__row input:focus{ outline:none; border-color:var(--cn-green);
     box-shadow:0 0 0 3px rgba(35,123,34,.16) }
   /* Visually hidden, not absent: every box needs a name a screen reader can read, and
      the placeholder is not one — it disappears the moment somebody starts typing. */

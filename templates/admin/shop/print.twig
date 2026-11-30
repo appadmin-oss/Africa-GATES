@@ -14,20 +14,20 @@
 <meta name="robots" content="noindex, nofollow">
 <title>{{ page_title }}</title>
 <style nonce="{{ csp_nonce }}">
-  body{ font-family:"DM Sans",system-ui,sans-serif; color:#10292C; margin:24px; font-size:13px; line-height:1.5; background:#fff }
+  body{ font-family:"DM Sans",system-ui,sans-serif; color:var(--cn-ink); margin:24px; font-size:13px; line-height:1.5; background:var(--cn-surface) }
   h1{ font-size:20px; margin:0 0 4px }
-  .pr-meta{ color:#5a6d6f; margin:0 0 16px }
+  .pr-meta{ color:var(--cn-soft); margin:0 0 16px }
   .pr-bar{ display:flex; gap:8px; margin-bottom:18px }
-  .pr-btn{ cursor:pointer; font:inherit; font-weight:650; border:none; padding:9px 16px; border-radius:999px; background:#10292C; color:#fff; text-decoration:none }
-  .pr-btn--ghost{ background:none; border:1px solid rgba(16,41,44,.25); color:#10292C }
+  .pr-btn{ cursor:pointer; font:inherit; font-weight:650; border:none; padding:9px 16px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface); text-decoration:none }
+  .pr-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
   table{ width:100%; border-collapse:collapse }
-  th{ text-align:left; font-size:12px; color:#5a6d6f; border-bottom:1px solid #10292C; padding:4px 8px 4px 0 }
-  td{ border-bottom:1px solid rgba(16,41,44,.15); padding:7px 8px 7px 0; vertical-align:top }
+  th{ text-align:left; font-size:12px; color:var(--cn-soft); border-bottom:1px solid var(--cn-ink); padding:4px 8px 4px 0 }
+  td{ border-bottom:1px solid var(--cn-line-strong); padding:7px 8px 7px 0; vertical-align:top }
   .pr-num{ text-align:right; font-variant-numeric:tabular-nums; font-weight:700 }
-  .pr-box{ width:18px; height:18px; border:1.5px solid #10292C; display:inline-block }
+  .pr-box{ width:18px; height:18px; border:1.5px solid var(--cn-ink); display:inline-block }
   .pr-mono{ font-family:"JetBrains Mono",ui-monospace,monospace }
-  .pr-small{ font-size:11px; color:#5a6d6f }
-  .pr-slip{ page-break-after:always; break-after:page; padding-bottom:24px; margin-bottom:24px; border-bottom:2px dashed rgba(16,41,44,.3) }
+  .pr-small{ font-size:11px; color:var(--cn-soft) }
+  .pr-slip{ page-break-after:always; break-after:page; padding-bottom:24px; margin-bottom:24px; border-bottom:2px dashed var(--cn-line-strong) }
   .pr-slip:last-child{ page-break-after:auto; break-after:auto; border-bottom:none }
   .pr-two{ display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:12px 0 }
   .pr-code{ font-family:"JetBrains Mono",ui-monospace,monospace; font-size:22px; font-weight:700; letter-spacing:.12em }

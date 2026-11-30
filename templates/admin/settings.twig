@@ -552,7 +552,7 @@
           still have to do", which is how an operator comes to believe a working voice
           is unconfigured. -#}
       {% if not azure_voice_on and door_voice_provider == 'azure' %}
-        <div style="margin:0 0 14px;padding:12px 14px;border:1px solid rgba(16,41,44,.14);border-radius:10px;background:rgba(16,41,44,.03)">
+        <div style="margin:0 0 14px;padding:12px 14px;border:1px solid var(--cn-line-card);border-radius:10px;background:var(--cn-line-card)">
           <p style="margin:0 0 6px;font-weight:600;font-size:13px">Where these come from</p>
           <ol style="margin:0;padding-left:18px;font-size:13px;line-height:1.65">
             <li>In the Azure portal, create a <strong>Speech service</strong> resource — free tier <strong>F0</strong> is enough for this and costs nothing.</li>
@@ -690,18 +690,18 @@
           start and was shown only on an event's ticket panel — never on the screen where
           somebody has just set a key and is asking why nothing happens. -#}
       {% if door_readiness.blocker %}
-        <p class="hint" style="margin:10px 0 0;padding:10px 12px;border-radius:8px;background:rgba(138,32,32,.08);border:1px solid rgba(138,32,32,.25);color:#8a2020">
+        <p class="hint" style="margin:10px 0 0;padding:10px 12px;border-radius:8px;background:rgba(138,32,32,.08);border:1px solid rgba(138,32,32,.25);color:var(--cn-red-ink)">
           <strong>{{ door_readiness.blocker }}</strong><br>
           <span style="color:var(--cn-soft)">{{ door_readiness.fix }}</span>
         </p>
       {% elseif door_readiness.on and door_readiness.voice and door_readiness.writable %}
-        <p class="hint" style="margin:10px 0 0;padding:10px 12px;border-radius:8px;background:rgba(35,123,34,.08);border:1px solid rgba(35,123,34,.25);color:#1a6118">
+        <p class="hint" style="margin:10px 0 0;padding:10px 12px;border-radius:8px;background:rgba(35,123,34,.08);border:1px solid rgba(35,123,34,.25);color:var(--cn-green-ink)">
           <strong>Ready.</strong> Switched on, {{ door_voice_label|split(' —')|first }} configured, cache writable.
           Greetings are rendered by the daily run — press <strong>Hear it</strong> below to prove the voice now.
         </p>
       {% endif %}
 
-      {% if door_voice_why %}<p class="hint" style="margin:10px 0 0;color:#8a2020">{{ door_voice_why }}</p>{% endif %}
+      {% if door_voice_why %}<p class="hint" style="margin:10px 0 0;color:var(--cn-red-ink)">{{ door_voice_why }}</p>{% endif %}
 
       {#- CONFIGURED AND REFUSING — the state that showed nothing at all.
           `door_voice_why` is empty the moment a key exists, so a key that is present and
@@ -709,7 +709,7 @@
           door silent. The recorded reason has been written to gates_settings since the
           provider shipped; this is the first thing to read it. -#}
       {% if not door_voice_why and door_voice_error %}
-        <p class="hint" style="margin:10px 0 0;padding:9px 11px;border-radius:8px;background:rgba(138,32,32,.08);border:1px solid rgba(138,32,32,.25);color:#8a2020">
+        <p class="hint" style="margin:10px 0 0;padding:9px 11px;border-radius:8px;background:rgba(138,32,32,.08);border:1px solid rgba(138,32,32,.25);color:var(--cn-red-ink)">
           <strong>The key is set, and {{ door_voice_label|split(' —')|first }} refused the last attempt.</strong><br>
           {{ door_voice_error }}<br>
           <span style="color:var(--cn-soft)">Press <strong>Hear it</strong> below to try again — this clears itself on the first success.</span>
@@ -735,7 +735,7 @@
          DELETES a <form> opened inside another one and adopts its children into the
          outer form — the button would still render, still look right, and post the
          whole settings page to the preview route. Three of those have shipped here. #}
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(16,41,44,.12)">
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--cn-line-card)">
         <label for="f-voice_try">Test the welcome
           <small>exactly what the door will say &mdash; nothing is saved</small></label>
 
@@ -825,7 +825,7 @@
            they are read, edited and saved by a person — a confident wrong pronunciation
            said at somebody's own door is worse than an English one. #}
         {% if voice_pending is not empty %}
-        <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(16,41,44,.12)">
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--cn-line-card)">
           <p style="margin:0 0 4px;font-weight:600;font-size:13px">
             How the {{ voice_pending|length }} name{{ voice_pending|length == 1 ? '' : 's' }} coming up will be said
           </p>
@@ -837,21 +837,21 @@
             from then on.
             {%- if voice_known %} {{ voice_known }} name{{ voice_known == 1 ? '' : 's' }} worked out so far.{% endif %}
           </p>
-          <div style="max-height:280px;overflow:auto;border:1px solid rgba(16,41,44,.12);border-radius:9px">
+          <div style="max-height:280px;overflow:auto;border:1px solid var(--cn-line-card);border-radius:9px">
             <table style="width:100%;border-collapse:collapse;font-size:13px">
               <thead><tr>
-                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">Name</th>
-                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">Guests</th>
-                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">How it is said</th>
-                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">From</th>
-                <th style="border-bottom:1px solid rgba(16,41,44,.12)"><span class="sr-only">Hear it</span></th>
+                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">Name</th>
+                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">Guests</th>
+                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">How it is said</th>
+                <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">From</th>
+                <th style="border-bottom:1px solid var(--cn-line-card)"><span class="sr-only">Hear it</span></th>
               </tr></thead>
               <tbody>
                 {% for p in voice_pending %}
                   <tr>
-                    <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07);white-space:nowrap">{{ p.name }}</td>
-                    <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07);color:#8a9a9c">{{ p.count }}</td>
-                    <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07)">
+                    <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card);white-space:nowrap">{{ p.name }}</td>
+                    <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card);color:var(--cn-soft)">{{ p.count }}</td>
+                    <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card)">
                       {# EDITABLE, and it is the point of the row. The suggestion is a rule's
                          guess over letters with no tone in them; hearing it is how anybody
                          finds out it is wrong, and fixing it here means the next press
@@ -862,8 +862,8 @@
                              placeholder="say it how it sounds" maxlength="60" autocomplete="off"
                              style="width:100%;min-width:150px;font-family:var(--ag-font-mono,monospace);font-size:13px">
                     </td>
-                    <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07);color:#8a9a9c;white-space:nowrap">{{ p.source }}</td>
-                    <td style="padding:5px 10px 5px 0;border-bottom:1px solid rgba(16,41,44,.07)">
+                    <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card);color:var(--cn-soft);white-space:nowrap">{{ p.source }}</td>
+                    <td style="padding:5px 10px 5px 0;border-bottom:1px solid var(--cn-line-card)">
                       <button type="button" class="btn btn--ghost" data-ag-do="voice-try"
                               data-target="vp-{{ loop.index0 }}" data-out="voice-row-out"
                               aria-label="Hear {{ p.name }}"
@@ -905,7 +905,7 @@
           the record is legible without opening it.
         #}
         {% if voice_record is not empty %}
-        <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(16,41,44,.12)">
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--cn-line-card)">
           <details>
             <summary style="cursor:pointer;font-weight:600;font-size:13px">
               Every name worked out so far &mdash; {{ voice_known }}
@@ -925,18 +925,18 @@
               rule reads it &mdash; so the worst that can happen is one evening of names
               read by rule.
             </p>
-            <div style="max-height:320px;overflow:auto;border:1px solid rgba(16,41,44,.12);border-radius:9px">
+            <div style="max-height:320px;overflow:auto;border:1px solid var(--cn-line-card);border-radius:9px">
               <table style="width:100%;border-collapse:collapse;font-size:13px">
                 <thead><tr>
-                  <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">Name</th>
-                  <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">How it is said</th>
-                  <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid rgba(16,41,44,.12)">Worked out by</th>
+                  <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">Name</th>
+                  <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">How it is said</th>
+                  <th style="text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--cn-line-card)">Worked out by</th>
                 </tr></thead>
                 <tbody>
                   {% for r in voice_record %}
                     <tr>
-                      <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07);white-space:nowrap">{{ r.written }}</td>
-                      <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07);font-family:var(--ag-font-mono,monospace)">{{ r.said }}</td>
+                      <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card);white-space:nowrap">{{ r.written }}</td>
+                      <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card);font-family:var(--ag-font-mono,monospace)">{{ r.said }}</td>
                       {#
                         The STORED source, through the one resolver the pending table
                         above uses. It used to say "worked out" for every row in this
@@ -945,7 +945,7 @@
                         one the rule derived from letters were shown as the same kind of
                         answer, on the screen whose job is deciding which to trust.
                       #}
-                      <td style="padding:5px 10px;border-bottom:1px solid rgba(16,41,44,.07);color:#8a9a9c;white-space:nowrap">
+                      <td style="padding:5px 10px;border-bottom:1px solid var(--cn-line-card);color:var(--cn-soft);white-space:nowrap">
                         {% if r.source == 'ai' %}a model{% elseif r.source == 'hand' %}a person{% else %}the offline rule{% endif %}
                       </td>
                     </tr>
@@ -2011,7 +2011,7 @@
       ] %}
       {% for p in ai_providers %}
       <div>
-        <label>{{ p.label }} {% if ai_status[p.name] %}<span style="color:#16794d;font-weight:600">● configured</span>{% else %}<span style="color:var(--cn-soft)">not set</span>{% endif %}</label>
+        <label>{{ p.label }} {% if ai_status[p.name] %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% else %}<span style="color:var(--cn-soft)">not set</span>{% endif %}</label>
         <input type="password" name="ai_{{ p.name }}_key" aria-label="{{ p.label }} API key" autocomplete="new-password" placeholder="{% if ai_status[p.name] %}•••••••••• (leave blank to keep){% else %}paste key to enable{% endif %}">
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px">
           <small style="font-size:11px;color:var(--cn-soft)">{{ p.hint|raw }}{% if ai_primary == p.name %} &mdash; <strong>primary</strong>{% endif %}</small>
@@ -2034,7 +2034,7 @@
 
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--cn-line-card)">
         <label style="font-weight:600">Dedicated moderation Groq key
-          {% if ai_mod_dedicated %}<span style="color:#16794d;font-weight:600">● configured</span>{% else %}<span style="color:var(--cn-soft)">using the general key as a free backup</span>{% endif %}
+          {% if ai_mod_dedicated %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% else %}<span style="color:var(--cn-soft)">using the general key as a free backup</span>{% endif %}
         </label>
         <input type="password" name="ai_groq_key_mod" aria-label="Dedicated moderation Groq API key" autocomplete="new-password" placeholder="{% if ai_mod_dedicated %}•••••••••• (leave blank to keep){% else %}optional — a 2nd Groq key just for moderation{% endif %}">
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px">
@@ -2051,7 +2051,7 @@
          the platform cannot use. #}
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--cn-line-card)">
         <label style="font-weight:600">ElevenLabs — read the questionnaire aloud, and let a nominee answer by talking
-          {% if voice_status.configured %}<span style="color:#16794d;font-weight:600">● configured</span>{% else %}<span style="color:var(--cn-soft)">off — the questionnaire stays text-only</span>{% endif %}
+          {% if voice_status.configured %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% else %}<span style="color:var(--cn-soft)">off — the questionnaire stays text-only</span>{% endif %}
         </label>
         <input type="password" name="voice_elevenlabs_key" aria-label="ElevenLabs API key" autocomplete="new-password" placeholder="{% if voice_status.configured %}•••••••••• (leave blank to keep){% else %}paste your ElevenLabs API key{% endif %}">
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px">
@@ -2075,7 +2075,7 @@
           <input type="url" name="gee_make_agent_url" id="f-gee_make_url" value="{{ values.gee_make_agent_url|default('') }}" placeholder="https://hook.eu1.make.com/…">
         </div>
         <div>
-          <label for="f-gee_make_key">Make.com bridge key {% if values.gee_make_agent_key|default('') != '' %}<span style="color:#16794d;font-weight:600">● configured</span>{% endif %}</label>
+          <label for="f-gee_make_key">Make.com bridge key {% if values.gee_make_agent_key|default('') != '' %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% endif %}</label>
           <input type="password" name="gee_make_agent_key" id="f-gee_make_key" autocomplete="new-password" placeholder="{% if values.gee_make_agent_key|default('') != '' %}•••••••••• (leave blank to keep){% else %}shared secret (16+ chars){% endif %}">
           <div style="display:flex;justify-content:space-between;gap:8px;margin-top:3px">
             <small style="font-size:11px;color:var(--cn-soft)">Same key authenticates Make's inbound calls to <code>/api/v1/agent/gee</code></small>
@@ -2118,7 +2118,7 @@
                   {% if not p.configured %}
                     <span style="color:var(--cn-soft)">No key set</span>
                   {% elseif p.ok %}
-                    <span style="color:#16794d;font-weight:600">● Answered</span>
+                    <span style="color:var(--cn-green);font-weight:600">● Answered</span>
                   {% else %}
                     <span style="color:#a32b1c;font-weight:600">● Did not answer</span>
                   {% endif %}
@@ -2126,7 +2126,7 @@
                      interpretation: a guess that displaces the evidence is how somebody
                      rotates a working key while the real fault is an egress block. #}
                   {% if p.error %}
-                    <div style="margin-top:4px;font-family:var(--ag-font-mono,monospace);font-size:11px;color:#5a6d6f;word-break:break-word">{{ p.error }}</div>
+                    <div style="margin-top:4px;font-family:var(--ag-font-mono,monospace);font-size:11px;color:var(--cn-soft);word-break:break-word">{{ p.error }}</div>
                   {% endif %}
                   {% if p.cause %}
                     <div style="margin-top:4px;font-size:12px;line-height:1.5;color:#3c4649">{{ p.cause }}</div>
@@ -2216,7 +2216,7 @@
               {% if not r.tested %}
                 <span style="color:var(--cn-soft);font-weight:600">● Not tested</span>
               {% elseif r.ok %}
-                <span style="color:#16794d;font-weight:600">● Working</span>
+                <span style="color:var(--cn-green);font-weight:600">● Working</span>
               {% else %}
                 <span style="color:#a32b1c;font-weight:600">● Not working</span>
               {% endif %}
@@ -2226,7 +2226,7 @@
               {# The fix, and only when there is one to give. A row that prints advice on a
                  passing check teaches the reader to stop reading the column. #}
               {% if r.fix %}
-                <div style="margin-top:6px;padding:8px 10px;border-left:3px solid var(--cn-gold);background:#fffaf0;font-size:12px;line-height:1.6;color:#5a4a1f">{{ r.fix }}</div>
+                <div style="margin-top:6px;padding:8px 10px;border-left:3px solid var(--cn-gold);background:var(--cn-gold-wash-2);font-size:12px;line-height:1.6;color:#5a4a1f">{{ r.fix }}</div>
               {% endif %}
             </td>
           </tr>
@@ -2446,8 +2446,8 @@
       {# The provider, not a guess. This said "(Twilio)" unconditionally, so a deployment
          sending through Africa's Talking read "active (Twilio)" — which is exactly the
          wrong thing to tell somebody trying to work out why their texts are not arriving. #}
-      SMS: {% if sms_status.sms %}<strong style="color:#16794d">● active ({{ sms_status.sms_provider }})</strong>{% else %}<span style="color:var(--cn-soft)">inactive</span>{% endif %} ·
-      WhatsApp: {% if sms_status.whatsapp %}<strong style="color:#16794d">● active ({{ sms_status.wa_provider == 'meta' ? 'WhatsApp Business Cloud API' : 'Twilio WhatsApp' }})</strong>{% else %}<span style="color:var(--cn-soft)">inactive</span>{% endif %}.
+      SMS: {% if sms_status.sms %}<strong style="color:var(--cn-green)">● active ({{ sms_status.sms_provider }})</strong>{% else %}<span style="color:var(--cn-soft)">inactive</span>{% endif %} ·
+      WhatsApp: {% if sms_status.whatsapp %}<strong style="color:var(--cn-green)">● active ({{ sms_status.wa_provider == 'meta' ? 'WhatsApp Business Cloud API' : 'Twilio WhatsApp' }})</strong>{% else %}<span style="color:var(--cn-soft)">inactive</span>{% endif %}.
       When both channels are configured, recipients with a phone get the SMS first, then the WhatsApp message.
     </p>
     <div class="ad-form">
@@ -2463,7 +2463,7 @@
         Texts go out through the first of these that is set up:
         <strong>Africa&rsquo;s Talking</strong> &rarr; <strong>Termii</strong> &rarr; <strong>Twilio</strong> &mdash;
         cheapest per African number first.
-        {% if sms_status.sms_provider %}Currently sending through <strong style="color:#16794d">{{ sms_status.sms_provider }}</strong>.{% endif %}
+        {% if sms_status.sms_provider %}Currently sending through <strong style="color:var(--cn-green)">{{ sms_status.sms_provider }}</strong>.{% endif %}
       </p>
       {#
         WHY NOTHING ARRIVED.
@@ -2500,7 +2500,7 @@
           <input type="text" name="sms_at_username" id="f-sms_at_username" value="{{ values.sms_at_username|default('') }}" placeholder="sandbox or your live username">
         </div>
         <div>
-          <label for="f-sms_at_api_key">Africa&rsquo;s Talking API key {% if values.sms_at_api_key|default('') != '' %}<span style="color:#16794d;font-weight:600">&#9679; configured</span>{% endif %}</label>
+          <label for="f-sms_at_api_key">Africa&rsquo;s Talking API key {% if values.sms_at_api_key|default('') != '' %}<span style="color:var(--cn-green);font-weight:600">&#9679; configured</span>{% endif %}</label>
           <input type="password" name="sms_at_api_key" id="f-sms_at_api_key" autocomplete="new-password" placeholder="{% if values.sms_at_api_key|default('') != '' %}&bull;&bull;&bull;&bull;&bull;&bull; (leave blank to keep){% else %}atsk_…{% endif %}">
           {% if values.sms_at_api_key|default('') != '' %}<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-top:3px"><input type="checkbox" name="messaging_clear[sms_at_api_key]" value="1"> remove</label>{% endif %}
         </div>
@@ -2511,7 +2511,7 @@
       </div>
       <div class="row">
         <div>
-          <label for="f-sms_termii_api_key">Termii API key {% if values.sms_termii_api_key|default('') != '' %}<span style="color:#16794d;font-weight:600">&#9679; configured</span>{% endif %}</label>
+          <label for="f-sms_termii_api_key">Termii API key {% if values.sms_termii_api_key|default('') != '' %}<span style="color:var(--cn-green);font-weight:600">&#9679; configured</span>{% endif %}</label>
           <input type="password" name="sms_termii_api_key" id="f-sms_termii_api_key" autocomplete="new-password" placeholder="{% if values.sms_termii_api_key|default('') != '' %}&bull;&bull;&bull;&bull;&bull;&bull; (leave blank to keep){% else %}TL…{% endif %}">
           {% if values.sms_termii_api_key|default('') != '' %}<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-top:3px"><input type="checkbox" name="messaging_clear[sms_termii_api_key]" value="1"> remove</label>{% endif %}
         </div>
@@ -2523,12 +2523,12 @@
       </div>
       <div class="row">
         <div>
-          <label for="f-sms_twilio_sid">Twilio Account SID {% if values.sms_twilio_sid|default('') != '' %}<span style="color:#16794d;font-weight:600">● configured</span>{% endif %}</label>
+          <label for="f-sms_twilio_sid">Twilio Account SID {% if values.sms_twilio_sid|default('') != '' %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% endif %}</label>
           <input type="password" name="sms_twilio_sid" id="f-sms_twilio_sid" autocomplete="new-password" placeholder="{% if values.sms_twilio_sid|default('') != '' %}•••••••••• (leave blank to keep){% else %}AC…{% endif %}">
           {% if values.sms_twilio_sid|default('') != '' %}<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-top:3px"><input type="checkbox" name="messaging_clear[sms_twilio_sid]" value="1"> remove</label>{% endif %}
         </div>
         <div>
-          <label for="f-sms_twilio_token">Twilio Auth Token {% if values.sms_twilio_token|default('') != '' %}<span style="color:#16794d;font-weight:600">● configured</span>{% endif %}</label>
+          <label for="f-sms_twilio_token">Twilio Auth Token {% if values.sms_twilio_token|default('') != '' %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% endif %}</label>
           <input type="password" name="sms_twilio_token" id="f-sms_twilio_token" autocomplete="new-password" placeholder="{% if values.sms_twilio_token|default('') != '' %}•••••••••• (leave blank to keep){% else %}auth token{% endif %}">
           {% if values.sms_twilio_token|default('') != '' %}<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-top:3px"><input type="checkbox" name="messaging_clear[sms_twilio_token]" value="1"> remove</label>{% endif %}
         </div>
@@ -2540,7 +2540,7 @@
       <div class="row">
         <div><label for="f-wa_phone_number_id">WhatsApp Business phone-number ID <small>Meta Cloud API</small></label><input type="text" name="wa_phone_number_id" id="f-wa_phone_number_id" value="{{ values.wa_phone_number_id|default('') }}" placeholder="e.g. 106540352242922"></div>
         <div>
-          <label for="f-wa_access_token">WhatsApp access token {% if values.wa_access_token|default('') != '' %}<span style="color:#16794d;font-weight:600">● configured</span>{% endif %}</label>
+          <label for="f-wa_access_token">WhatsApp access token {% if values.wa_access_token|default('') != '' %}<span style="color:var(--cn-green);font-weight:600">● configured</span>{% endif %}</label>
           <input type="password" name="wa_access_token" id="f-wa_access_token" autocomplete="new-password" placeholder="{% if values.wa_access_token|default('') != '' %}•••••••••• (leave blank to keep){% else %}EAAG… (permanent token){% endif %}">
           {% if values.wa_access_token|default('') != '' %}<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-top:3px"><input type="checkbox" name="messaging_clear[wa_access_token]" value="1"> remove</label>{% endif %}
         </div>

@@ -301,7 +301,7 @@
                || (g.source === 'ai' ? 'found by AI' : 'name rules');
     var meta = [g.category, conf + '% match', verdict].filter(Boolean).map(esc).join(' · ');
 
-    return '<form method="post" action="/admin/nominees/merge" data-dup-group style="padding:10px 12px;border:1px solid var(--cn-line-card);border-radius:8px;background:#fff;margin-bottom:8px">'
+    return '<form method="post" action="/admin/nominees/merge" data-dup-group style="padding:10px 12px;border:1px solid var(--cn-line-card);border-radius:8px;background:var(--cn-surface);margin-bottom:8px">'
       + hidden
       + '<fieldset style="border:0;padding:0;margin:0 0 6px">'
       + '<legend style="font-size:12px;color:var(--cn-soft);padding:0">Keep which record? Votes and judge scores combine either way.</legend>'
@@ -340,7 +340,7 @@
       .then(function (j) {
         btn.disabled = false; btn.textContent = orig;
         if (!j.ok) {
-          panel.innerHTML = '<p style="color:#b42318;font-size:13px">' + esc(j.error || 'Scan failed.')
+          panel.innerHTML = '<p style="color:var(--cn-red);font-size:13px">' + esc(j.error || 'Scan failed.')
             + (j.reference && (j.error || '').indexOf(j.reference) < 0 ? ' Reference ' + esc(j.reference) + '.' : '') + '</p>';
           return;
         }
@@ -368,7 +368,7 @@
           + '<p style="font-size:12px;color:var(--cn-soft);margin:2px 0 10px">Review each. The recommended record to keep is preselected — change it if the other entry is the better one.</p>';
         panel.innerHTML = head + j.groups.map(groupForm).join('') + caveatHtml + '</div>';
       })
-      .catch(function () { btn.disabled = false; btn.textContent = orig; panel.innerHTML = '<p style="color:#b42318;font-size:13px">Network error — try again.</p>'; });
+      .catch(function () { btn.disabled = false; btn.textContent = orig; panel.innerHTML = '<p style="color:var(--cn-red);font-size:13px">Network error — try again.</p>'; });
   });
 })();
 </script>

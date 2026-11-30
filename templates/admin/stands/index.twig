@@ -22,7 +22,7 @@
              background:var(--cn-line-card); border-radius:12px; overflow:hidden; }
   .st-strip__c{ background:var(--cn-surface); padding:14px 16px; }
   .st-strip__n{ font-family:'Space Mono',monospace; font-weight:700; font-size:21px; line-height:1.1; }
-  .st-strip__l{ font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  .st-strip__l{ font-size:11px; font-weight:700; letter-spacing:.12em; 
                 color:var(--cn-ink-3); margin-top:5px; }
 
   /* Capacity. The bar is decoration — the figures beside it are the fact, because a width
@@ -31,7 +31,7 @@
   .st-cap__bar{ flex:1; min-width:80px; height:8px; border-radius:99px; background:var(--cn-line-card);
                 overflow:hidden; }
   .st-cap__fill{ height:100%; background:var(--cn-ink); }
-  .st-cap__fill.is-full{ background:#b91c1c; }
+  .st-cap__fill.is-full{ background:var(--cn-red); }
   .st-cap__n{ font-family:'Space Mono',monospace; font-size:13px; white-space:nowrap; }
 
   /* The eight fields, shared by the add form and every row's edit form so the two
@@ -53,13 +53,13 @@
 
   .st-locked{ border-left:4px solid var(--cn-gold); }
   .st-app__meta{ font-size:12px; color:var(--cn-ink-3); line-height:1.55; }
-  .st-miss{ color:#b91c1c; font-size:12px; }
+  .st-miss{ color:var(--cn-red); font-size:12px; }
   .st-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
   .st-tab{ display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:6px 13px;
            border-radius:99px; border:1px solid var(--cn-line-card); background:var(--cn-surface);
            font-size:13px; font-weight:600; color:var(--cn-ink); text-decoration:none; }
     /* #086411 on white is 6.9:1; white on #086411 is the same pair inverted. */
-  .st-tab.is-on{ background:var(--cn-ink); color:#fff; border-color:transparent; }
+  .st-tab.is-on{ background:var(--cn-ink); color:var(--cn-surface); border-color:transparent; }
   .st-dec{ display:grid; grid-template-columns:1fr auto; gap:8px; align-items:end; }
 
   /* ── VISUALS ──────────────────────────────────────────────────────────────
@@ -85,8 +85,8 @@
   .viz-figs{ display:flex; flex-wrap:wrap; gap:26px; margin-top:4px; }
   .viz-fig__n{ font-family:'Space Mono',monospace; font-weight:700; font-size:19px; }
   .viz-fig__l{ font-size:11px; font-weight:700; letter-spacing:.12em;
-               text-transform:uppercase; color:var(--cn-ink-3); margin-top:4px; }
-  .viz-warn{ margin-top:14px; border-left:4px solid #d03b3b; background:#fdf2f2;
+                color:var(--cn-ink-3); margin-top:4px; }
+  .viz-warn{ margin-top:14px; border-left:4px solid #d03b3b; background:var(--cn-red-wash-2);
              border-radius:0 10px 10px 0; padding:12px 15px; font-size:14px;
              line-height:1.65; color:#7f1d1d; }
   .viz-caveat{ margin-top:12px; font-size:13px; line-height:1.65; color:var(--cn-ink-3); }
@@ -637,7 +637,7 @@
           <div class="viz-fig__l">Sellable, after {{ plan.aisle_pct }}% aisles</div></div>
         <div><div class="viz-fig__n">{{ plan.committed_sqm }} m²</div>
           <div class="viz-fig__l">Committed by the quotas</div></div>
-        <div><div class="viz-fig__n" {% if not plan.fits %}style="color:#b91c1c"{% endif %}>{{ plan.used_pct }}%</div>
+        <div><div class="viz-fig__n" {% if not plan.fits %}style="color:var(--cn-red)"{% endif %}>{{ plan.used_pct }}%</div>
           <div class="viz-fig__l">Of the sellable floor</div></div>
         <div><div class="viz-fig__n">{{ plan.pitches }}</div>
           <div class="viz-fig__l">Pitches published</div></div>
@@ -680,7 +680,7 @@
       <div style="--viz-plan-ar:{{ plan.floor_w_cm }}/{{ plan.floor_d_cm }}">{{ vz.chart(viz_plan) }}</div>
       {% if plan.unplaced > 0 %}
       <p class="viz-caveat">
-        <strong style="color:#b91c1c">{{ plan.unplaced }} would not fit.</strong>
+        <strong style="color:var(--cn-red)">{{ plan.unplaced }} would not fit.</strong>
         {% if plan.note %}{{ plan.note }}{% endif %}
       </p>
       {% elseif plan.note %}
@@ -931,7 +931,7 @@
     </div>
     <div>
       <div class="st-app__meta">Collected</div>
-      <div style="font-size:1.35rem;font-weight:700;color:#1a6118">₦{{ fees.collected|number_format }}</div>
+      <div style="font-size:1.35rem;font-weight:700;color:var(--cn-green-ink)">₦{{ fees.collected|number_format }}</div>
     </div>
     <div>
       <div class="st-app__meta">Still owed</div>

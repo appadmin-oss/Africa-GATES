@@ -25,17 +25,17 @@
         <option value="draft" {% if row.status|default('draft') == 'draft' %}selected{% endif %}>Draft</option>
       </select>
     </label>
-    <div x-data="postPoll({{ poll_seed|json_encode|e('html_attr') }})" style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:#fafcfa">
-      <strong style="font-size:14px;color:var(--cn-ink)">Poll <small style="font-weight:400;color:#8a9a9c">(optional — leave the question blank to remove)</small></strong>
+    <div x-data="postPoll({{ poll_seed|json_encode|e('html_attr') }})" style="border:1px solid var(--cn-line-card);border-radius:12px;padding:14px 16px;margin-top:6px;background:var(--cn-panel)">
+      <strong style="font-size:14px;color:var(--cn-ink)">Poll <small style="font-weight:400;color:var(--cn-soft)">(optional — leave the question blank to remove)</small></strong>
       <input name="poll_question" aria-label="Poll question" x-model="q" type="text" maxlength="200" placeholder="Poll question" style="margin-top:8px">
       <template x-for="(o,idx) in opts" :key="o.id">
         <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
           <input name="poll_options[]" aria-label="Poll option" x-model="o.v" type="text" maxlength="120" :placeholder="'Option '+(idx+1)" style="flex:1">
-          <button type="button" @click="rm(o.id)" x-show="opts.length>2" aria-label="Remove option" style="border:none;background:#fbeaea;color:#a4243a;font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer">×</button>
+          <button type="button" @click="rm(o.id)" x-show="opts.length>2" aria-label="Remove option" style="border:none;background:var(--cn-red-wash);color:var(--cn-red-ink);font-weight:700;border-radius:8px;width:34px;height:34px;cursor:pointer">×</button>
         </div>
       </template>
       <div style="display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap">
-        <button type="button" @click="add()" x-show="opts.length<6" style="border:none;background:#eef7ee;color:#1a6118;font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add option</button>
+        <button type="button" @click="add()" x-show="opts.length<6" style="border:none;background:var(--cn-green-wash);color:var(--cn-green-ink);font-weight:600;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px">+ Add option</button>
         <label style="display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer"><input type="checkbox" name="poll_multi" value="1" x-model="multi"> Allow multiple answers</label>
       </div>
     </div>

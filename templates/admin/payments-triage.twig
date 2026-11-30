@@ -3,34 +3,34 @@
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
   .pt-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:20px }
-  .pt-stat{ background:#fff; border:1px solid rgba(16,41,44,.10); border-radius:13px; padding:14px 16px }
-  .pt-stat--bad{ border-color:#f0c9c9; background:#fdf3f3 }
-  .pt-stat--warn{ border-color:#ecd9a0; background:#fff8df }
-  .pt-stat--ok{ border-color:#bfe0bd; background:#f2f9f1 }
-  .pt-stat__k{ font:600 var(--cn-fs-13)/1.3 var(--ag-font-ui,inherit); color:#5a6d6f }
-  .pt-stat__n{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:26px; color:#10292C; margin:8px 0 3px }
-  .pt-stat__s{ font-size:12px; color:#5a6d6f }
-  .pt-card{ background:#fff; border:1px solid rgba(16,41,44,.10); border-radius:14px; padding:18px 20px; margin-bottom:18px }
-  .pt-card h2{ margin:0 0 4px; font-size:16px; color:#10292C }
-  .pt-lede{ margin:0 0 14px; font-size:13px; line-height:1.65; color:#4a5256; max-width:74ch }
-  .pt-kv{ display:flex; justify-content:space-between; gap:14px; padding:7px 0; font-size:13px; border-bottom:1px solid rgba(16,41,44,.06) }
+  .pt-stat{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:13px; padding:14px 16px }
+  .pt-stat--bad{ border-color:var(--cn-red-edge); background:var(--cn-red-wash) }
+  .pt-stat--warn{ border-color:var(--cn-gold-edge); background:var(--cn-gold-wash) }
+  .pt-stat--ok{ border-color:var(--cn-green-edge-2); background:#f2f9f1 }
+  .pt-stat__k{ font:600 var(--cn-fs-13)/1.3 var(--ag-font-ui,inherit); color:var(--cn-soft) }
+  .pt-stat__n{ font-family:var(--ag-font-mono,monospace); font-weight:700; font-size:26px; color:var(--cn-ink); margin:8px 0 3px }
+  .pt-stat__s{ font-size:12px; color:var(--cn-soft) }
+  .pt-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:18px 20px; margin-bottom:18px }
+  .pt-card h2{ margin:0 0 4px; font-size:16px; color:var(--cn-ink) }
+  .pt-lede{ margin:0 0 14px; font-size:13px; line-height:1.65; color:var(--cn-ink-3); max-width:74ch }
+  .pt-kv{ display:flex; justify-content:space-between; gap:14px; padding:7px 0; font-size:13px; border-bottom:1px solid var(--cn-line-card) }
   .pt-kv__v{ font-weight:650; text-align:right }
-  .pt-bad{ color:#8a2020 } .pt-warn{ color:#6b4a00 } .pt-ok{ color:#1a4d18 }
+  .pt-bad{ color:var(--cn-red-ink) } .pt-warn{ color:var(--cn-gold-ink) } .pt-ok{ color:var(--cn-green-ink) }
   .pt-table{ width:100%; border-collapse:collapse; font-size:13px; margin-top:10px }
   .pt-table th{ text-align:left; font:600 var(--cn-fs-12-5)/1.3 var(--ag-font-ui,inherit);
-    color:#5a6d6f; padding:8px 10px; border-bottom:1px solid rgba(16,41,44,.10) }
-  .pt-table td{ padding:9px 10px; border-bottom:1px solid rgba(16,41,44,.05); font-family:var(--ag-font-mono,monospace) }
+    color:var(--cn-soft); padding:8px 10px; border-bottom:1px solid var(--cn-line-card) }
+  .pt-table td{ padding:9px 10px; border-bottom:1px solid var(--cn-line-card); font-family:var(--ag-font-mono,monospace) }
   .pt-btn{ cursor:pointer; font-family:inherit; font-size:13px; font-weight:650; border:none;
-    padding:10px 18px; border-radius:999px; background:#10292C; color:#fff }
-  .pt-btn--go{ background:#177015 } .pt-btn--fix{ background:#8a2020 }
-  .pt-in{ font-family:inherit; font-size:13px; padding:9px 13px; border:1px solid rgba(16,41,44,.16); border-radius:9px }
+    padding:10px 18px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface) }
+  .pt-btn--go{ background:var(--cn-green-ink) } .pt-btn--fix{ background:var(--cn-red-ink) }
+  .pt-in{ font-family:inherit; font-size:13px; padding:9px 13px; border:1px solid var(--cn-line-strong); border-radius:9px }
   .pt-verdict{ border-radius:11px; padding:13px 15px; font-size:14px; line-height:1.6; margin:12px 0 }
-  .pt-verdict--charged_unnoticed,.pt-verdict--orphan{ background:#fdf3f3; border:1px solid #f0c9c9; color:#8a2020 }
-  .pt-verdict--refund_owed,.pt-verdict--unverifiable{ background:#fff8df; border:1px solid #ecd9a0; color:#6b4a00 }
-  .pt-verdict--delivered,.pt-verdict--refunded,.pt-verdict--abandoned{ background:#eef7ee; border:1px solid #bfe0bd; color:#1a4d18 }
-  .pt-verdict--unknown{ background:#f4f6f6; border:1px solid rgba(16,41,44,.12); color:#4a5256 }
+  .pt-verdict--charged_unnoticed,.pt-verdict--orphan{ background:var(--cn-red-wash); border:1px solid var(--cn-red-edge); color:var(--cn-red-ink) }
+  .pt-verdict--refund_owed,.pt-verdict--unverifiable{ background:var(--cn-gold-wash); border:1px solid var(--cn-gold-edge); color:var(--cn-gold-ink) }
+  .pt-verdict--delivered,.pt-verdict--refunded,.pt-verdict--abandoned{ background:var(--cn-green-wash); border:1px solid var(--cn-green-edge-2); color:var(--cn-green-ink) }
+  .pt-verdict--unknown{ background:#f4f6f6; border:1px solid var(--cn-line-card); color:var(--cn-ink-3) }
   .pt-row{ display:flex; gap:10px; align-items:center; flex-wrap:wrap }
-  .pt-sec{ margin:4px 0 8px; font-size:var(--cn-fs-13); font-weight:600; color:#5a6d6f }
+  .pt-sec{ margin:4px 0 8px; font-size:var(--cn-fs-13); font-weight:600; color:var(--cn-soft) }
 </style>
 {% endblock %}
 
@@ -60,7 +60,7 @@
   {% for d in [7, 30, 90] %}
     <a class="ad-tab{{ days == d ? ' is-active' : '' }}" href="/admin/payments?days={{ d }}"{{ days == d ? ' aria-current="page"' : '' }}>Last {{ d }} days</a>
   {% endfor %}
-  <label style="font-size:13px;color:#5a6d6f">or the last
+  <label style="font-size:13px;color:var(--cn-soft)">or the last
     <input class="pt-in" type="number" name="days" min="1" max="3650" value="{{ days }}" style="width:90px"> days
   </label>
   <button class="pt-btn" type="submit">Show</button>
@@ -165,13 +165,13 @@
   <form method="post" action="/admin/payments/ledger" class="pt-row" style="margin-top:14px">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <input type="hidden" name="back" value="triage">
-    <label for="pt-ldays" style="font-size:13px;color:#5a6d6f">Compare the last</label>
+    <label for="pt-ldays" style="font-size:13px;color:var(--cn-soft)">Compare the last</label>
     <input id="pt-ldays" name="days" type="number" min="1" max="{{ ledger_days }}" value="{{ days }}"
-           style="width:88px;padding:8px 10px;border:1px solid rgba(16,41,44,.2);border-radius:9px">
-    <span style="font-size:13px;color:#5a6d6f">days</span>
+           style="width:88px;padding:8px 10px;border:1px solid var(--cn-line-strong);border-radius:9px">
+    <span style="font-size:13px;color:var(--cn-soft)">days</span>
     <button class="pt-btn pt-btn--go" type="submit">Compare with Paystack now</button>
     <a class="pt-btn" href="/admin/payments/ledger?days={{ days }}"
-       style="background:none;border:1px solid rgba(16,41,44,.2);color:#10292C;text-decoration:none">See it line by line</a>
+       style="background:none;border:1px solid var(--cn-line-strong);color:var(--cn-ink);text-decoration:none">See it line by line</a>
   </form>
   <p class="pt-lede" style="margin-top:8px">
     Read-only, and it makes up to twenty calls to Paystack — which is why it is a button rather
@@ -288,7 +288,7 @@
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <input type="hidden" name="days" value="{{ days }}">
       <button class="pt-btn pt-btn--go" type="submit">Ask the gateway about all {{ askable }}</button>
-      <span style="font-size:12px;color:#5a6d6f">Read-only. Makes outbound calls; nothing is changed.</span>
+      <span style="font-size:12px;color:var(--cn-soft)">Read-only. Makes outbound calls; nothing is changed.</span>
     </form>
 
     {% if verified %}

@@ -22,23 +22,23 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .qq-card{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .qq-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:16px }
-  .qq-card h3{ margin:0 0 4px; font-size:14px; color:#10292C }
-  .qq-note{ margin:4px 0 14px; font-size:12.5px; line-height:1.6; color:#5a6d6f; max-width:76ch }
+  .qq-card h3{ margin:0 0 4px; font-size:14px; color:var(--cn-ink) }
+  .qq-note{ margin:4px 0 14px; font-size:12.5px; line-height:1.6; color:var(--cn-soft); max-width:76ch }
   .qq-tbl{ width:100%; border-collapse:separate; border-spacing:0 }
-  .qq-tbl th{ text-align:start; font-size:12px; color:#5a6d6f; font-weight:600; padding:8px 10px }
-  .qq-tbl td{ padding:10px; font-size:13.5px; border-top:1px solid rgba(16,41,44,.07); vertical-align:top }
-  .qq-who{ font-weight:600; color:#10292C }
-  .qq-sub{ display:block; font-size:12px; color:#5a6d6f }
+  .qq-tbl th{ text-align:start; font-size:12px; color:var(--cn-soft); font-weight:600; padding:8px 10px }
+  .qq-tbl td{ padding:10px; font-size:13.5px; border-top:1px solid var(--cn-line-card); vertical-align:top }
+  .qq-who{ font-weight:600; color:var(--cn-ink) }
+  .qq-sub{ display:block; font-size:12px; color:var(--cn-soft) }
   .qq-mono{ font-family:ui-monospace,Menlo,monospace; font-size:12.5px }
-  .qq-flag{ color:#7a5600; font-weight:600; font-size:12px }
-  .qq-dq{ color:#b42318; font-weight:600; font-size:12px }
-  .qq-in{ min-height:34px; padding:6px 9px; border:1px solid rgba(16,41,44,.18);
+  .qq-flag{ color:var(--cn-gold-ink); font-weight:600; font-size:12px }
+  .qq-dq{ color:var(--cn-red); font-weight:600; font-size:12px }
+  .qq-in{ min-height:34px; padding:6px 9px; border:1px solid var(--cn-line-strong);
     border-radius:8px; font:inherit; font-size:13px; width:100%; max-width:230px }
   .qq-b{ display:inline-flex; align-items:center; min-height:34px; padding:0 12px; border:0;
-    border-radius:8px; background:#10292C; color:#fff; font-size:13px; cursor:pointer }
-  .qq-b--d{ background:#fff; color:#b42318; border:1px solid #e3b7b3 }
+    border-radius:8px; background:var(--cn-ink); color:var(--cn-surface); font-size:13px; cursor:pointer }
+  .qq-b--d{ background:var(--cn-surface); color:var(--cn-red); border:1px solid #e3b7b3 }
   .qq-acts{ display:flex; gap:8px; align-items:flex-start; flex-wrap:wrap }
 </style>
 {% endblock %}

@@ -6,7 +6,7 @@
    Usage: {% include 'admin/partials/ai-assist.twig' with { target: 'f-body', kind: 'terms & conditions' } only %}
    - target : id of the textarea to fill
    - kind   : what's being written (used in the AI prompt + labels)                 #}
-<div class="ai-assist" x-data="agAiAssist('{{ target }}', {{ kind|json_encode }})" style="border:1px dashed var(--cn-ink);border-radius:12px;padding:12px 14px;margin:8px 0 4px;background:#f6faf6">
+<div class="ai-assist" x-data="agAiAssist('{{ target }}', {{ kind|json_encode }})" style="border:1px dashed var(--cn-ink);border-radius:12px;padding:12px 14px;margin:8px 0 4px;background:var(--cn-green-wash)">
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--cn-ink)" stroke-width="2" aria-hidden="true"><path d="M12 3l2.1 5.4L19.5 10l-5.4 2.1L12 17l-2.1-4.9L4.5 10l5.4-1.6z"/></svg>
     <strong style="font-size:13px;color:var(--cn-ink)">Draft with AI</strong>
@@ -20,7 +20,7 @@
     <button type="button" class="ad-btn ad-btn--primary ad-btn--sm" @click="run('draft')" x-bind:disabled="busy" x-text="busy ? 'Working…' : 'Draft'"></button>
     <button type="button" class="ad-btn ad-btn--sm" @click="run('improve')" x-bind:disabled="busy" title="Rewrite the current content for clarity">Improve current</button>
   </div>
-  <p role="alert" x-show="error" x-cloak x-text="error" style="color:#b42318;font-size:13px;font-weight:600;margin:8px 0 0"></p>
+  <p role="alert" x-show="error" x-cloak x-text="error" style="color:var(--cn-red);font-size:13px;font-weight:600;margin:8px 0 0"></p>
   <p role="status" x-show="okMsg" x-cloak x-text="okMsg" style="color:#166534;font-size:13px;font-weight:600;margin:8px 0 0"></p>
 </div>
 <script nonce="{{ csp_nonce }}" data-nav="rerun">

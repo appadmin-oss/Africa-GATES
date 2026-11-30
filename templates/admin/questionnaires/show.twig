@@ -11,43 +11,43 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .qs-sub{ font-size:13px; color:#5a6d6f; margin:2px 0 18px }
-  .qs-sec{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .qs-sub{ font-size:13px; color:var(--cn-soft); margin:2px 0 18px }
+  .qs-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:14px }
-  .qs-sec h2{ margin:0 0 3px; font-size:14px; color:#10292C }
-  .qs-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f }
-  .qs-a{ border-top:1px solid rgba(16,41,44,.08); padding:14px 0 }
+  .qs-sec h2{ margin:0 0 3px; font-size:14px; color:var(--cn-ink) }
+  .qs-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft) }
+  .qs-a{ border-top:1px solid var(--cn-line-card); padding:14px 0 }
   .qs-a:first-of-type{ border-top:none }
-  .qs-q{ font-size:13px; font-weight:650; color:#10292C; line-height:1.5 }
+  .qs-q{ font-size:13px; font-weight:650; color:var(--cn-ink); line-height:1.5 }
   .qs-crit{ display:inline-block; margin-left:6px; font-size:10px; font-weight:700;
-    letter-spacing:.06em; text-transform:uppercase; color:#1c5f1b; background:#eaf7ea;
+    letter-spacing:.06em;  color:var(--cn-green-ink); background:var(--cn-green-wash);
     border-radius:999px; padding:2px 8px }
-  .qs-v{ margin-top:7px; font-size:14px; line-height:1.75; color:#3d5254; white-space:pre-wrap }
-  .qs-v--none{ color:#98a5a7; font-style:italic }
+  .qs-v{ margin-top:7px; font-size:14px; line-height:1.75; color:var(--cn-ink-2); white-space:pre-wrap }
+  .qs-v--none{ color:var(--cn-soft); font-style:italic }
   .qs-facts{ margin:8px 0 0; display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px }
   .qs-facts div{ display:flex; gap:6px }
   .qs-facts dt{ color:var(--cn-soft) }
   .qs-facts dd{ margin:0; color:var(--cn-ink) }
-  .qs-work{ border:1px solid rgba(16,41,44,.13); border-radius:12px; padding:13px 15px;
-    margin-top:10px; background:#fbfdfb }
-  .qs-work h3{ margin:0; font-size:14px; color:#10292C }
-  .qs-work div{ font-size:13px; line-height:1.7; color:#5a6d6f; margin-top:5px }
-  .qs-work a{ color:#237b22; font-weight:600; word-break:break-all }
-  .qs-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
-  .qs-tag--ok{ background:#eaf7ea; color:#1c5f1b }
-  .qs-tag--no{ background:#fdeaea; color:#8a2020 }
+  .qs-work{ border:1px solid var(--cn-line-card); border-radius:12px; padding:13px 15px;
+    margin-top:10px; background:var(--cn-panel) }
+  .qs-work h3{ margin:0; font-size:14px; color:var(--cn-ink) }
+  .qs-work div{ font-size:13px; line-height:1.7; color:var(--cn-soft); margin-top:5px }
+  .qs-work a{ color:var(--cn-green); font-weight:600; word-break:break-all }
+  .qs-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; 
+    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
+  .qs-tag--ok{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
+  .qs-tag--no{ background:var(--cn-red-wash); color:var(--cn-red-ink) }
   .qs-row{ display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-top:14px }
   .qs-btn{ cursor:pointer; font:650 13px/1 inherit; border:none; padding:10px 17px;
-    border-radius:999px; background:#10292C; color:#fff; text-decoration:none; display:inline-block }
-  .qs-btn--ghost{ background:none; border:1px solid rgba(16,41,44,.2); color:#10292C }
+    border-radius:999px; background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; display:inline-block }
+  .qs-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
   .qs-link{ font-family:var(--ag-font-mono,monospace); font-size:12px; word-break:break-all;
-    background:#f6f9f6; border:1px solid rgba(16,41,44,.09); border-radius:8px; padding:9px 11px;
-    margin-top:10px; color:#3d5254 }
-  .qs-warn{ background:#fff8df; border:1px solid #ecd9a0; border-radius:10px; padding:12px 14px;
-    font-size:13px; line-height:1.7; color:#6b5312; margin-top:12px }
+    background:#f6f9f6; border:1px solid var(--cn-line-card); border-radius:8px; padding:9px 11px;
+    margin-top:10px; color:var(--cn-ink-2) }
+  .qs-warn{ background:var(--cn-gold-wash); border:1px solid var(--cn-gold-edge); border-radius:10px; padding:12px 14px;
+    font-size:13px; line-height:1.7; color:var(--cn-gold-ink); margin-top:12px }
   .qs-in{ width:100%; box-sizing:border-box; font-family:inherit; font-size:14px; padding:9px 11px;
-    border:1px solid rgba(16,41,44,.18); border-radius:9px; background:#fff; color:#10292C }
+    border:1px solid var(--cn-line-strong); border-radius:9px; background:var(--cn-surface); color:var(--cn-ink) }
 </style>
 {% endblock %}
 
@@ -80,7 +80,7 @@
 {% endif %}
 
 <div class="qs-row" style="margin:0 0 16px">
-  {% if is_test %}<span class="qs-tag" style="background:#10292c;color:#fff">test</span>{% endif %}
+  {% if is_test %}<span class="qs-tag" style="background:var(--cn-ink);color:var(--cn-surface)">test</span>{% endif %}
   <span class="qs-tag">{{ reopened ? 're-opened for changes' : row.status }}</span>
   {% if is_test %}{# "not invited" would read as an outstanding job. #}
   {% elseif row.invited_at %}<span class="qs-tag qs-tag--ok">invited</span>
@@ -203,7 +203,7 @@
       </div>
       {% if o.quote %}
         <div class="qs-v">“{{ o.quote }}”</div>
-        <div class="qs-v" style="font-size:12px; color:#5a6d6f">
+        <div class="qs-v" style="font-size:12px; color:var(--cn-soft)">
           {% if o.summary and not o.edited %}Machine-derived heading: {{ o.summary }} · {% endif %}
           {% if o.turn is not null %}from turn {{ o.turn + 1 }}{% endif %}
         </div>

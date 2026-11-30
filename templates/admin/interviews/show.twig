@@ -44,69 +44,69 @@
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
   .is-head{ display:flex; justify-content:space-between; align-items:baseline; gap:14px; flex-wrap:wrap }
-  .is-sub{ font-size:13px; color:#5a6d6f; margin:2px 0 18px }
-  .is-sec{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .is-sub{ font-size:13px; color:var(--cn-soft); margin:2px 0 18px }
+  .is-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:14px }
-  .is-sec h2{ margin:0 0 3px; font-size:14px; color:#10292C }
-  .is-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f }
+  .is-sec h2{ margin:0 0 3px; font-size:14px; color:var(--cn-ink) }
+  .is-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft) }
   .is-grid{ display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));
     margin-top:14px }
   .is-f label{ display:block; font:700 10px/1 var(--ag-font-ui,inherit); letter-spacing:.08em;
-    text-transform:uppercase; color:#5a6d6f; margin-bottom:6px }
+     color:var(--cn-soft); margin-bottom:6px }
   .is-in{ width:100%; box-sizing:border-box; font-family:inherit; font-size:14px; padding:9px 11px;
-    border:1px solid rgba(16,41,44,.18); border-radius:9px; background:#fff; color:#10292C }
+    border:1px solid var(--cn-line-strong); border-radius:9px; background:var(--cn-surface); color:var(--cn-ink) }
   textarea.is-in{ min-height:160px; line-height:1.6; resize:vertical }
   .is-btn{ cursor:pointer; font:650 13px/1 inherit; border:none; padding:10px 17px; border-radius:999px;
-    background:#10292C; color:#fff; text-decoration:none; display:inline-block }
-  .is-btn--ghost{ background:none; border:1px solid rgba(16,41,44,.2); color:#10292C }
-  .is-btn--warn{ background:#8a2020; color:#fff }
+    background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; display:inline-block }
+  .is-btn--ghost{ background:none; border:1px solid var(--cn-line-strong); color:var(--cn-ink) }
+  .is-btn--warn{ background:var(--cn-red-ink); color:var(--cn-surface) }
   .is-row{ display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-top:14px }
-  .is-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
-  .is-tag--ok{ background:#eaf7ea; color:#1c5f1b }
-  .is-tag--no{ background:#fdeaea; color:#8a2020 }
-  .is-warn{ background:#fff8df; border:1px solid #ecd9a0; border-radius:10px; padding:12px 14px;
-    font-size:13px; line-height:1.7; color:#6b5312; margin-top:12px }
+  .is-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; 
+    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
+  .is-tag--ok{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
+  .is-tag--no{ background:var(--cn-red-wash); color:var(--cn-red-ink) }
+  .is-warn{ background:var(--cn-gold-wash); border:1px solid var(--cn-gold-edge); border-radius:10px; padding:12px 14px;
+    font-size:13px; line-height:1.7; color:var(--cn-gold-ink); margin-top:12px }
   .is-link{ font-family:var(--ag-font-mono,monospace); font-size:12px; word-break:break-all;
-    background:#f6f9f6; border:1px solid rgba(16,41,44,.09); border-radius:8px; padding:9px 11px;
-    margin-top:10px; color:#3d5254 }
-  .is-q{ border-top:1px solid rgba(16,41,44,.08); padding:12px 0 }
+    background:#f6f9f6; border:1px solid var(--cn-line-card); border-radius:8px; padding:9px 11px;
+    margin-top:10px; color:var(--cn-ink-2) }
+  .is-q{ border-top:1px solid var(--cn-line-card); padding:12px 0 }
   .is-q:first-of-type{ border-top:none }
-  .is-q__k{ font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
-    color:#5a6d6f }
-  .is-q__q{ font-size:14px; line-height:1.6; color:#10292C; margin-top:5px; font-weight:600 }
-  .is-q__w{ font-size:12px; line-height:1.65; color:#67797b; margin-top:5px }
-  .is-q__p{ font-size:12px; color:#5a6d6f; margin-top:5px }
-  .is-quote{ border-left:3px solid rgba(16,41,44,.15); padding:2px 0 2px 12px; margin:9px 0;
-    font-size:13px; line-height:1.7; color:#3d5254 }
+  .is-q__k{ font-size:11px; font-weight:700; letter-spacing:.06em; 
+    color:var(--cn-soft) }
+  .is-q__q{ font-size:14px; line-height:1.6; color:var(--cn-ink); margin-top:5px; font-weight:600 }
+  .is-q__w{ font-size:12px; line-height:1.65; color:var(--cn-soft); margin-top:5px }
+  .is-q__p{ font-size:12px; color:var(--cn-soft); margin-top:5px }
+  .is-quote{ border-left:3px solid var(--cn-line-strong); padding:2px 0 2px 12px; margin:9px 0;
+    font-size:13px; line-height:1.7; color:var(--cn-ink-2) }
   .is-fig{ display:grid; gap:8px; margin-top:10px }
   .is-fig__r{ border-radius:10px; padding:11px 13px; font-size:13px; line-height:1.65 }
   .is-fig--confirmed{ background:#f2faf2; border:1px solid #cbe6c9; color:#265825 }
-  .is-fig--differs{ background:#fff8df; border:1px solid #ecd9a0; color:#6b5312 }
-  .is-fig--unmentioned{ background:#f6f8f8; border:1px solid rgba(16,41,44,.09); color:#4a5256 }
+  .is-fig--differs{ background:var(--cn-gold-wash); border:1px solid var(--cn-gold-edge); color:var(--cn-gold-ink) }
+  .is-fig--unmentioned{ background:#f6f8f8; border:1px solid var(--cn-line-card); color:var(--cn-ink-3) }
 
   /* ── the three phases of a sitting ──────────────────────────────────────
      A <details> per phase. The marker is drawn by us because the native triangle
      sits at a different size and colour in every browser, and this is a heading. */
   .is-ph{ margin:0 0 16px }
   .is-ph > summary{ list-style:none; cursor:pointer; display:flex; align-items:baseline;
-    gap:11px; padding:11px 4px 11px 0; border-bottom:1px solid rgba(16,41,44,.14) }
+    gap:11px; padding:11px 4px 11px 0; border-bottom:1px solid var(--cn-line-card) }
   .is-ph > summary::-webkit-details-marker{ display:none }
-  .is-ph > summary:focus-visible{ outline:2px solid #f3b416; outline-offset:3px; border-radius:6px }
+  .is-ph > summary:focus-visible{ outline:2px solid var(--cn-gold); outline-offset:3px; border-radius:6px }
   .is-ph__i{ font:700 10px/1 var(--ag-font-mono,monospace); letter-spacing:.1em;
-    text-transform:uppercase; color:#8a9698; width:1.4em; flex:none }
-  .is-ph__t{ font:650 14px/1.3 inherit; color:#10292C }
-  .is-ph__w{ margin-left:auto; font-size:12px; color:#67797b; text-align:right }
+     color:#8a9698; width:1.4em; flex:none }
+  .is-ph__t{ font:650 14px/1.3 inherit; color:var(--cn-ink) }
+  .is-ph__w{ margin-left:auto; font-size:12px; color:var(--cn-soft); text-align:right }
   /* The affordance. Without it a closed group reads as a heading with nothing under it,
      which is how a collapsed screen loses sections rather than tidying them. */
   .is-ph__c{ font:700 10px/1 var(--ag-font-mono,monospace); letter-spacing:.08em;
-    text-transform:uppercase; color:#8a9698; flex:none }
+     color:#8a9698; flex:none }
   .is-ph[open] > summary .is-ph__c::after{ content:'hide' }
   .is-ph:not([open]) > summary .is-ph__c::after{ content:'show' }
   .is-ph[open] > summary{ margin-bottom:14px }
   /* The phase this sitting is actually in. One gold hairline, so the eye lands on it
      without the other two having to be greyed into looking disabled. */
-  .is-ph--now > summary{ border-bottom-color:#f3b416 }
+  .is-ph--now > summary{ border-bottom-color:var(--cn-gold) }
   .is-ph--now .is-ph__i{ color:#a8791a }
 </style>
 {% endblock %}
@@ -201,11 +201,11 @@
     <div class="is-row" style="margin-top:0">
       {% set onPanel = iv.panel|map(p => p.id) %}
       {% for j in judges %}
-        <label style="font-weight:500; text-transform:none; letter-spacing:0; font-size:13px; color:#3d5254">
+        <label style="font-weight:500; text-transform:none; letter-spacing:0; font-size:13px; color:var(--cn-ink-2)">
           <input type="checkbox" name="panel[]" value="{{ j.id }}" {{ j.id in onPanel ? 'checked' : '' }}>
           {{ j.name }}</label>
       {% else %}
-        <span style="font-size:13px; color:#67797b">No active judges to choose from.</span>
+        <span style="font-size:13px; color:var(--cn-soft)">No active judges to choose from.</span>
       {% endfor %}
     </div>
   </div>
@@ -240,7 +240,7 @@
   {% if auto_meet %}
     <div class="is-row">
       <button class="is-btn" type="submit" name="create" value="1">Create it in Google for me</button>
-      <span style="font-size:12px; color:#67797b">Makes a calendar event with a Meet link and
+      <span style="font-size:12px; color:var(--cn-soft)">Makes a calendar event with a Meet link and
         invites the panel. Leave the paste box empty.</span>
     </div>
   {% else %}
@@ -278,7 +278,7 @@
   <form method="post" action="/admin/interviews/{{ row.id }}/refresh" class="is-row">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <button class="is-btn is-btn--ghost" type="submit">Re-read from the calendar</button>
-    <span style="font-size:12px;color:#67797b">Happens on its own too, for any sitting due
+    <span style="font-size:12px;color:var(--cn-soft)">Happens on its own too, for any sitting due
       within two hours — so the bot is sent to the right room at the right time.</span>
   </form>
 </div>
@@ -300,7 +300,7 @@
 
   <form method="post" action="/admin/interviews/{{ row.id }}/guests">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
-    <label for="ivGuests" style="display:block;font-size:12px;color:#67797b;margin-bottom:5px">
+    <label for="ivGuests" style="display:block;font-size:12px;color:var(--cn-soft);margin-bottom:5px">
       Email addresses — commas, spaces or one per line</label>
     <textarea id="ivGuests" name="guests" rows="3" style="width:100%"
       placeholder="interpreter@example.org, notes@partner.org">{{ (iv.guests ?? [])|join("\n") }}</textarea>
@@ -309,14 +309,14 @@
       <input type="checkbox" name="guests_can_edit" value="1" style="margin-top:3px"
              {{ iv.guests_can_edit ? 'checked' : '' }}>
       <span>Let them change the appointment — move it, edit it, add people.
-        <span style="display:block;color:#67797b;font-size:12px;margin-top:2px">
+        <span style="display:block;color:var(--cn-soft);font-size:12px;margin-top:2px">
           Off by default. An invitation is what everybody needs; editing the booking is not.</span>
       </span>
     </label>
 
     <div class="is-row" style="margin-top:12px">
       <button class="is-btn" type="submit">Save the guest list</button>
-      <span style="font-size:12px;color:#67797b">Saved is not invited &mdash; create or update
+      <span style="font-size:12px;color:var(--cn-soft)">Saved is not invited &mdash; create or update
         the meeting below to actually send it.</span>
     </div>
   </form>
@@ -324,7 +324,7 @@
   {# Said plainly rather than implied, because "co-host" is the word people ask in and
      Calendar genuinely cannot grant one. Overpromising here would have somebody discover
      it at the start of a real interview. #}
-  <p style="margin-top:14px;font-size:13px;color:#67797b;line-height:1.7">
+  <p style="margin-top:14px;font-size:13px;color:var(--cn-soft);line-height:1.7">
     <strong>On co-hosts.</strong> Google Calendar has no co-host setting — co-host is a Meet
     thing, and the host grants it inside the call (the people panel, next to a name). What
     being invited here does get somebody: Meet lets them straight in instead of making them
@@ -359,7 +359,7 @@
   <form method="post" action="/admin/interviews/{{ row.id }}/rebuild" class="is-row">
     <input type="hidden" name="_token" value="{{ csrf_token }}">
     <button class="is-btn is-btn--ghost" type="submit">Rebuild the questions</button>
-    <span style="font-size:12px; color:#67797b">Do this after adding evidence to the nominee's file.</span>
+    <span style="font-size:12px; color:var(--cn-soft)">Do this after adding evidence to the nominee's file.</span>
   </form>
 </div>
 
@@ -462,7 +462,7 @@
     {% endif %}
   </div>
 
-  <p style="font-size:12px;color:#67797b">
+  <p style="font-size:12px;color:var(--cn-soft)">
     <strong>Install once per laptop.</strong> Unzip it, then <code>chrome://extensions</code> →
     Developer mode → <em>Load unpacked</em> → the unzipped folder, the one holding
     <code>manifest.json</code>. Click the extension icon, paste the key above; the site
@@ -494,7 +494,7 @@
   {% if not B.available %}
     <p>No bot is configured, so nothing is sent to any sitting and this section does nothing.
        Interviews carry on exactly as before, on the extension above.</p>
-    <p style="font-size:12px; color:#67797b">To enable it: run an Attendee instance
+    <p style="font-size:12px; color:var(--cn-soft)">To enable it: run an Attendee instance
        (<code>github.com/attendee-labs/attendee</code>) and set <code>ATTENDEE_API_KEY</code> and
        <code>ATTENDEE_BASE_URL</code>. Leaving the base URL blank points at the vendor's hosted
        service, which is billed per meeting-hour.</p>
@@ -593,7 +593,7 @@
     {% endif %}
 
     {% if B.voice_effective != 'off' %}
-      <p style="font-size:12px; color:#67797b">It opens with, word for word:
+      <p style="font-size:12px; color:var(--cn-soft)">It opens with, word for word:
          &ldquo;{{ B.opening }}&rdquo;</p>
     {% endif %}
 
@@ -605,10 +605,10 @@
          a name badly enough that the model is guessing at it.</p>
       <div class="is-link" style="max-height:12rem; overflow:auto">
         {% for r in B.refused %}
-          <div style="padding:7px 0; border-bottom:1px solid rgba(16,41,44,.08)">
+          <div style="padding:7px 0; border-bottom:1px solid var(--cn-line-card)">
             <code style="font-size:11px">{{ r.reason }}</code>
             &nbsp;<span style="font-size:13px">&ldquo;{{ r.text }}&rdquo;</span>
-            <div style="font-size:12px; color:#67797b">{{ r.note }}</div>
+            <div style="font-size:12px; color:var(--cn-soft)">{{ r.note }}</div>
           </div>
         {% endfor %}
       </div>
@@ -623,7 +623,7 @@
                  placeholder="How many pupils were in the club last term?">
         </div>
         <button class="is-btn" type="submit">Ask it</button>
-        <span style="font-size:12px; color:#67797b">The bot reads it into the call and the line goes
+        <span style="font-size:12px; color:var(--cn-soft)">The bot reads it into the call and the line goes
           into the transcript, attributed to the bot.</span>
       </form>
     {% endif %}
@@ -741,7 +741,7 @@
         <div class="is-q__k">{{ c.criterion }}</div>
         {% if c.summary %}<div class="is-q__w">{{ c.summary }}</div>{% endif %}
         {% for q in c.quotes %}
-          <div class="is-quote">“{{ q.quote }}”{% if q.note %}<br><span style="font-size:12px; color:#67797b">{{ q.note }}</span>{% endif %}</div>
+          <div class="is-quote">“{{ q.quote }}”{% if q.note %}<br><span style="font-size:12px; color:var(--cn-soft)">{{ q.note }}</span>{% endif %}</div>
         {% endfor %}
       </div>
     {% endfor %}

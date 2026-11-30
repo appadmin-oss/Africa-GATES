@@ -9,37 +9,37 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .sp-lede{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .sp-lede{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:16px }
-  .sp-lede h2{ margin:0 0 6px; font-size:14px; color:#10292C }
-  .sp-lede p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f; max-width:76ch }
-  .sp-card{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .sp-lede h2{ margin:0 0 6px; font-size:14px; color:var(--cn-ink) }
+  .sp-lede p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft); max-width:76ch }
+  .sp-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:16px }
-  .sp-card h3{ margin:0 0 4px; font-size:14px; color:#10292C }
+  .sp-card h3{ margin:0 0 4px; font-size:14px; color:var(--cn-ink) }
   .sp-t{ width:100%; border-collapse:collapse; font-size:13px }
   .sp-t th{ text-align:left; font-family:var(--ag-font-mono,monospace); font-size:10px;
-    font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#5a6d6f;
-    padding:0 10px 8px 0; border-bottom:1px solid rgba(16,41,44,.12) }
-  .sp-t td{ padding:10px 10px 10px 0; border-bottom:1px solid rgba(16,41,44,.06);
-    color:#3d4b4d; vertical-align:top }
-  .sp-name{ font-weight:600; color:#10292C }
-  .sp-den{ display:block; margin-top:3px; font-size:11px; color:#5a6d6f }
+    font-weight:700; letter-spacing:.09em;  color:var(--cn-soft);
+    padding:0 10px 8px 0; border-bottom:1px solid var(--cn-line-card) }
+  .sp-t td{ padding:10px 10px 10px 0; border-bottom:1px solid var(--cn-line-card);
+    color:var(--cn-ink-2); vertical-align:top }
+  .sp-name{ font-weight:600; color:var(--cn-ink) }
+  .sp-den{ display:block; margin-top:3px; font-size:11px; color:var(--cn-soft) }
   .sp-flag{ font-family:var(--ag-font-mono,monospace); font-size:10px; font-weight:700;
-    letter-spacing:.05em; text-transform:uppercase; padding:3px 8px; border-radius:999px;
-    background:rgba(16,41,44,.07); color:#3d4b4d; white-space:nowrap }
+    letter-spacing:.05em;  padding:3px 8px; border-radius:999px;
+    background:var(--cn-line-card); color:var(--cn-ink-2); white-space:nowrap }
   .sp-flag--live{ background:rgba(35,123,34,.1); color:#18571a }
-  .sp-flag--warn{ background:#fffaf0; color:#7a5605 }
-  .sp-fact{ border-left:3px solid #8a2b18; background:#fdf6f5; border-radius:0 10px 10px 0;
+  .sp-flag--warn{ background:var(--cn-gold-wash-2); color:var(--cn-gold-ink) }
+  .sp-fact{ border-left:3px solid var(--cn-red-ink); background:#fdf6f5; border-radius:0 10px 10px 0;
     padding:13px 16px; margin-bottom:16px }
-  .sp-fact b{ color:#8a2b18 }
+  .sp-fact b{ color:var(--cn-red-ink) }
   .sp-fact p{ margin:6px 0 0; font-size:13px; line-height:1.65; color:#5a4442 }
   .sp-form{ display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
     gap:12px; margin-top:12px }
   .sp-form label{ display:block; font-size:11px; font-weight:700; letter-spacing:.05em;
-    text-transform:uppercase; color:#5a6d6f; margin-bottom:4px }
+     color:var(--cn-soft); margin-bottom:4px }
   .sp-form input, .sp-form select, .sp-form textarea{ width:100%; min-height:40px;
     padding:8px 10px; font:inherit; font-size:13px; border-radius:8px;
-    border:1px solid rgba(16,41,44,.2); background:#fff; color:#10292C }
+    border:1px solid var(--cn-line-strong); background:var(--cn-surface); color:var(--cn-ink) }
   .sp-form textarea{ min-height:64px; resize:vertical }
   .sp-wide{ grid-column:1/-1 }
   .sp-scroll{ overflow-x:auto }
@@ -130,7 +130,7 @@
       </table>
     </div>
   {% else %}
-    <p style="font-size:13px;color:#5a6d6f;margin:0">No sponsors recorded. Nothing is
+    <p style="font-size:13px;color:var(--cn-soft);margin:0">No sponsors recorded. Nothing is
       published on the programme page until one is.</p>
   {% endif %}
 </div>

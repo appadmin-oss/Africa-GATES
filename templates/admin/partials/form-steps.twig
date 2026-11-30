@@ -56,20 +56,20 @@
     border:1px solid var(--cn-line-card); background:var(--cn-surface);
     border-radius:999px; padding:8px 15px 8px 10px; font-family:inherit; font-size:13px;
     font-weight:600; color:var(--cn-soft) }
-  .af__tab:hover{ border-color:rgba(16,41,44,.28); color:var(--cn-ink) }
-  .af__tab.is-on{ background:#10292C; border-color:#10292C; color:#fff }
+  .af__tab:hover{ border-color:var(--cn-line-strong); color:var(--cn-ink) }
+  .af__tab.is-on{ background:var(--cn-ink); border-color:var(--cn-ink); color:var(--cn-surface) }
   .af__n{ flex:none; width:21px; height:21px; border-radius:50%; display:flex;
     align-items:center; justify-content:center; font-size:11px; font-weight:700;
-    background:#eef2f1; color:#5a6d6f }
-  .af__tab.is-on .af__n{ background:rgba(255,255,255,.2); color:#fff }
+    background:#eef2f1; color:var(--cn-soft) }
+  .af__tab.is-on .af__n{ background:rgba(255,255,255,.2); color:var(--cn-surface) }
   /* A count of REQUIRED fields still empty on that step. Not a validity tick: a green tick on
      a step whose optional fields are untouched would say "done" about something nobody has
      looked at, and that is a worse lie than saying nothing. */
   .af__todo{ flex:none; min-width:18px; height:18px; padding:0 5px; border-radius:999px;
     display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;
-    background:#fdeaea; color:#a4243a }
-  .af__tab.is-on .af__todo{ background:#fff; color:#a4243a }
-  .af__done{ flex:none; width:16px; height:16px; color:#1a6118 }
+    background:var(--cn-red-wash); color:var(--cn-red-ink) }
+  .af__tab.is-on .af__todo{ background:var(--cn-surface); color:var(--cn-red-ink) }
+  .af__done{ flex:none; width:16px; height:16px; color:var(--cn-green-ink) }
   .af__tab.is-on .af__done{ color:#7FC87C }
 
   /* ── the steps ───────────────────────────────────────────────────────────
@@ -87,7 +87,7 @@
 
   /* Required fields marked, once, consistently. The absence of this was most of the confusion:
      an admin cannot tell a mandatory field from an optional one by looking at it. */
-  .af-req{ color:#a4243a; font-weight:700; margin-left:2px }
+  .af-req{ color:var(--cn-red-ink); font-weight:700; margin-left:2px }
   .af-opt{ font-weight:400; color:var(--cn-soft); font-size:12px; margin-left:4px }
 
   /* ── the bar ─────────────────────────────────────────────────────────────
@@ -106,7 +106,7 @@
     padding-right:88px }
   .af__state{ flex:1; min-width:150px; font-size:13px; color:var(--cn-soft) }
   .af__state.is-dirty{ color:#8a5a00; font-weight:600 }
-  .af__state.is-blocked{ color:#a4243a; font-weight:600 }
+  .af__state.is-blocked{ color:var(--cn-red-ink); font-weight:600 }
   .af__steps{ display:flex; gap:8px }
   .af__ghost{ cursor:pointer; border:1px solid var(--cn-line-card);
     background:var(--cn-surface); color:var(--cn-ink); font-family:inherit;

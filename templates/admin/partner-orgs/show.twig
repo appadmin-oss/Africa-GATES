@@ -18,11 +18,11 @@
 <div class="ad-card" style="margin-bottom:16px"><div class="ad-card__body"
      style="display:flex;gap:22px;flex-wrap:wrap;align-items:center">
   <div>
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cn-ink-3)">Status</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--cn-ink-3)">Status</div>
     <span class="ad-chip ad-chip--{{ chip }}" style="margin-top:5px">{{ org.status|capitalize }}</span>
   </div>
   <div>
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cn-ink-3)">Kind</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--cn-ink-3)">Kind</div>
     <div style="margin-top:5px;font-weight:600">
       {{ kinds[org.kind]|default('Donation partner') }}{% if individual %} · individual{% endif %}
       {% if org.self_registered %}
@@ -32,19 +32,19 @@
     </div>
   </div>
   <div>
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cn-ink-3)">Collecting</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--cn-ink-3)">Collecting</div>
     <div style="margin-top:5px;font-weight:600">{{ live ? 'Yes' : 'No' }}</div>
   </div>
   <div>
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cn-ink-3)">Received</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--cn-ink-3)">Received</div>
     <div style="margin-top:5px;font-family:'Space Mono',monospace;font-weight:700">₦{{ totals.gross|number_format }}</div>
   </div>
   <div>
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cn-ink-3)">Our share</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--cn-ink-3)">Our share</div>
     <div style="margin-top:5px;font-family:'Space Mono',monospace;font-weight:700">₦{{ totals.platform_fee|number_format }}</div>
   </div>
   <div>
-    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--cn-ink-3)">Theirs</div>
+    <div style="font-size:11px;font-weight:700;letter-spacing:.14em;color:var(--cn-ink-3)">Theirs</div>
     <div style="margin-top:5px;font-family:'Space Mono',monospace;font-weight:700">₦{{ totals.net|number_format }}</div>
   </div>
 </div></div>
@@ -100,7 +100,7 @@
         <tr><th scope="row">Settlement schedule</th><td>{{ org.settlement_schedule }}</td></tr>
         <tr><th scope="row">Payout recipient</th>
             <td>{% if org.payout_recipient_code %}On file
-                {% else %}<span style="color:#b91c1c">Missing — transfers cannot be built.
+                {% else %}<span style="color:var(--cn-red)">Missing — transfers cannot be built.
                 Re-attach the account to create one.</span>{% endif %}</td></tr>
       </tbody>
     </table>
@@ -119,7 +119,7 @@
             {% for b in banks %}<option value="{{ b.code }}">{{ b.name }}</option>{% endfor %}
           </select>
           {% if banks is empty %}
-            <small style="color:#b91c1c">Paystack is unreachable, so the bank list is empty.</small>
+            <small style="color:var(--cn-red)">Paystack is unreachable, so the bank list is empty.</small>
           {% endif %}
         </div>
         <div>
@@ -194,9 +194,9 @@
         {# Unreachable is UNKNOWN, and the wording has to say so. On a screen where somebody
            decides whether a charity is real, an outage that reads as a refusal is the most
            dangerous thing this page could do. #}
-        <div style="margin-bottom:14px;border-left:4px solid var(--cn-gold);background:#fffdf5;
+        <div style="margin-bottom:14px;border-left:4px solid var(--cn-gold);background:var(--cn-gold-wash-2);
                     border-radius:0 10px 10px 0;padding:12px 15px;font-size:14px;line-height:1.65;
-                    color:#6b5312" role="status">
+                    color:var(--cn-gold-ink)" role="status">
           {{ cac_results.message }}
         </div>
       {% elseif cac_results.results is empty %}
@@ -253,7 +253,7 @@
           <td>
             {{ org.cac_number|default('—') }}
             {% if org.cac_number and not cac_format.ok %}
-              <div style="font-size:12px;color:#b91c1c;margin-top:4px">{{ cac_format.message }}</div>
+              <div style="font-size:12px;color:var(--cn-red);margin-top:4px">{{ cac_format.message }}</div>
             {% elseif cac_format.ok and not cac_format.nonprofit %}
               <div style="font-size:12px;color:#84610b;margin-top:4px">{{ cac_format.message }}</div>
             {% endif %}

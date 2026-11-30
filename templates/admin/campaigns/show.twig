@@ -25,34 +25,34 @@
 #}
 {% block content %}
 <style nonce="{{ csp_nonce }}">
-  .cp-note{margin:0 0 14px;font-size:13px;line-height:1.6;color:#5a6d6f;max-width:86ch}
+  .cp-note{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--cn-soft);max-width:86ch}
   .cp-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
   @media (max-width:1020px){.cp-grid{grid-template-columns:1fr}}
-  .cp-blk{border:1px solid rgba(16,41,44,.12);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:#fff}
+  .cp-blk{border:1px solid var(--cn-line-card);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--cn-surface)}
   .cp-blk__h{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
-  .cp-blk__t{font:700 10px/1 inherit;letter-spacing:.08em;text-transform:uppercase;color:#5a6d6f}
+  .cp-blk__t{font:700 10px/1 inherit;letter-spacing:.08em;color:var(--cn-soft)}
   .cp-f{display:block;margin-bottom:8px}
-  .cp-f span{display:block;font-size:12px;font-weight:700;color:#5a6d6f;margin-bottom:3px}
+  .cp-f span{display:block;font-size:12px;font-weight:700;color:var(--cn-soft);margin-bottom:3px}
   .cp-f input,.cp-f textarea,.cp-f select{width:100%;font:inherit;font-size:13px;padding:7px 9px;
-    border:1px solid rgba(16,41,44,.18);border-radius:7px;background:#fff;color:#10292c}
+    border:1px solid var(--cn-line-strong);border-radius:7px;background:var(--cn-surface);color:var(--cn-ink)}
   .cp-f textarea{min-height:70px;resize:vertical;line-height:1.55}
   .cp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:12px}
-  .cp-kpi{border:1px solid rgba(16,41,44,.1);border-radius:9px;padding:10px 12px;background:#fff}
-  .cp-kpi__l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#5a6d6f}
+  .cp-kpi{border:1px solid var(--cn-line-card);border-radius:9px;padding:10px 12px;background:var(--cn-surface)}
+  .cp-kpi__l{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--cn-soft)}
   .cp-kpi__v{font-size:21px;font-weight:800;margin-top:3px;line-height:1.1}
   .cp-out{margin-bottom:14px}
   .cp-h3{margin:0 0 4px;font-size:14px}
   .cp-note--after{margin:8px 0 0}
   .cp-kpi--goal{border-width:2px}
-  .cp-bad{border-left:3px solid #a32020;background:#fdf3f3;padding:11px 13px;border-radius:8px;margin-bottom:12px}
+  .cp-bad{border-left:3px solid #a32020;background:var(--cn-red-wash);padding:11px 13px;border-radius:8px;margin-bottom:12px}
   .cp-bad li{font-size:13px;line-height:1.6;color:#7a1c1c;margin:0 0 5px 18px}
-  .cp-ok{border-left:3px solid #177015;background:#f2f9f1;padding:11px 13px;border-radius:8px;margin-bottom:12px;font-size:13px;color:#1c5c19}
+  .cp-ok{border-left:3px solid var(--cn-green-ink);background:#f2f9f1;padding:11px 13px;border-radius:8px;margin-bottom:12px;font-size:13px;color:#1c5c19}
   .cp-pre{background:#0d1f21;color:#cfe6d0;padding:12px;border-radius:9px;font-size:12px;line-height:1.6;
     white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto}
   .cp-pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}
-  .cp-draft{background:#eef1f0;color:#5a6d6f} .cp-approved{background:#fff3d6;color:#8a6100} .cp-sent{background:#e4f5e3;color:#177015}
+  .cp-draft{background:#eef1f0;color:var(--cn-soft)} .cp-approved{background:#fff3d6;color:#8a6100} .cp-sent{background:#e4f5e3;color:var(--cn-green-ink)}
   .cp-bar{height:6px;border-radius:4px;background:#eef1f0;overflow:hidden;margin-top:6px}
-  .cp-bar i{display:block;height:100%;background:#237b22}
+  .cp-bar i{display:block;height:100%;background:var(--cn-green)}
 </style>
 
 <p class="cp-note">
@@ -72,7 +72,7 @@
 {% endif %}
 
 {% if not site_ok %}
-  <div class="cp-bad" style="border-left-color:#8a6100;background:#fffaf0">
+  <div class="cp-bad" style="border-left-color:#8a6100;background:var(--cn-gold-wash-2)">
     <p style="margin:0;font-size:13px;color:#7a5200">
       <strong>APP_URL is not set.</strong> Every link in this email is absolute, so a send now
       would go out with broken links. Nothing can be sent until it is set.
@@ -156,7 +156,7 @@
           {% endfor %}
 
           {% if types[b.type].fields is empty %}
-            <p style="margin:0;font-size:12px;color:#5a6d6f">A horizontal rule. Nothing to edit.</p>
+            <p style="margin:0;font-size:12px;color:var(--cn-soft)">A horizontal rule. Nothing to edit.</p>
           {% endif %}
         </div>
       {% endfor %}
@@ -368,7 +368,7 @@
           Every save is kept, so a campaign that went to eight hundred people can be quoted
           back exactly. The question that arrives later is always "what did you actually send me".
         </p>
-        <ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:#5a6d6f">
+        <ul style="margin:8px 0 0;padding-left:18px;font-size:12px;color:var(--cn-soft)">
           {% for v in versions %}
             <li>{{ v.saved_at ? v.saved_at|slice(0,16) : '—' }} — {{ v.subject }}</li>
           {% endfor %}

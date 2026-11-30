@@ -11,35 +11,35 @@
 
 {% block head_styles %}
 <style nonce="{{ csp_nonce }}">
-  .pr-sec{ background:#fff; border:1px solid rgba(16,41,44,.1); border-radius:14px;
+  .pr-sec{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px;
     padding:18px 20px; margin-bottom:14px }
-  .pr-sec h2{ margin:0 0 3px; font-size:14px; color:#10292C }
-  .pr-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:#5a6d6f; max-width:74ch }
+  .pr-sec h2{ margin:0 0 3px; font-size:14px; color:var(--cn-ink) }
+  .pr-sec p{ margin:8px 0 0; font-size:13px; line-height:1.7; color:var(--cn-soft); max-width:74ch }
   .pr-meta{ display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-bottom:14px }
-  .pr-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase;
-    padding:3px 8px; border-radius:999px; background:rgba(16,41,44,.07); color:#3d4b4d }
-  .pr-tag--on{ background:#eaf7ea; color:#1c5f1b }
+  .pr-tag{ font-size:11px; font-weight:700; letter-spacing:.05em; 
+    padding:3px 8px; border-radius:999px; background:var(--cn-line-card); color:var(--cn-ink-2) }
+  .pr-tag--on{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
   .pr-ta{ width:100%; box-sizing:border-box; margin-top:10px;
     font-family:var(--ag-font-mono,ui-monospace,monospace); font-size:13px; line-height:1.65;
-    padding:12px 13px; border:1px solid rgba(16,41,44,.18); border-radius:9px;
-    background:#fbfdfb; color:#10292C; resize:vertical }
+    padding:12px 13px; border:1px solid var(--cn-line-strong); border-radius:9px;
+    background:var(--cn-panel); color:var(--cn-ink); resize:vertical }
   .pr-in{ width:100%; box-sizing:border-box; font-family:inherit; font-size:14px;
-    padding:9px 11px; border:1px solid rgba(16,41,44,.18); border-radius:9px; background:#fff }
+    padding:9px 11px; border:1px solid var(--cn-line-strong); border-radius:9px; background:var(--cn-surface) }
   .pr-row{ display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-top:14px }
   /* The diff. Colour is never the only signal — every line carries + or − as a real
      character, so it survives a screenshot, a printout and colour-blindness alike. */
-  .pr-diff{ margin-top:12px; border:1px solid rgba(16,41,44,.12); border-radius:9px;
-    overflow:auto; max-height:420px; background:#fbfdfb }
+  .pr-diff{ margin-top:12px; border:1px solid var(--cn-line-card); border-radius:9px;
+    overflow:auto; max-height:420px; background:var(--cn-panel) }
   .pr-diff pre{ margin:0; padding:12px 0; font-family:var(--ag-font-mono,ui-monospace,monospace);
     font-size:12px; line-height:1.7 }
   .pr-diff span{ display:block; padding:0 13px; white-space:pre-wrap; word-break:break-word }
-  .pr-diff .is-add{ background:#eaf7ea; color:#12481d }
-  .pr-diff .is-del{ background:#fdecea; color:#8a2b18 }
-  .pr-ver{ border-top:1px solid rgba(16,41,44,.08); padding:13px 0 }
+  .pr-diff .is-add{ background:var(--cn-green-wash); color:#12481d }
+  .pr-diff .is-del{ background:#fdecea; color:var(--cn-red-ink) }
+  .pr-ver{ border-top:1px solid var(--cn-line-card); padding:13px 0 }
   .pr-ver:first-of-type{ border-top:none }
-  .pr-mut{ font-size:12px; color:#5a6d6f; line-height:1.6 }
+  .pr-mut{ font-size:12px; color:var(--cn-soft); line-height:1.6 }
   .pr-body{ margin-top:8px; font-family:var(--ag-font-mono,ui-monospace,monospace);
-    font-size:12px; line-height:1.65; color:#3d5254; white-space:pre-wrap;
+    font-size:12px; line-height:1.65; color:var(--cn-ink-2); white-space:pre-wrap;
     max-height:180px; overflow:auto; background:#f6f9f6; border-radius:8px; padding:10px 12px }
 </style>
 {% endblock %}
@@ -47,7 +47,7 @@
 {% block topbar_title %}{{ cap.name }}{% endblock %}
 
 {% block content %}
-<p style="font-size:13px;color:#5a6d6f;margin:2px 0 18px">
+<p style="font-size:13px;color:var(--cn-soft);margin:2px 0 18px">
   <a href="/admin/ai-prompts">back to all AI features</a>
 </p>
 
@@ -103,7 +103,7 @@
               minlength="{{ min_body }}" maxlength="{{ max_body }}">{{ kept.body|default(current) }}</textarea>
 
     <div style="margin-top:12px">
-      <label for="prNote" style="display:block;font-size:13px;font-weight:600;color:#10292C">
+      <label for="prNote" style="display:block;font-size:13px;font-weight:600;color:var(--cn-ink)">
         Why are you changing it?</label>
       {# Required, and worth defending: in three months this note is the only record of
          what somebody was trying to fix. #}
@@ -164,7 +164,7 @@
   {% for v in history %}
     <div class="pr-ver">
       <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap">
-        <strong style="font-size:13px;color:#10292C">Version {{ v.version }}</strong>
+        <strong style="font-size:13px;color:var(--cn-ink)">Version {{ v.version }}</strong>
         {% if v.is_active %}<span class="pr-tag pr-tag--on">In use</span>{% endif %}
         <span class="pr-mut">{{ v.created_at|slice(0,16) }}</span>
       </div>
