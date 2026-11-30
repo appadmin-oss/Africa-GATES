@@ -180,6 +180,10 @@ return [
             // Filtered per PAGE by the guard's own function (Permissions::canOpen) since the
             // console rebuild — see AdminNav. The shell itself reads console_shell() below.
             'admin_nav'         => \AfricaGates\Admin\Support\AdminNav::forRole((string) ($_SESSION['admin_role'] ?? '')),
+            // Whether this admin may open the error log, so a fault reference shown to them in a
+            // message becomes a link to its entry rather than a string to copy by hand.
+            'can_read_errors'   => isset($_SESSION['admin_role'])
+                && \AfricaGates\Admin\Support\Permissions::canOpen((string) $_SESSION['admin_role'], '/admin/errors'),
             'admin_role_label'  => isset($_SESSION['admin_role'])
                 ? \AfricaGates\Admin\Support\Permissions::label((string)$_SESSION['admin_role'])
                 : null,

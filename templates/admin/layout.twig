@@ -65,7 +65,7 @@ window.cnPage = (function () {
   {% include 'partials/csrf-fresh.twig' %}
 <link rel="stylesheet" href="{{ asset('/assets/css/components/photo-upload.css') }}">
 </head>
-<body class="cn" data-console{% if not shell.can_write %} data-readonly{% endif %}{% if shell.sidebar_closed %} data-side="closed"{% endif %}>
+<body class="cn" data-console{% if can_read_errors|default(false) %} data-errors{% endif %}{% if not shell.can_write %} data-readonly{% endif %}{% if shell.sidebar_closed %} data-side="closed"{% endif %}>
 
 <a href="#cnMain" class="cn-skip" data-skip-link>Skip to content</a>
 {% include 'admin/partials/nav-icons.twig' %}

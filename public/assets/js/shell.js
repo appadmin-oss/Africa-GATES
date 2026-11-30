@@ -403,6 +403,20 @@
   }
   document.addEventListener('ag:load', flashes);
 
+  /* One-tap copy for anything marked `data-ag-copy` (the error page's reference): a code
+     somebody has to retype off a phone screen into a support form is a code most people
+     never send. Delegated, so a swapped page needs nothing armed. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-ag-copy]');
+    if (!b || !navigator.clipboard) return;
+    e.preventDefault();
+    navigator.clipboard.writeText(b.getAttribute('data-ag-copy') || '').then(function () {
+      var was = b.textContent;
+      b.textContent = b.getAttribute('data-ag-copied') || 'Copied';
+      setTimeout(function () { b.textContent = was; }, 1400);
+    }, function () {});
+  });
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { boot(); flashes(); });
   else { boot(); flashes(); }
 

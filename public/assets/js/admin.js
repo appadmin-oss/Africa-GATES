@@ -110,6 +110,7 @@
       t.appendChild(x);
     }
     toasts.appendChild(t);
+    linkRefs(toasts);
     tLayout();
     // Two frames: one to lay it out below the edge, one to let it travel in.
     requestAnimationFrame(function () { requestAnimationFrame(function () { t.removeAttribute('data-state'); tLayout(); }); });
@@ -135,6 +136,48 @@
   }
   armToasts();
   document.addEventListener('cn:load', armToasts);
+
+  // ── A FAULT REFERENCE IS A WAY IN, NOT A STRING ─────────────────────────────
+  //
+  // Every refusal that hides a fault says "reference ABCD-2345". For staff who can read the
+  // error log that used to be text to copy, retype into /admin/errors and search — so nobody
+  // did, and the reference did nothing. It is now a link to the entry itself, with a copy
+  // button beside it for passing on; staff who cannot open the log get the copy button only.
+  // Shape as PublicFault::reference() mints it: 4+4 from its alphabet, at least one digit.
+  var REF = /\b([A-Z0-9]{4}-[A-Z0-9]{4})\b/g;
+  function linkRefs(root) {
+    var canRead = document.body.hasAttribute('data-errors');
+    (root || document).querySelectorAll('.cn-error__m, .cn-toast__m, .cn-note, .ad-flash, .ad-callout, [data-feedback-error]').forEach(function (box) {
+      if (box.hasAttribute('data-refs')) return;
+      box.setAttribute('data-refs', '');
+      var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [], n;
+      while ((n = walker.nextNode())) if (REF.test(n.nodeValue)) nodes.push(n);
+      nodes.forEach(function (t) {
+        var frag = document.createDocumentFragment(), last = 0, s = t.nodeValue, m;
+        REF.lastIndex = 0;
+        while ((m = REF.exec(s))) {
+          if (!/\d/.test(m[1])) continue;
+          frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+          var ref = m[1];
+          var a = document.createElement(canRead ? 'a' : 'span');
+          a.className = 'cn-ref'; a.textContent = ref;
+          if (canRead) { a.href = '/admin/errors?ref=' + encodeURIComponent(ref); a.title = 'Open what failed'; }
+          frag.appendChild(a);
+          var c = document.createElement('button');
+          c.type = 'button'; c.className = 'cn-ref__copy'; c.textContent = 'Copy';
+          c.setAttribute('data-ag-do', 'copy'); c.setAttribute('data-copy', ref);
+          c.setAttribute('aria-label', 'Copy reference ' + ref);
+          frag.appendChild(c);
+          last = m.index + ref.length;
+        }
+        frag.appendChild(document.createTextNode(s.slice(last)));
+        t.parentNode.replaceChild(frag, t);
+      });
+    });
+  }
+  linkRefs();
+  document.addEventListener('cn:load', function () { linkRefs(); });
+  window.agLinkRefs = linkRefs;
 
   // ── A VIEWER READS AND CHANGES NOTHING (rule 8) ─────────────────────────────
   //

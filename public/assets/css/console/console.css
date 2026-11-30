@@ -1191,3 +1191,12 @@ tr.ad-out > td { opacity: .62; }
 .cn-event-nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--cn-line-card);border-radius:999px;color:var(--cn-ink);font-size:var(--cn-fs-13);text-decoration:none}
 .cn-event-nav a[aria-current=page]{background:var(--cn-ink);color:var(--cn-panel)}
 .cn-event-nav a:focus-visible{outline:3px solid var(--cn-ink);outline-offset:3px}
+
+/* A fault reference inside a message: a link to its log entry (staff who can read the log)
+   and a copy button for passing it on (30 Nov 2026). */
+.cn-ref { font-family: var(--cn-mono); font-weight: 600; padding: 1px 6px; border-radius: var(--cn-r-6); background: color-mix(in srgb, currentColor 10%, transparent); text-decoration: none; }
+a.cn-ref:hover { text-decoration: underline; }
+.cn-ref__copy { margin-left: 4px; padding: 1px 8px; min-height: 24px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: var(--cn-r-pill); background: transparent; color: inherit; font: inherit; font-size: var(--cn-fs-12); cursor: pointer;
+  transition: transform var(--cn-dur-press) var(--cn-ease-out); }
+.cn-ref__copy:active { transform: scale(.96); }

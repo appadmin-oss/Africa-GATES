@@ -111,7 +111,8 @@
 
   {% if error_ref is defined and error_ref %}
     <div class="er__ref">
-      <p class="er__ref-l">{{ 'Your reference'|trans }} <code class="er__ref-code">{{ error_ref }}</code></p>
+      <p class="er__ref-l">{{ 'Your reference'|trans }} <code class="er__ref-code">{{ error_ref }}</code>
+        <button type="button" class="er__ref-copy" data-ag-copy="{{ error_ref }}" data-ag-copied="{{ 'Copied'|trans }}">{{ 'Copy'|trans }}</button></p>
       <p class="er__ref-p">{{ 'Quote it and we can find exactly what failed.'|trans }}
         <a href="/help?{{ {gee: 'support', q: ('Something went wrong. Reference '|trans) ~ error_ref}|url_encode }}">{{ 'Tell Gee'|trans }}</a> {{ 'or'|trans }}
         <a href="/support">{{ 'reach a person'|trans }}</a>.</p>
