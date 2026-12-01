@@ -344,6 +344,9 @@ final class DoorGreetingPlaysTest extends TestCase
         // does not exist.
         $twig->getEnvironment()->addFunction(new \Twig\TwigFunction(
             'asset', [\AfricaGates\Support\Assets::class, 'url']));
+        // And the one global it reads, as config/container.php defines it — unset, the
+        // page's json_encode ran with null flags and without the escaping production uses.
+        $twig->getEnvironment()->addGlobal('JSON_SAFE', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
 
         $ctrl = new DoorController($twig, new RateLimitService());
         $req = (new ServerRequestFactory())->createServerRequest('GET', '/door/' . $this->token);

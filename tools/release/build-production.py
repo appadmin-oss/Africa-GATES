@@ -10,7 +10,7 @@ out.mkdir(parents=True,exist_ok=True)
 dest=out/f'Africa-GATES-production-{head[:8]}-{release_date}.zip'
 stamp=datetime.fromtimestamp(int(subprocess.check_output(['git','show','-s','--format=%ct',head],cwd=root)),timezone.utc).timetuple()[:6]
 raw=subprocess.check_output(['git','archive','--format=tar',head],cwd=root)
-exclude_roots={'.github','.claude','docs','tests','tools','motion','vendor','node_modules','.phpunit.cache'}
+exclude_roots={'.github','.claude','docs','tests','tools','motion','vendor','node_modules','.phpunit.cache','deploy','handoff-2026-10-05','handoff-new-pages','handoff-oct-2026'}
 exclude_files={'.gitignore','.gitattributes','CLAUDE.md','HANDOFF.md','HANDOFF-CLAUDE-CODE.md','phpunit.xml','phpunit.xml.dist','composer.phar'}
 def include(name):
  p=PurePosixPath(name);parts=p.parts;leaf=p.name.lower()
@@ -27,11 +27,34 @@ with tarfile.open(fileobj=io.BytesIO(raw),mode='r:') as source:
  for m in source:
   if m.isfile() and include(m.name):files[m.name]=source.extractfile(m).read()
   elif m.issym() and include(m.name):raise RuntimeError('Review symlink before packaging: '+m.name)
-manifest=json.loads((root/'public/assets/dist/manifest.json').read_text())
-for name in ['assets/dist/manifest.json',manifest['file']]:files['public/'+name]=(root/'public'/name).read_bytes()
-manifest['mtime']=int(subprocess.check_output(['git','show','-s','--format=%ct',head],cwd=root))
-files['public/assets/dist/manifest.json']=(json.dumps(manifest,indent=4)+'\n').encode()
-notes=f'''Africa GATES production update — {release_date}\nSource commit: {head}\n\nThis archive contains committed application code, migrations, original public assets and the rebuilt CSS bundle.\nExcluded: Composer vendor/, real environment/secrets/credential files, Git metadata, development tools/tests/audit records, caches/logs/databases/user uploads, and rejected/unapproved utility artwork. .env.example is a configuration template, not a production secrets file.\n\nUpdate the existing project root, preserving the server's .env or secrets file, vendor directory and uploaded files. Keep the document root pointed at public/. No upload/delete synchronisation should remove server files omitted from this archive.\nIf dependencies are not already installed, run composer install --no-dev --optimize-autoloader using the included lockfile. Review and run php bin/console db:migrate against the configured production database using the normal deployment process. Ensure the web-server user can write the runtime var directories and public/uploads.\n\nIncludes the modular event editor, direct event cover uploads, searchable event directory, accessible stepped-form validation, and the latest branch event-team/map-link improvements. No extra event UX migration is required. Includes repaired nominee portrait selection and existing-upload backfill, authenticated member profile photos, correct WebP encoding, shared accessible upload controls, and effective host-limit feedback. Run php bin/console db:migrate to apply 2027_04_30_account_and_nominee_photos.php before verifying member photo uploads. The shared homepage image selector uses existing default covers where unapproved utility artwork is absent. The previous complete test suite retained known failures documented in the source repository; this archive is not a claim that every outstanding defect has been resolved.\n'''
+# The old CSS bundle (public/assets/dist) was retired; ship it only where a tree still has one.
+dist=root/'public/assets/dist/manifest.json'
+if dist.is_file():
+ manifest=json.loads(dist.read_text())
+ for name in ['assets/dist/manifest.json',manifest['file']]:files['public/'+name]=(root/'public'/name).read_bytes()
+ manifest['mtime']=int(subprocess.check_output(['git','show','-s','--format=%ct',head],cwd=root))
+ files['public/assets/dist/manifest.json']=(json.dumps(manifest,indent=4)+'\n').encode()
+notes=f'''Africa GATES production update — {release_date}
+Source commit: {head}
+
+This archive contains the committed application code, migrations, templates, public assets
+(with their current minified twins in public/assets/min) and the interview browser extension.
+Excluded: Composer vendor/, real environment/secrets/credential files, Git metadata, development
+tools/tests/docs/design handoffs, caches/logs/databases/user uploads, and unapproved utility artwork.
+.env.example is a configuration template, not a production secrets file.
+
+Requires PHP 8.4 or newer (composer.json and the locked Symfony 8 packages need it).
+
+1. Upload over the existing project root, preserving the server's .env (or secrets file),
+   vendor/ directory and uploaded files. Keep the document root pointed at public/.
+   Do not let the upload delete server files that are absent from this archive.
+2. Install dependencies from the included lockfile:
+     composer install --no-dev --optimize-autoloader
+3. Apply database migrations:
+     php bin/console db:migrate
+4. Make sure the web-server user can write var/cache, var/data, var/logs, var/sessions,
+   var/uploads and public/uploads.
+'''
 files['DEPLOYMENT-NOTES.txt']=notes.encode()
 files['PRODUCTION-MANIFEST.json']=json.dumps({'commit':head,'packaged_date':release_date,'files':{name:hashlib.sha256(data).hexdigest() for name,data in sorted(files.items())}},indent=2).encode()
 with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:

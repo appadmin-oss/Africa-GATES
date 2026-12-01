@@ -297,9 +297,19 @@ final class MoneyTargetDisplayTest extends TestCase
     public function test_the_pop_up_shows_a_built_in_picture_when_nobody_uploaded_one(): void
     {
         $art = static fn (string $k): string => \AfricaGates\Services\SiteNotice::art($k);
-        $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art(''), 'the default is the app-style megaphone');
-        $this->assertSame('/assets/img/spark/trophy-house.svg', $art('trophy-house'));
-        $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art('../../etc'), 'an unknown choice reached an img src');
+        // The default is seasonal (1 Dec – 6 Jan is the tree), so pin the clock: unpinned,
+        // this case failed every December for everybody with nothing changed.
+        Carbon::setTestNow('2026-06-15 12:00:00');
+        try {
+            $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art(''), 'the default is the app-style megaphone');
+            $this->assertSame('/assets/img/spark/trophy-house.svg', $art('trophy-house'));
+            $this->assertSame('/assets/img/spark/megaphone-bold.svg', $art('../../etc'), 'an unknown choice reached an img src');
+            Carbon::setTestNow('2026-12-10 12:00:00');
+            $this->assertSame('/assets/img/spark/xmas-tree.webp', $art(''), 'the festive default is the tree');
+            $this->assertSame('/assets/img/spark/trophy-house.svg', $art('trophy-house'), 'a chosen picture is honoured in December');
+        } finally {
+            Carbon::setTestNow();
+        }
         $card = \AfricaGates\Services\Announcements\Announcements::card((object) ['id' => 1, 'updated_at' => 'x', 'title' => 'Vote now', 'line' => '',
             'image' => '/assets/img/a.gif', 'image_alt' => 'A gift', 'art' => 'trophy-house', 'action_url' => null, 'action_label' => '', 'later_label' => null]);
         $this->assertNull($card['art'], 'an uploaded image is replaced');

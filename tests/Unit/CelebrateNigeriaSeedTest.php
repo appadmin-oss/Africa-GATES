@@ -76,7 +76,7 @@ final class CelebrateNigeriaSeedTest extends TestCase
         $this->cycle = (int) DB::table('gates_award_cycles')->insertGetId([
             'programme_id' => $this->programme, 'year' => 2026, 'status' => 'nominations',
             'nominations_open'  => '2026-09-01 00:00:00',
-            'nominations_close' => '2026-11-30 23:59:59',
+            'nominations_close' => gmdate('Y-m-d H:i:s', time() + 60 * 86400),
         ]);
 
         foreach (['choral' => 'Choral', 'business' => 'Business', 'impact' => 'Impact'] as $slug => $title) {
