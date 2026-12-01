@@ -43,17 +43,20 @@ Excluded: Composer vendor/, real environment/secrets/credential files, Git metad
 tools/tests/docs/design handoffs, caches/logs/databases/user uploads, and unapproved utility artwork.
 .env.example is a configuration template, not a production secrets file.
 
-Requires PHP 8.4 or newer (composer.json and the locked Symfony 8 packages need it).
+Requires PHP 8.4 or newer (cPanel → Select PHP Version / MultiPHP Manager).
 
-1. Upload over the existing project root, preserving the server's .env (or secrets file),
-   vendor/ directory and uploaded files. Keep the document root pointed at public/.
-   Do not let the upload delete server files that are absent from this archive.
-2. Install dependencies from the included lockfile:
-     composer install --no-dev --optimize-autoloader
-3. Apply database migrations:
-     php bin/console db:migrate
-4. Make sure the web-server user can write var/cache, var/data, var/logs, var/sessions,
-   var/uploads and public/uploads.
+NO SSH NEEDED — every step is done through the file manager or a browser:
+1. Upload this zip to the project root in cPanel File Manager and Extract it, letting it
+   overwrite existing files. Keep the server's .env, vendor/ folder and public/uploads/.
+   Do not delete server files that are absent from this archive.
+2. vendor/: composer.lock is unchanged since 11 Sep 2026, so the vendor/ folder already on
+   the server is the right one — leave it in place. (Only a brand-new server needs a
+   vendor/ uploaded from a machine that ran composer install --no-dev.)
+3. Apply the database changes in a browser: put a long random SETUP_TOKEN=... line in .env
+   (File Manager → Edit), open https://YOUR-SITE/__setup/migrate?token=THAT-TOKEN and let
+   it auto-continue until it says DONE, then delete the SETUP_TOKEN line again.
+   https://YOUR-SITE/__setup/status?token=THAT-TOKEN lists anything still pending.
+4. Check https://YOUR-SITE/ping — its "rev" should start with the source commit above.
 '''
 files['DEPLOYMENT-NOTES.txt']=notes.encode()
 files['PRODUCTION-MANIFEST.json']=json.dumps({'commit':head,'packaged_date':release_date,'files':{name:hashlib.sha256(data).hexdigest() for name,data in sorted(files.items())}},indent=2).encode()
