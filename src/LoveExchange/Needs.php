@@ -110,6 +110,62 @@ final class Needs
         return self::storeAsk($v, $ipHash);
     }
 
+    /** How a request came in (plan §3.1). VARCHAR on the row, the words held here. */
+    public const CHANNELS = [
+        'self'      => 'Asked by the person',
+        'assisted'  => 'Registered with them by station staff',
+        'nominated' => 'Nominated by a neighbour',
+    ];
+
+    /**
+     * A request registered by station staff (the /stations console): ASSISTED, with the person
+     * beside them or on the phone, or a NOMINATION, made by a neighbour on someone's behalf.
+     *
+     * Assisted: the person gives consent in their own words, and staff write them down — a tick
+     * box ticked by somebody else is not anybody's consent. Nominated: the nominator is
+     * recorded, and the need waits at intake ({@see consent()}) until the person themselves
+     * agrees; it cannot be checked before that.
+     *
+     * @param array<string,mixed> $in the ask fields, plus consent_words (assisted) or nominated_by (nominated)
+     * @return array{ok:true, ref:string, token:string, lex_id:string}|array{ok:false, errors:array<string,string>}
+     */
+    public static function register(array $in, string $channel, string $actor): array
+    {
+        if (!in_array($channel, ['assisted', 'nominated'], true)) return ['ok' => false, 'errors' => ['channel' => 'Choose whether you are registering it with the person or from a nomination.']];
+        $e = self::validateAsk(['agree' => '1'] + $in);
+        $words = self::line($in['consent_words'] ?? '');
+        $by = self::line($in['nominated_by'] ?? '');
+        if ($channel === 'assisted' && mb_strlen($words) < 8) $e['consent_words'] = 'Write down, in their words, what the person agreed to — for example “Yes, the station may call me about the uniform”.';
+        if ($channel === 'nominated' && mb_strlen($by) < 3) $e['nominated_by'] = 'Who nominated them — a name and a phone number, so the station can go back to them.';
+        if ($e) return ['ok' => false, 'errors' => $e];
+        $r = self::storeAsk(self::askValues($in), null, $channel, $actor, $channel === 'nominated' ? mb_substr($by, 0, 200) : null,
+            $channel === 'assisted' ? $words : null);
+        return $r;
+    }
+
+    /**
+     * The person a NOMINATION is for has said yes, in their own words. Until this, nothing beyond
+     * intake happens to it (no check, no publication).
+     *
+     * @return array{0:bool,1:string}
+     */
+    public static function consent(int $needId, string $words, string $actor): array
+    {
+        $words = self::line($words);
+        if (mb_strlen($words) < 8) return [false, 'Write down what they agreed to, in their words.'];
+        $n = DB::table(Tables::NEEDS)->where('id', $needId)->first();
+        if (!$n) return [false, 'That request no longer exists.'];
+        if (($n->consent_at ?? null) !== null) return [true, 'They had already agreed.'];
+        $now = Carbon::now()->toDateTimeString();
+        $done = DB::table(Tables::NEEDS)->where('id', $needId)->whereNull('consent_at')->update(['consent_at' => $now, 'updated_at' => $now]) > 0;
+        if (!$done) return [true, 'They had already agreed.'];
+        if (($n->receiver_id ?? null) !== null) {
+            DB::table(Tables::RECEIVERS)->where('id', (int) $n->receiver_id)->whereNull('consent_contact_at')->update(['consent_contact_at' => $now]);
+        }
+        self::event($n, 'need.consented', (string) $n->status, (string) $n->status, $actor, $words);
+        return [true, 'Their consent is recorded. The request can be checked now.'];
+    }
+
     /** @param array<string,mixed> $in @return array<string,string> field => how to fix it; empty when it would be accepted */
     public static function validateAsk(array $in): array
     {
@@ -143,17 +199,28 @@ final class Needs
         ];
     }
 
-    /** @param array<string,mixed> $v @return array{ok:true, ref:string, token:string} */
-    private static function storeAsk(array $v, ?string $ipHash): array
+    /**
+     * @param array<string,mixed> $v
+     * @param ?string $consentWords what an assisted person agreed to, in their words (kept in the event log)
+     * @return array{ok:true, ref:string, token:string, lex_id:string}
+     */
+    private static function storeAsk(array $v, ?string $ipHash, string $channel = 'self', ?string $registeredBy = null,
+                                     ?string $nominatedBy = null, ?string $consentWords = null): array
     {
         $token = bin2hex(random_bytes(24));
         $ref   = self::newRef(Tables::NEEDS, 'LX');
         $now   = Carbon::now()->toDateTimeString();
-        $lex   = DB::transaction(static function () use ($v, $ipHash, $token, $ref, $now): string {
-            $receiver = Receivers::findOrCreate($v['station_id'], $v['name'], $v['phone'], $v['email'], 'self', null);
+        // A person asking for themselves, or with staff beside them, has agreed by asking; a
+        // nomination has not, and waits for consent() (column added by 2027_06_17).
+        $consent = SchemaHas::column(Tables::NEEDS, 'consent_at') ? ['consent_at' => $channel === 'nominated' ? null : $now] : [];
+        $lex   = DB::transaction(static function () use ($v, $ipHash, $token, $ref, $now, $channel, $registeredBy, $nominatedBy, $consentWords, $consent): string {
+            $receiver = Receivers::findOrCreate($v['station_id'], $v['name'], $v['phone'], $v['email'], $channel, $registeredBy);
+            if ($nominatedBy !== null) {
+                DB::table(Tables::RECEIVERS)->where('id', $receiver)->whereNull('nominated_by')->update(['nominated_by' => $nominatedBy]);
+            }
             $lex = Ids::next(Ids::NEED);
-            DB::table(Tables::NEEDS)->insert([
-                'ref' => $ref, 'lex_id' => $lex, 'receiver_id' => $receiver, 'channel' => 'self',
+            DB::table(Tables::NEEDS)->insert($consent + [
+                'ref' => $ref, 'lex_id' => $lex, 'receiver_id' => $receiver, 'channel' => $channel, 'registered_by' => $registeredBy,
                 'station_id' => $v['station_id'], 'kind' => $v['kind'],
                 'summary' => $v['summary'], 'detail' => $v['detail'] !== '' ? $v['detail'] : null,
                 'name' => $v['name'], 'phone' => $v['phone'], 'email' => $v['email'] !== '' ? $v['email'] : null,
@@ -161,8 +228,9 @@ final class Needs
                 'owner_token_hash' => hash('sha256', $token), 'ip_hash' => $ipHash,
                 'created_at' => $now,
             ]);
-            Events::record('need', $lex, 'need.registered', null, self::ST_SUBMITTED, 'receiver', '', ['channel' => 'self'],
-                ['station' => self::stationCode($v['station_id']), 'kind' => $v['kind']]);
+            Events::record('need', $lex, 'need.registered', null, self::ST_SUBMITTED, $registeredBy ?? 'receiver',
+                (string) ($consentWords ?? ''), array_filter(['channel' => $channel, 'nominated_by' => $nominatedBy]),
+                ['station' => self::stationCode($v['station_id']), 'kind' => $v['kind'], 'channel' => $channel]);
             return $lex;
         });
         return ['ok' => true, 'ref' => $ref, 'token' => $token, 'lex_id' => $lex];
@@ -183,31 +251,48 @@ final class Needs
      *
      * @return array{0:bool,1:string}
      */
-    public static function check(int $needId, int $adminId, bool $larger = false): array
+    public static function check(int $needId, int|string $who, bool $larger = false): array
     {
+        // WHO checked is a SUBJECT: `gates:admin:7` from the admin console (an int is that), or
+        // `gates:user:41` from the /stations console. Separation compares subjects, because
+        // admin 7 and member 7 are different people with the same number.
+        [$subject, $hostId] = is_int($who) ? ['gates:admin:' . $who, $who] : [$who, null];
         $n = DB::table(Tables::NEEDS)->where('id', $needId)->first();
         if (!$n) return [false, 'That request no longer exists.'];
+        if (property_exists($n, 'consent_at') && $n->consent_at === null && in_array($n->status, [self::ST_SUBMITTED, self::ST_FIRST], true)) {
+            return [false, 'The person this is for has not agreed to it yet. Record their consent first.'];
+        }
         $now = Carbon::now()->toDateTimeString();
         $isLarger = (bool) $n->larger || $larger;
+        $subj = SchemaHas::column(Tables::NEEDS, 'first_check_subject');
+        // Whoever REGISTERED it may check it, never approve it alone: a second person always does.
+        $registeredIt = ($n->registered_by ?? null) !== null && (string) $n->registered_by === $subject;
 
         if ($n->status === self::ST_SUBMITTED) {
-            $next = $isLarger ? self::ST_FIRST : self::ST_CHECKED;
-            $set = ['status' => $next, 'larger' => $isLarger ? 1 : 0, 'first_check_by' => $adminId, 'first_check_at' => $now, 'updated_at' => $now];
+            $next = ($isLarger || $registeredIt) ? self::ST_FIRST : self::ST_CHECKED;
+            $set = ['status' => $next, 'larger' => $isLarger ? 1 : 0, 'first_check_by' => $hostId, 'first_check_at' => $now, 'updated_at' => $now]
+                + ($subj ? ['first_check_subject' => $subject] : []);
             if ($next === self::ST_CHECKED) $set += self::publication($n, $now);
             $done = DB::table(Tables::NEEDS)->where('id', $needId)->where('status', self::ST_SUBMITTED)->update($set) > 0;
             if (!$done) return [false, 'Somebody changed it a moment ago — reload the queue.'];
-            self::event($n, $next === self::ST_CHECKED ? 'need.published' : 'need.checked', $n->status, $next, self::staff($adminId),
+            self::event($n, $next === self::ST_CHECKED ? 'need.published' : 'need.checked', $n->status, $next, $subject,
                 '', $next === self::ST_CHECKED ? ['public_ref' => $set['public_ref'] ?? null] : []);
-            return [true, $isLarger ? 'Checked once. A larger need waits for a second coordinator.' : self::publishedWords()];
+            if ($next === self::ST_CHECKED) return [true, self::publishedWords()];
+            return [true, $isLarger ? 'Checked once. A larger need waits for a second coordinator.'
+                                    : 'Checked once. You registered it, so a second person approves it.'];
         }
         if ($n->status === self::ST_FIRST) {
             // Two PEOPLE, not two clicks: the second check is worth nothing from the first checker.
-            if ((int) $n->first_check_by === $adminId) return [false, 'A second coordinator has to check a larger need — not the one who checked it first.'];
+            $first = $n->first_check_subject ?? null;
+            if ($first === null && $n->first_check_by !== null) $first = 'gates:admin:' . (int) $n->first_check_by;
+            if ($first === $subject) return [false, 'A second coordinator has to check a larger need — not the one who checked it first.'];
+            if ($registeredIt) return [false, 'You registered this request, so somebody else approves it.'];
             $pub = self::publication($n, $now);
             $done = DB::table(Tables::NEEDS)->where('id', $needId)->where('status', self::ST_FIRST)
-                ->update(['status' => self::ST_CHECKED, 'second_check_by' => $adminId, 'second_check_at' => $now, 'updated_at' => $now] + $pub) > 0;
+                ->update(['status' => self::ST_CHECKED, 'second_check_by' => $hostId, 'second_check_at' => $now, 'updated_at' => $now]
+                    + ($subj ? ['second_check_subject' => $subject] : []) + $pub) > 0;
             if (!$done) return [false, 'Somebody changed it a moment ago — reload the queue.'];
-            self::event($n, 'need.published', self::ST_FIRST, self::ST_CHECKED, self::staff($adminId), '', ['public_ref' => $pub['public_ref'] ?? null]);
+            self::event($n, 'need.published', self::ST_FIRST, self::ST_CHECKED, $subject, '', ['public_ref' => $pub['public_ref'] ?? null]);
             return [true, 'Second check done. ' . self::publishedWords()];
         }
         return [false, 'Only a request waiting for its check can be checked.'];
@@ -446,20 +531,30 @@ final class Needs
     // ── the console's reads ──────────────────────────────────────────────────────────
 
     /** @return array<string,int> */
-    public static function counts(): array
+    /** @param ?list<int> $stationIds only these stations (the /stations console); null for all */
+    public static function counts(?array $stationIds = null): array
     {
         if (!self::ready()) return [];
         $out = [];
-        foreach (DB::table(Tables::NEEDS)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->get() as $r) $out[(string) $r->status] = (int) $r->n;
+        $q = DB::table(Tables::NEEDS)->selectRaw('status, COUNT(*) AS n');
+        if ($stationIds !== null) $q->whereIn('station_id', $stationIds === [] ? [0] : $stationIds);
+        foreach ($q->groupBy('status')->get() as $r) $out[(string) $r->status] = (int) $r->n;
         return $out;
     }
 
-    /** @return list<object> needs in the given statuses, with their station and offers */
-    public static function queue(array $statuses): array
+    /**
+     * @param ?list<int> $stationIds only these stations (the /stations console); null for all.
+     *   An EMPTY list is nothing at all, never everything: a person whose roles cover no station
+     *   must not see the whole programme because a filter had nothing in it.
+     * @return list<object> needs in the given statuses, with their station and offers
+     */
+    public static function queue(array $statuses, ?array $stationIds = null): array
     {
         if (!self::ready()) return [];
-        $rows = DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
-            ->whereIn('n.status', $statuses)->orderBy('n.created_at')->limit(300)
+        $q = DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
+            ->whereIn('n.status', $statuses);
+        if ($stationIds !== null) $q->whereIn('n.station_id', $stationIds === [] ? [0] : $stationIds);
+        $rows = $q->orderBy('n.created_at')->limit(300)
             ->get(['n.*', 's.name as station', 's.code as station_code'])->all();
         $offers = [];
         if ($rows) {
@@ -472,6 +567,8 @@ final class Needs
             $r->status_words = self::STATUS_WORDS[$r->status] ?? $r->status;
             $r->category_label = self::CATEGORIES[$r->category ?? ''] ?? null;
             $r->urgency_label = self::URGENCIES[$r->urgency ?? ''] ?? null;
+            $r->channel_label = self::CHANNELS[$r->channel ?? 'self'] ?? null;
+            $r->awaiting_consent = property_exists($r, 'consent_at') && $r->consent_at === null;
         }
         return $rows;
     }

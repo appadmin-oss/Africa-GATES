@@ -1,0 +1,157 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/{code} — one Love Station's queue (LoveExchange\Http\StationsController). Every
+  control here is also checked by the server (Stations::may, Stations::ceiling, Needs::check);
+  the page only leaves out what the server would refuse. Names and numbers are private to the
+  station: the page is noindex and sends no referrer.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: (station.display_name ?: station.name), back: '/stations'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ station.display_name ?: station.name }}</h1>
+    <p class="lxf__lede"><span class="lxf__need-ref">LEX-ST-{{ station.code }}</span> · {{ station.area }} · {{ my_roles|join(', ') }}</p>
+    <p class="lxf__meta">{{ 'You can approve: %w%.'|trans({'%w%': ceiling_words}) }}{% if not operations_open %} {{ 'Full operations are off: checked requests are not public yet.'|trans }}{% endif %}</p>
+  </header>
+
+  {% if flash_ok %}<p class="lxf__ok" role="status">{{ flash_ok }}</p>{% endif %}
+  {% if flash_error %}<p class="ag-err" role="alert">{{ flash_error }}</p>{% endif %}
+  {% if made %}
+    <section class="lxf__card" aria-labelledby="lxsMade">
+      <h2 id="lxsMade" class="lxf__h2">{{ 'Give the person their private link'|trans }}</h2>
+      <p class="lxf__p">{{ 'It is shown once. With it they follow the request and say thank you when help arrives; nobody else can close it.'|trans }}</p>
+      <p class="lxf__link-ref">{{ made.path }}</p>
+      {% if made.channel == 'nominated' %}<p class="lxf__p">{{ 'This is a nomination: call the person, and record their consent before it can be checked.'|trans }}</p>{% endif %}
+    </section>
+  {% endif %}
+
+  <nav aria-label="{{ 'Queue'|trans }}">
+    <ul class="lxf__filters" role="list" data-tabs="stations">
+      {% for k, l in tabs %}
+        {% if k != 'register' or can.register %}
+          <li><a href="/stations/{{ station.code|lower }}?tab={{ k }}"{% if tab == k %} aria-current="page"{% endif %}>{{ l|trans }}{% if counts[k]|default(0) > 0 %} ({{ counts[k] }}){% endif %}</a></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </nav>
+
+  {% if tab == 'register' %}
+    {% if can.register %}
+    <section class="lxf__card" aria-labelledby="lxsReg">
+      <h2 id="lxsReg" class="lxf__h2">{{ 'Register a request'|trans }}</h2>
+      <p class="lxf__p">{{ 'With the person beside you or on the phone, or from a neighbour’s nomination. A nomination waits until the person agrees.'|trans }}</p>
+      <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <input type="hidden" name="do" value="register"><input type="hidden" name="tab" value="register">
+        <fieldset class="lxf__row">
+          <legend class="ag-label">{{ 'How it came in'|trans }}</legend>
+          <label class="lxf__check"><input type="radio" name="channel" value="assisted"{% if reg_old.channel|default('assisted') == 'assisted' %} checked{% endif %}> <span>{{ 'With the person'|trans }}</span></label>
+          <label class="lxf__check"><input type="radio" name="channel" value="nominated"{% if reg_old.channel|default('') == 'nominated' %} checked{% endif %}> <span>{{ 'A neighbour nominated them'|trans }}</span></label>
+          {% if reg_errors.channel is defined %}<p class="ag-err" role="alert">{{ reg_errors.channel }}</p>{% endif %}
+        </fieldset>
+        {% for f in [
+          {name: 'kind', label: 'What kind of help', type: 'select'},
+          {name: 'summary', label: 'In a few words — what neighbours will see (no names or numbers)', type: 'text'},
+          {name: 'detail', label: 'Anything the station should know (private)', type: 'textarea'},
+          {name: 'name', label: 'Their name', type: 'text'},
+          {name: 'phone', label: 'Their phone number', type: 'tel'},
+          {name: 'email', label: 'Their email (optional)', type: 'email'},
+          {name: 'consent_words', label: 'With the person: what they agreed to, in their words', type: 'text'},
+          {name: 'nominated_by', label: 'A nomination: who nominated them (name and phone)', type: 'text'},
+        ] %}
+          <div class="lxf__row">
+            <label class="ag-label" for="lxs-{{ f.name }}">{{ f.label|trans }}</label>
+            {% if f.type == 'select' %}
+              <span class="ag-field"{% if reg_errors[f.name] is defined %} data-invalid{% endif %}><select id="lxs-{{ f.name }}" name="{{ f.name }}">
+                <option value="">{{ 'Choose one'|trans }}</option>
+                {% for k, label in kinds %}<option value="{{ k }}"{% if reg_old.kind|default('') == k %} selected{% endif %}>{{ label|trans }}</option>{% endfor %}
+              </select></span>
+            {% elseif f.type == 'textarea' %}
+              <textarea class="ag-field" id="lxs-{{ f.name }}" name="{{ f.name }}" maxlength="2000">{{ reg_old[f.name]|default('') }}</textarea>
+            {% else %}
+              <span class="ag-field"{% if reg_errors[f.name] is defined %} data-invalid{% endif %}><input id="lxs-{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ reg_old[f.name]|default('') }}"{% if reg_errors[f.name] is defined %} aria-invalid="true" aria-describedby="lxs-{{ f.name }}-err"{% endif %}></span>
+            {% endif %}
+            {% if reg_errors[f.name] is defined %}<p class="ag-err" id="lxs-{{ f.name }}-err" role="alert">{{ reg_errors[f.name] }}</p>{% endif %}
+          </div>
+        {% endfor %}
+        {% if reg_errors.station_id is defined %}<p class="ag-err" role="alert">{{ reg_errors.station_id }}</p>{% endif %}
+        <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'Register it'|trans }}</button>
+      </form>
+    </section>
+    {% endif %}
+  {% elseif rows is empty %}
+    <p class="lxf__empty">{{ (tab == 'check' ? 'Nothing waiting to be checked at this station.' : 'Nothing here yet.')|trans }}</p>
+  {% else %}
+    {% for n in rows %}
+      <section class="lxf__card" aria-label="{{ n.lex_id ?: n.ref }}">
+        <h2 class="lxf__h2">{{ n.summary }}</h2>
+        <p class="lxf__meta"><span class="lxf__need-ref">{{ n.lex_id ?: n.ref }}</span>{% if n.public_ref %} · <span class="lxf__need-ref">{{ n.public_ref }}</span>{% endif %} · {{ n.kind_label }} · {{ n.status_words }}</p>
+        <p class="lxf__p">{{ n.name }} · {{ n.phone }}{% if n.email %} · {{ n.email }}{% endif %} · {{ n.channel_label }}</p>
+        {% if n.detail %}<p class="lxf__p">{{ n.detail }}</p>{% endif %}
+        {% if n.category_label %}<p class="lxf__meta">{{ n.category_label }} · {{ n.urgency_label }}{% if n.value_minor is not null %} · {{ 'about'|trans }} ₦{{ (n.value_minor // 100)|number_format }}{% endif %}</p>{% endif %}
+        {% if n.decline_reason %}<p class="lxf__meta">{{ 'Declined because:'|trans }} {{ n.decline_reason }}</p>{% endif %}
+
+        {% if n.awaiting_consent and can.consent %}
+          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
+            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="consent"><input type="hidden" name="id" value="{{ n.id }}">
+            <label class="ag-label" for="lxsc{{ n.id }}">{{ 'Nominated: what the person agreed to, in their words'|trans }}</label>
+            <span class="ag-field"><input id="lxsc{{ n.id }}" name="words" required minlength="8"></span>
+            <button class="ag-btn" type="submit">{{ 'Record their consent'|trans }}</button>
+          </form>
+        {% endif %}
+
+        {% if can.categorise and n.status not in ['closed', 'declined', 'withdrawn'] %}
+          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
+            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="categorise"><input type="hidden" name="id" value="{{ n.id }}">
+            <label class="ag-label" for="lxsk{{ n.id }}">{{ 'Category'|trans }}</label>
+            <span class="ag-field"><select id="lxsk{{ n.id }}" name="category" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span>
+            <label class="ag-label" for="lxsu{{ n.id }}">{{ 'Urgency'|trans }}</label>
+            <span class="ag-field"><select id="lxsu{{ n.id }}" name="urgency" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in urgencies %}<option value="{{ k }}"{% if n.urgency == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span>
+            <label class="ag-label" for="lxsv{{ n.id }}">{{ 'Estimated cost in naira (optional)'|trans }}</label>
+            <span class="ag-field"><input id="lxsv{{ n.id }}" name="value_naira" inputmode="numeric" value="{{ n.value_minor is not null ? n.value_minor // 100 : '' }}"></span>
+            <button class="ag-btn" type="submit">{{ 'Save category'|trans }}</button>
+          </form>
+        {% endif %}
+
+        {% if can.check and not n.awaiting_consent and n.status in ['submitted', 'first_checked'] %}
+          {% if n.status == 'first_checked' and n.first_check_subject == me %}
+            <p class="lxf__meta">{{ 'You checked this. Somebody else approves it.'|trans }}</p>
+          {% else %}
+            <form method="post" action="/stations/{{ station.code|lower }}">
+              <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+              <input type="hidden" name="do" value="check"><input type="hidden" name="id" value="{{ n.id }}">
+              <button class="ag-btn ag-btn--primary" type="submit">{{ (n.status == 'submitted' ? 'I met them and checked it' : 'Approve it')|trans }}</button>
+            </form>
+          {% endif %}
+        {% endif %}
+
+        {% if can.handover and n.status == 'matched' %}
+          <form method="post" action="/stations/{{ station.code|lower }}">
+            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="handover"><input type="hidden" name="id" value="{{ n.id }}">
+            <button class="ag-btn ag-btn--primary" type="submit">{{ 'Handed over at the station'|trans }}</button>
+          </form>
+        {% endif %}
+
+        {% if can.decline and n.status in ['submitted', 'first_checked', 'checked'] %}
+          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
+            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="decline"><input type="hidden" name="id" value="{{ n.id }}">
+            <label class="ag-label" for="lxsd{{ n.id }}">{{ 'Why not — the person reads this'|trans }}</label>
+            <span class="ag-field"><input id="lxsd{{ n.id }}" name="reason" required minlength="4"></span>
+            <button class="ag-btn" type="submit">{{ 'Decline'|trans }}</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

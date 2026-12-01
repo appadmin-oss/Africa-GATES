@@ -846,6 +846,8 @@ return [
     \AfricaGates\LoveExchange\Port\Audit::class => fn(ContainerInterface $c) => new \AfricaGates\LoveExchange\Host\GatesAudit($c->get(\AfricaGates\Admin\Services\AuditService::class)),
     \AfricaGates\LoveExchange\Http\PublicController::class => fn(ContainerInterface $c)=>new \AfricaGates\LoveExchange\Http\PublicController($c->get(Twig::class),
         $c->get(\AfricaGates\LoveExchange\Port\Throttle::class), $c->get(\AfricaGates\LoveExchange\Port\Mailer::class), $c->get(\AfricaGates\LoveExchange\Port\Identity::class)),
+    \AfricaGates\LoveExchange\Http\StationsController::class => fn(ContainerInterface $c)=>new \AfricaGates\LoveExchange\Http\StationsController($c->get(Twig::class),
+        $c->get(\AfricaGates\LoveExchange\Port\Identity::class)),
     \AfricaGates\LoveExchange\Http\ConsoleController::class => fn(ContainerInterface $c)=>new \AfricaGates\LoveExchange\Http\ConsoleController($c->get(Twig::class),
         $c->get(\AfricaGates\LoveExchange\Port\Audit::class), $c->get(\AfricaGates\LoveExchange\Port\Identity::class)),
     \AfricaGates\Controllers\VolunteerController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\VolunteerController($c->get(Twig::class), $c->get(UserAccountService::class), $c->get(OtpService::class)),

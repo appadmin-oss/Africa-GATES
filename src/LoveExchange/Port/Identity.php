@@ -21,4 +21,17 @@ interface Identity
 
     /** @return array{subject:string, email:string, verified:bool}|null the signed-in member */
     public function member(): ?array;
+
+    /**
+     * Was this sign-in proved by something stronger than a password alone — a passkey, or a
+     * code emailed to the address the role is given to — recently enough to trust? Privileged
+     * station roles (Roles::PRIVILEGED) need it (plan §2.2).
+     */
+    public function strong(): bool;
+
+    /**
+     * Start proving it: send whatever the host sends (an emailed code) and return the page that
+     * asks for it, which comes back to $next once proved.
+     */
+    public function stepUp(string $next): string;
 }

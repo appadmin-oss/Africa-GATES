@@ -115,6 +115,30 @@ final class LoveExchangeAdminTest extends TestCase
         $this->assertSame('checked', DB::table('lx_needs')->where('id', $id)->value('status'));
     }
 
+    public function test_staff_give_a_station_role_to_an_address_and_take_it_away_with_a_reason(): void
+    {
+        $ayobo = (int) DB::table('lx_stations')->where('slug', 'ayobo')->value('id');
+        $this->act(['do' => 'grant', 'email' => 'Manager@Example.org', 'role' => \AfricaGates\LoveExchange\Roles::MANAGER, 'place' => 'station:' . $ayobo, 'tab' => 'check']);
+        $this->assertTrue(\AfricaGates\LoveExchange\Roles::can('manager@example.org', \AfricaGates\LoveExchange\Roles::MANAGER, $ayobo));
+        $page = $this->page('check');
+        $this->assertStringContainsString('manager@example.org', $page);
+        $this->assertStringContainsString('Ayobo station', $page);
+        $role = DB::table('lx_roles')->first();
+        $this->assertSame('gates:admin:7', $role->granted_by);
+        $this->assertSame(1, DB::table('gates_audit_log')->where('action', 'love_exchange.grant')->count());
+
+        // A Station Manager is given for ONE station, never the whole programme.
+        $prog = (int) DB::table('lx_programmes')->value('id');
+        $this->act(['do' => 'grant', 'email' => 'x@example.org', 'role' => \AfricaGates\LoveExchange\Roles::MANAGER, 'place' => 'programme:' . $prog, 'tab' => 'check']);
+        $this->assertSame(1, DB::table('lx_roles')->count());
+
+        $this->act(['do' => 'revoke', 'id' => (string) $role->id, 'reason' => '', 'tab' => 'check']);
+        $this->assertNull(DB::table('lx_roles')->where('id', $role->id)->value('revoked_at'), 'no reason, no revoke');
+        $this->act(['do' => 'revoke', 'id' => (string) $role->id, 'reason' => 'Moved away.', 'tab' => 'check']);
+        $this->assertFalse(\AfricaGates\LoveExchange\Roles::can('manager@example.org', \AfricaGates\LoveExchange\Roles::MANAGER, $ayobo));
+        $this->assertStringNotContainsString('manager@example.org', $this->page('check'));
+    }
+
     public function test_a_viewer_can_look_but_not_change_anything(): void
     {
         $r = $this->ask('A ride to the clinic on Tuesday', 'time');

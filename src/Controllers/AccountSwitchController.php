@@ -54,7 +54,7 @@ final class AccountSwitchController
         if (!$user) return $this->to($res, '/account/login');
         $q = $req->getQueryParams();
         $for = (string) ($q['for'] ?? '');
-        if (!in_array($for, ['admin', 'judge', 'console', 'org'], true)) return $this->to($res, '/account');
+        if (!in_array($for, ['admin', 'judge', 'console', 'org', 'stations'], true)) return $this->to($res, '/account');
         $note = $_SESSION['acct_confirm_note'] ?? null;
         $error = $_SESSION['acct_confirm_error'] ?? null;
         unset($_SESSION['acct_confirm_note'], $_SESSION['acct_confirm_error']);
@@ -64,7 +64,7 @@ final class AccountSwitchController
             'masked' => $this->masked((string) $user->email),
             'otp_minutes' => Roles::OTP_MINUTES, 'confirm_minutes' => Roles::CONFIRM_MINUTES,
             'note' => $note, 'error' => $error,
-            'back_to' => $for === 'org' ? '/org' : ($for === 'console' ? '/admin' : '/account'),
+            'back_to' => $for === 'org' ? '/org' : ($for === 'console' ? '/admin' : ($for === 'stations' ? '/stations' : '/account')),
         ]);
     }
 
@@ -75,7 +75,7 @@ final class AccountSwitchController
         if (!$user) return $this->to($res, '/account/login');
         $b = (array) $req->getParsedBody();
         $for = (string) ($b['for'] ?? '');
-        if (!in_array($for, ['admin', 'judge', 'console', 'org'], true)) return $this->to($res, '/account');
+        if (!in_array($for, ['admin', 'judge', 'console', 'org', 'stations'], true)) return $this->to($res, '/account');
         $next = $this->safe((string) ($b['next'] ?? ''));
         $here = '/account/confirm?for=' . $for . ($next ? '&next=' . rawurlencode($next) : '');
         switch ((string) ($b['do'] ?? '')) {
@@ -102,6 +102,9 @@ final class AccountSwitchController
                     if (!$o['ok']) return $this->back($res, '/account', (string) ($o['error'] ?? 'That sign-in could not be opened.'));
                     return $this->to($res, $next ?? (string) $o['to']);
                 }
+                // The Love Exchange station console (for=stations): a privileged station role asks
+                // for this second step, and goes back to the page it was opening.
+                if ($for === 'stations') return $this->to($res, $next ?? '/stations');
                 $_SESSION['flash_notice'] = 'Confirmed for ' . Roles::CONFIRM_MINUTES . ' minutes. Press the button again to go ahead.';
                 return $this->to($res, $next ?? '/admin');
             default:
@@ -114,7 +117,7 @@ final class AccountSwitchController
     {
         $p = trim($p);
         if ($p === '' || $p[0] !== '/' || str_starts_with($p, '//') || str_contains($p, '\\') || preg_match('/[\x00-\x20\x7F]/', $p)) return null;
-        return preg_match('~^/(account|volunteer|admin|org|judge)(/|\?|$)~', $p) ? $p : null;
+        return preg_match('~^/(account|volunteer|admin|org|judge|stations)(/|\?|$)~', $p) ? $p : null;
     }
 
     private function masked(string $email): string

@@ -1,0 +1,45 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations — the Love Stations' console door (LoveExchange\Http\StationsController).
+  `state`: list (the stations this person holds a role over), no_role, unverified, missing.
+  A station nobody gave this person a role over is `missing`, exactly as one that does not
+  exist: the console never confirms what it hides.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Love Stations'|trans, back: '/love-exchange'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'Love Stations'|trans }}</h1>
+    {% if state == 'list' %}
+      <p class="lxf__lede">{{ 'The stations you hold a role at. Open one to check requests, register people and record hand-overs.'|trans }}</p>
+    {% elseif state == 'no_role' %}
+      <p class="lxf__lede">{{ 'This console is for Love Station staff. Your account does not hold a station role. If you should have one, ask your Station Manager to give it to the email address you sign in with.'|trans }}</p>
+    {% elseif state == 'unverified' %}
+      <p class="lxf__lede">{{ 'Station roles are given to an email address. Confirm yours first, from the link we emailed when you registered, then come back.'|trans }}</p>
+    {% else %}
+      <p class="lxf__lede">{{ 'There is no station at that address that you hold a role at.'|trans }}</p>
+    {% endif %}
+  </header>
+
+  {% if state == 'list' %}
+    <ul class="lxf__list" role="list">
+      {% for s in stations %}
+        <li><a class="lxf__need" href="/stations/{{ s.code|lower|url_encode }}">
+          <span class="lxf__need-t">{{ s.display_name ?: s.name }}</span>
+          <span class="lxf__need-m">{{ s.area }} · <span class="lxf__need-ref">LEX-ST-{{ s.code }}</span>{% if waiting[s.id]|default(0) > 0 %} · {{ '%n% to check'|trans({'%n%': waiting[s.id]}) }}{% endif %}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
+  {% elseif state == 'unverified' %}
+    <a class="ag-btn ag-btn--primary lxf__go" href="/account">{{ 'Go to your account'|trans }}</a>
+  {% elseif state == 'missing' %}
+    <a class="ag-btn ag-btn--primary lxf__go" href="/stations">{{ 'Your stations'|trans }}</a>
+  {% endif %}
+</div>
+{% endblock %}

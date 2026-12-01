@@ -8,6 +8,7 @@ use AfricaGates\LoveExchange\Needs;
 use AfricaGates\LoveExchange\Operations;
 use AfricaGates\LoveExchange\Port\Audit;
 use AfricaGates\LoveExchange\Port\Identity;
+use AfricaGates\LoveExchange\Roles;
 use AfricaGates\Support\DisplayTime;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -58,6 +59,8 @@ final class ConsoleController
             'operations_open' => Operations::open(), 'is_owner' => !empty($staff['owner']),
             'closed_words' => Operations::CLOSED_WORDS,
             'categories' => Needs::CATEGORIES, 'urgencies' => Needs::URGENCIES,
+            // Who works the stations (/stations): roles given to an address, scoped to a place.
+            'roles' => $ready ? Roles::live() : [], 'role_labels' => Roles::LABELS, 'places' => $ready ? Roles::places() : [],
             'waitlist' => Launch::tally(),
             'opening' => Launch::countdown(),
             'opens_input' => ($at = Launch::opensAt()) ? DisplayTime::forInput($at) : '',
@@ -90,15 +93,25 @@ final class ConsoleController
                 ? [false, 'Enter the estimated cost in whole naira, like 15000, or leave it empty.']
                 : Needs::categorise($id, (string) ($b['category'] ?? ''), (string) ($b['urgency'] ?? ''), $kobo, $actor),
             'operations' => Operations::set(($b['open'] ?? '') === '1', $staff, (string) ($b['reason'] ?? '')),
+            'grant'      => Roles::grant((string) ($b['email'] ?? ''), (string) ($b['role'] ?? ''),
+                                ...self::place((string) ($b['place'] ?? '')), by: $actor),
+            'revoke'     => Roles::revoke($id, $actor, (string) ($b['reason'] ?? '')),
             'opens'      => Launch::setOpensAt((string) ($b['opens_at'] ?? ''), $adminId),
             default      => [false, 'That isn’t something this page can do.'],
         };
         if ($ok) {
-            $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens', 'operations' => 'setting', default => 'lx_need' };
+            $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens', 'operations' => 'setting', 'grant', 'revoke' => 'lx_role', default => 'lx_need' };
             $this->audit->record($adminId, 'love_exchange.' . $do, $target, $id,
-                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira'])));
+                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira', 'role', 'place'])));
         }
         return $this->back($res, $tab, $ok, $msg);
+    }
+
+    /** "station:3" → ['station', 3]; anything else names no place, and Roles::grant refuses it. @return array{scopeType:string, scopeId:int} */
+    private static function place(string $v): array
+    {
+        [$t, $i] = array_pad(explode(':', $v, 2), 2, '0');
+        return ['scopeType' => $t, 'scopeId' => (int) $i];
     }
 
     /**

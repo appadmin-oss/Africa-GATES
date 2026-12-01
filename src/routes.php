@@ -2760,6 +2760,7 @@ return function(App $app) {
         // Love Station near the person and closed only by their thank-you. Pilot: Alimosho,
         // Lagos. A module (src/LoveExchange): every route is declared in its own Routes class.
         \AfricaGates\LoveExchange\Routes::publicRoutes($g);
+        \AfricaGates\LoveExchange\Routes::stationRoutes($g);
 
         // The legal directory: every document, grouped by who it is for, each with the one
         // question it answers (LegalService::directory()). Before it there was no page that

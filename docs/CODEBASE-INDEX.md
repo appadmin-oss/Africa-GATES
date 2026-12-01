@@ -2356,6 +2356,19 @@ categorised; nothing is listed or shown publicly (the pages say `Operations::CLO
 an empty list or a 404); offers and accepts are refused; money is not offered on the form and
 refused by validation. `LexOperationsTest` is the "done means".
 
+**The /stations console (Phase 1, 1 Dec 2026).** Station staff are MEMBERS holding a role given to
+their verified address (`Roles`, granted and revoked on `/admin/love-exchange`), so the console is in
+the public group, gated in `Http\StationsController::gate()` in this order: signed in → address
+verified → any role → for `Roles::PRIVILEGED`, a sign-in proved by a passkey or an emailed code
+(`Port\Identity::strong()`, else `stepUp()` sends one code per ten minutes and returns
+`/account/confirm?for=stations`). Per station and action, `Stations::may()`; a station a person holds
+no role at answers 404, like one that does not exist. Approval ceilings: Assistant ₦10,000, Manager
+₦100,000, Director unlimited, Verifier none (`Stations::ceiling()`). Checks are recorded by SUBJECT
+(`first_check_subject`, `2027_06_17_lx_station_console.php`) because admin 7 and member 7 are different
+people; the person who registered a need never approves it alone. Staff register ASSISTED requests
+(consent in the person's words) and NOMINATIONS (the nominator recorded, `consent_at` NULL, no check
+until `Needs::consent()`). `LexStationsTest` is the done-means; each rule was broken and named.
+
 **Rehearsed moves.** `LexExportRoundTripTest` exports, empties, imports and compares every
 table's SHA-256. `LexModuleMigrationTest` runs the migration over the old `gates_lx_*` names with
 rows in them, which the harness (an empty database) otherwise never does. The ref-width repair

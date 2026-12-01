@@ -201,3 +201,26 @@ production still publishes needs and takes offers. `/lovex` 301s to `/love-excha
 **Next:** Phase 1 as plan §7 says: `/stations` with its own layout, `Roles` for access, and 2FA for
 `Roles::PRIVILEGED`; assisted and nominated registration (`Receivers::findOrCreate` already takes `channel` and
 `registeredBy`).
+
+---
+
+## Phase 1, 1 Dec 2026: the /stations console
+
+**Shipped:**
+- `/stations`: `src/LoveExchange/Http/StationsController.php`, `Stations.php`, `Routes::stationRoutes()`, and
+  templates in `templates/love-exchange/stations/`. It extends the public shell with the Love Exchange flow styles.
+- Roles are given and taken away on `/admin/love-exchange` ("Station roles").
+- A second step for privileged roles, through the identity port. `AccountSwitchController` accepts
+  `for=stations`.
+- Assisted and nominated registration, with consent before a nomination can be checked.
+- Approval ceilings, and checks recorded by subject.
+- Migration `2027_06_17_lx_station_console.php` (subjects, consent; MySQL uses `CONCAT`, because `||` there is OR).
+- Tests: `LexStationsTest` (10). Every rule was broken on purpose and named its break; the read-only rule needed
+  an auditor who also manages a station to be caught. Plus a roles case in `LoveExchangeAdminTest`.
+
+**Not in it yet (plan §7, Phase 2 onwards):**
+- The 5-test verification form, the approvals table with the full threshold resolver, and the 48-hour clock.
+- Accepting offers from `/stations` (still `/admin/love-exchange`, and only with full operations on).
+- Station hours and the collection point, and the read-only Auditor's whole-programme view (they see station by
+  station today).
+- Duplicate receivers are matched by phone only; the merge screen is still to come.

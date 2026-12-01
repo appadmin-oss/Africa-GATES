@@ -37,6 +37,21 @@ final class Routes
     }
 
     /**
+     * /stations — the stations' own console (Phase 1). Public group, because its people are
+     * members holding a Love Exchange role, not administrators; every request is gated in the
+     * controller by Roles, never by the admin guard. Codes are 3–5 letters (LEX-ST-AYB → /stations/ayb).
+     *
+     * @param object $g the public route group
+     */
+    public static function stationRoutes(object $g): void
+    {
+        $c = \AfricaGates\LoveExchange\Http\StationsController::class;
+        $g->get('/stations', $c . ':index');
+        $g->get('/stations/{code:[A-Za-z]{3,5}}', $c . ':station');
+        $g->post('/stations/{code:[A-Za-z]{3,5}}', $c . ':act');
+    }
+
+    /**
      * The Love Stations' queue: check, categorise, accept an offer, record the hand-over (never
      * close), and the Phase 0 switch. Mounted inside /admin, so the host's guard gates it.
      *

@@ -130,6 +130,39 @@ final class Roles
         return $ids;
     }
 
+    /**
+     * Every role held now, with where it applies in words — for the screen that gives and takes
+     * them. Revoked rows are kept (see the class doc) and not listed here.
+     *
+     * @return list<object> id, email, role, label, scope_type, scope_id, where, granted_by, granted_at
+     */
+    public static function live(): array
+    {
+        $names = [
+            'station'   => DB::table(Tables::STATIONS)->pluck('name', 'id')->all(),
+            'region'    => DB::table(Tables::REGIONS)->pluck('name', 'id')->all(),
+            'programme' => DB::table(Tables::PROGRAMMES)->pluck('name', 'id')->all(),
+        ];
+        $out = [];
+        foreach (DB::table(Tables::ROLES)->whereNull('revoked_at')->orderBy('email')->orderBy('role')->get() as $r) {
+            $r->label = self::LABELS[$r->role] ?? $r->role;
+            $where = (string) ($names[$r->scope_type][(int) $r->scope_id] ?? '?');
+            $r->where = match ((string) $r->scope_type) { 'station' => $where . ' station', 'region' => $where, default => 'All of ' . $where };
+            $out[] = $r;
+        }
+        return $out;
+    }
+
+    /** @return array<string,string> "type:id" => words, every place a role can be given at */
+    public static function places(): array
+    {
+        $out = [];
+        foreach (DB::table(Tables::PROGRAMMES)->orderBy('id')->get(['id', 'name']) as $p) $out['programme:' . (int) $p->id] = 'All of ' . $p->name;
+        foreach (DB::table(Tables::REGIONS)->orderBy('id')->get(['id', 'name']) as $g) $out['region:' . (int) $g->id] = $g->name . ' (region)';
+        foreach (DB::table(Tables::STATIONS)->where('active', 1)->orderBy('sort_order')->get(['id', 'name']) as $st) $out['station:' . (int) $st->id] = $st->name . ' station';
+        return $out;
+    }
+
     public static function covers(object $role, int $stationId): bool
     {
         $id = (int) $role->scope_id;
