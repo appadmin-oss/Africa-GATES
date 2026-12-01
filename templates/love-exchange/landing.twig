@@ -33,6 +33,7 @@
 {% set app_bar = {variant: 'root', title: 'Love Exchange'|trans, brand: true} %}
 
 {% block head_styles %}
+  <link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}">
   <link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange.css') }}">
 {% endblock %}
 
@@ -45,22 +46,6 @@
   burst:  'M98.0 50.0L97.1 52.5L94.6 54.7L91.2 56.5L87.8 58.0L85.1 59.4L83.8 61.0L83.9 63.0L85.3 65.7L87.2 69.0L88.9 72.4L89.6 75.7L88.8 78.2L86.7 79.7L83.4 80.0L79.5 79.5L75.9 78.7L72.9 78.3L70.9 78.7L69.8 80.5L69.3 83.5L69.0 87.2L68.3 91.0L66.9 94.0L64.8 95.7L62.2 95.6L59.3 93.9L56.5 91.2L54.0 88.4L51.9 86.3L50.0 85.5L48.1 86.3L46.0 88.4L43.5 91.2L40.7 93.9L37.8 95.6L35.2 95.7L33.1 94.0L31.7 91.0L31.0 87.2L30.7 83.5L30.2 80.5L29.1 78.7L27.1 78.3L24.1 78.7L20.5 79.5L16.6 80.0L13.3 79.7L11.2 78.2L10.4 75.7L11.1 72.4L12.8 69.0L14.7 65.7L16.1 63.0L16.2 61.0L14.9 59.4L12.2 58.0L8.8 56.5L5.4 54.7L2.9 52.5L2.0 50.0L2.9 47.5L5.4 45.3L8.8 43.5L12.2 42.0L14.9 40.6L16.2 39.0L16.1 37.0L14.7 34.3L12.8 31.0L11.1 27.6L10.4 24.3L11.2 21.8L13.3 20.3L16.6 20.0L20.5 20.5L24.1 21.3L27.1 21.7L29.1 21.3L30.2 19.5L30.7 16.5L31.0 12.8L31.7 9.0L33.1 6.0L35.2 4.3L37.8 4.4L40.7 6.1L43.5 8.8L46.0 11.6L48.1 13.7L50.0 14.5L51.9 13.7L54.0 11.6L56.5 8.8L59.3 6.1L62.2 4.4L64.8 4.3L66.9 6.0L68.3 9.0L69.0 12.8L69.3 16.5L69.8 19.5L70.9 21.3L72.9 21.7L75.9 21.3L79.5 20.5L83.4 20.0L86.7 20.3L88.8 21.8L89.6 24.3L88.9 27.6L87.2 31.0L85.3 34.3L83.9 37.0L83.8 39.0L85.1 40.6L87.8 42.0L91.2 43.5L94.6 45.3L97.1 47.5Z',
   heart:  'M50 92C22 74 3 56 3 33C3 16 15 5 30 5C40 5 46.5 11 50 18C53.5 11 60 5 70 5C85 5 97 16 97 33C97 56 78 74 50 92Z'
 } %}
-{% set I = {
-  clock:  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l3 2',
-  tool:   'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4Z',
-  shirt:  'M8 3l-5 3 2 4 2-1v12h10V9l2 1 2-4-5-3c0 2-2 3-4 3S8 5 8 3Z',
-  home:   'M3 11l9-7 9 7M5 10v10h14V10M10 20v-6h4v6',
-  word:   'M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2Z M8 7h6',
-  pot:    'M4 10h16v3a8 8 0 0 1-16 0v-3Z M8 6c0-1 1-2 1-3 M12 6c0-1 1-2 1-3 M16 6c0-1 1-2 1-3',
-  chat:   'M4 5h16v11H9l-5 4V5Z',
-  shield: 'M12 2.8l7.6 2.7v5.8c0 4.7-3.1 8.3-7.6 10-4.5-1.7-7.6-5.3-7.6-10V5.5L12 2.8Z M9 12l2 2 4-4',
-  lock:   'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
-  check:  'M5 12.5 10 17 19 7',
-  people: 'M16 11a4 4 0 1 0-8 0M3 21a9 9 0 0 1 18 0',
-  swap:   'M7 7h12l-3-3M17 17H5l3 3',
-  arrow:  'M5 12h14M13 6l6 6-6 6',
-  megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z M15.5 8.5a5 5 0 0 1 0 7'
-} %}
 {% set HEART24 = 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z' %}
 {% set SPARK = 'M12 0C13 7 17 11 24 12C17 13 13 17 12 24C11 17 7 13 0 12C7 11 11 7 12 0Z' %}
 
@@ -70,6 +55,7 @@
 {% macro shape(d, cls) %}<span class="lx-shape {{ cls }}" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="{{ d }}" fill="currentColor"/></svg></span>{% endmacro %}
 {% macro spark(d, cls) %}<span class="lx-spark {{ cls }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ d }}" fill="currentColor"/></svg></span>{% endmacro %}
 {% import _self as m %}
+{% import 'love-exchange/_marks.twig' as lxm %}
 
 {% block content %}
 <div class="lx">
@@ -81,9 +67,9 @@
   <div class="ag-notices lx-notices">
     <section class="ag-notice ag-notice--announce" aria-label="{{ 'Announcement'|trans }}">
       <div class="ag-notice__row lx-notice__row">
-        <span class="ag-notice__mark" aria-hidden="true">{{ m.ico(I.megaphone, 16, 2.2) }}</span>
+        <span class="ag-notice__mark" aria-hidden="true">{{ lxm.icon('megaphone', 16, 2.2) }}</span>
         <p class="ag-notice__t lx-mq"><span class="lx-mq__track"><span>{{ 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans }}</span><span aria-hidden="true">{{ 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans }}</span></span></p>
-        <a class="ag-notice__cta" href="#lx-stations">{{ 'Find a station'|trans }}{{ m.ico(I.arrow, 14, 2.6) }}</a>
+        <a class="ag-notice__cta" href="#lx-stations">{{ 'Find a station'|trans }}{{ lxm.icon('arrow', 14, 2.6) }}</a>
       </div>
     </section>
   </div>
@@ -153,12 +139,12 @@
         {{ m.spark(SPARK, 'lx-bigheart__k2 is-gold') }}
         {{ m.spark(SPARK, 'lx-bigheart__k3 is-live') }}
         <ul class="lx-gifts" role="list" aria-label="{{ 'Kinds of gifts'|trans }}">
-          <li class="lx-gift lx-gift--1"><i class="lx-m-cookie">{{ m.ico(I.clock, 16) }}</i>{{ 'An hour'|trans }}</li>
-          <li class="lx-gift lx-gift--2"><i class="lx-m-flower">{{ m.ico(I.tool, 16) }}</i>{{ 'A skill'|trans }}</li>
-          <li class="lx-gift lx-gift--3"><i class="lx-m-clover">{{ m.ico(I.shirt, 16) }}</i>{{ 'A uniform'|trans }}</li>
-          <li class="lx-gift lx-gift--4"><i class="lx-m-sunny">{{ m.ico(I.home, 16) }}</i>{{ 'A visit'|trans }}</li>
-          <li class="lx-gift lx-gift--5"><i class="lx-m-burst">{{ m.ico(I.word, 16) }}</i>{{ 'A word of courage'|trans }}</li>
-          <li class="lx-gift lx-gift--6"><i class="lx-m-cookie">{{ m.ico(I.pot, 16) }}</i>{{ 'A shared pot'|trans }}</li>
+          <li class="lx-gift lx-gift--1"><i class="lx-m-cookie">{{ lxm.icon('clock', 16) }}</i>{{ 'An hour'|trans }}</li>
+          <li class="lx-gift lx-gift--2"><i class="lx-m-flower">{{ lxm.icon('tool', 16) }}</i>{{ 'A skill'|trans }}</li>
+          <li class="lx-gift lx-gift--3"><i class="lx-m-clover">{{ lxm.icon('shirt', 16) }}</i>{{ 'A uniform'|trans }}</li>
+          <li class="lx-gift lx-gift--4"><i class="lx-m-sunny">{{ lxm.icon('home', 16) }}</i>{{ 'A visit'|trans }}</li>
+          <li class="lx-gift lx-gift--5"><i class="lx-m-burst">{{ lxm.icon('word', 16) }}</i>{{ 'A word of courage'|trans }}</li>
+          <li class="lx-gift lx-gift--6"><i class="lx-m-cookie">{{ lxm.icon('pot', 16) }}</i>{{ 'A shared pot'|trans }}</li>
         </ul>
       </div>
       <p class="lx-equal lx-rv"><b>{{ 'Money can be a gift too'|trans }}</b>{{ ', when it is what someone needs. It always goes through a Love Station and is always receipted.'|trans }}</p>
@@ -209,14 +195,14 @@
           <span class="lx-way__d">{{ 'Ask privately. We tell you what to bring before you start.'|trans }}</span>
           <span class="lx-way__go">{{ 'Start a request'|trans }} →</span>
           {{ m.shape(SH.clover, 'lx-way__s is-r') }}
-          <span class="lx-way__ic lx-m-flower">{{ m.ico(I.chat, 26) }}</span>
+          <span class="lx-way__ic lx-m-flower">{{ lxm.icon('chat', 26) }}</span>
         </a></li>
         <li class="lx-rv"><a class="lx-way lx-way--vol" href="/volunteer/apply">
           <span class="lx-way__t">{{ 'I volunteer'|trans }}</span>
           <span class="lx-way__d">{{ 'Check needs and see help handed over at a station near you.'|trans }}</span>
           <span class="lx-way__go">{{ 'Join a station'|trans }} →</span>
           {{ m.shape(SH.sunny, 'lx-way__s') }}
-          <span class="lx-way__ic lx-m-clover">{{ m.ico(I.people, 26) }}</span>
+          <span class="lx-way__ic lx-m-clover">{{ lxm.icon('people', 26) }}</span>
         </a></li>
         <li class="lx-rv"><a class="lx-way lx-way--ex" href="/love-exchange/exchange">
           {# The chip reads the SETTING through Launch::countdown(): "Opens in 4 days",
@@ -226,7 +212,7 @@
           <span class="lx-way__d">{{ 'Trade what you have for what you need.'|trans }}</span>
           <span class="lx-way__go">{{ exchange_opening.state == 'open' ? 'Start exchanging'|trans : 'Tell me when it opens'|trans }} →</span>
           {{ m.shape(SH.burst, 'lx-way__s is-r') }}
-          <span class="lx-way__ic lx-m-sunny">{{ m.ico(I.swap, 26) }}</span>
+          <span class="lx-way__ic lx-m-sunny">{{ lxm.icon('swap', 26) }}</span>
         </a></li>
       </ul>
     </div>
@@ -237,10 +223,10 @@
     <div class="lx-in">
       <h2 class="lx-big lx-rv" id="lx-tr-h">{{ 'Every gift lands. Every name stays private.'|trans }}</h2>
       <ul class="lx-trust" role="list">
-        <li class="lx-rv"><i class="lx-m-cookie" aria-hidden="true">{{ m.ico(I.lock, 22) }}</i><b>{{ 'Names stay private'|trans }}</b><span>{{ 'Others see an area and a need. Never a name, never an address.'|trans }}</span></li>
-        <li class="lx-rv"><i class="lx-m-flower is-gold" aria-hidden="true">{{ m.ico(I.shield, 22) }}</i><b>{{ 'Every need is checked'|trans }}</b><span>{{ 'In person at a Love Station, with a second check for larger needs.'|trans }}</span></li>
-        <li class="lx-rv"><i class="lx-m-clover" aria-hidden="true">{{ m.ico(I.home, 22) }}</i><b>{{ 'Safe hand-overs'|trans }}</b><span>{{ 'Gifts change hands at the station, not at anyone’s door. Money, when given, is receipted.'|trans }}</span></li>
-        <li class="lx-rv"><i class="lx-m-heart is-live" aria-hidden="true">{{ m.ico(I.check, 22, 2.4) }}</i><b>{{ 'Closed only by them'|trans }}</b><span>{{ 'A need is met when the person who asked says so, and nobody else.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-cookie" aria-hidden="true">{{ lxm.icon('lock', 22) }}</i><b>{{ 'Names stay private'|trans }}</b><span>{{ 'Others see an area and a need. Never a name, never an address.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-flower is-gold" aria-hidden="true">{{ lxm.icon('shield', 22) }}</i><b>{{ 'Every need is checked'|trans }}</b><span>{{ 'In person at a Love Station, with a second check for larger needs.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-clover" aria-hidden="true">{{ lxm.icon('home', 22) }}</i><b>{{ 'Safe hand-overs'|trans }}</b><span>{{ 'Gifts change hands at the station, not at anyone’s door. Money, when given, is receipted.'|trans }}</span></li>
+        <li class="lx-rv"><i class="lx-m-heart is-live" aria-hidden="true">{{ lxm.icon('check', 22, 2.4) }}</i><b>{{ 'Closed only by them'|trans }}</b><span>{{ 'A need is met when the person who asked says so, and nobody else.'|trans }}</span></li>
       </ul>
     </div>
   </section>

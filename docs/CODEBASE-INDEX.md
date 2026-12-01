@@ -2478,3 +2478,41 @@ it:
   movement and keeps nothing that moves.
 - **The visually-hidden class on the public shell is `.ag-sr`.** `.sr-only` lives only in the judge
   console's `a11y.css`, so on these pages it hid nothing: the queue's "Note" labels had been showing.
+
+**The public pages carry the landing's world (owner, 1 Dec 2026).** What is needed, a need, Ask,
+Request sent, Your request, Exchange (and its email answers), Transparency and the not-found page
+wrap their content in `.lxp lxp--{tone}`:
+- a colour band whose curved edge the cream body rises over, in the tone of that page's card on
+  `/love-exchange`: gold (give), mint (need help), leaf (your request), green (exchange), and deep
+  green (transparency, matching "Checked by people who live there");
+- the landing's shapes, as masks from **`love-exchange-marks.css`**. The masks were moved out of
+  `love-exchange.css` into that shared sheet, so the landing and these pages draw one copy of each
+  path;
+- display type, the pill buttons and the white lifted cards on cream.
+
+The landing's scroll-driven motion and drop-in type are deliberately NOT carried: these pages are
+where somebody fills in a form or reads a count. The pages are colour tier 2, as the landing is.
+The `/stations` console keeps the plain document style: it is a staff tool, not part of this world.
+
+**Smarter, on the model of a giving page (owner, 1 Dec 2026: "like GoFundMe").** Research behind it:
+- people in a hard moment stop where they can't see what happens next;
+- standardised, scannable requests are what a mutual-aid list needs;
+- impact numbers need saying in words, and candour about limits.
+
+What was built:
+- **Need cards** (`/love-exchange/needs`). The kind is drawn as the landing draws a gift (`_marks.twig`
+  `lxm.kind()`), in place of a photograph of anybody. Each card shows where the need is, when it was
+  checked ("Checked in person · 2d"), and how many neighbours have offered. The band leads with the count:
+  "11 needs waiting · across 5 Love Stations".
+- **The offer count** comes from `Needs::OFFER_LIVE` through `offerCount()`. It is a COUNT, never who, and a
+  released offer is not counted. `LexPublicNeedTest` was seen to fail when released offers were counted.
+- **A need's page is a campaign page:** the story on the left (kind, "checked in person by the X Love Station",
+  the offers, how giving works in four steps, share by WhatsApp or email), and on the right a sticky panel with
+  the form and **the Love Exchange promise**, this product's version of a giving guarantee. On a phone, a
+  button in the band jumps to the form.
+- **Ask** shows what happens after you press send *before* the form asks for anything.
+- **Your request** says "What happens next" for every open stage, and says whether anything is on you.
+- **Transparency** reads its row of figures once in a sentence, using only figures already on the row.
+
+The landing's icon set moved from a `set` inside `landing.twig` into `_marks.twig` (`lxm.icon(name)`),
+so there is one copy of each path.

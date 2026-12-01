@@ -5,18 +5,32 @@
   The public sees the station, the kind of help and the person's own one-line summary: never a
   name, never an address (Needs::openNeeds selects public fields only).
 #}
-{% set colour_tier = '1' %}
+{% set colour_tier = '2' %}
 {% set app_bar = {variant: 'child', title: 'What is needed'|trans, back: '/love-exchange'} %}
 {% set lxf_base = '/love-exchange/needs' %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-<div class="lxf">
-  <header class="lxf__head">
+{% import 'love-exchange/_marks.twig' as lxm %}
+{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
+   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
+<div class="lxp lxp--gold">
+  <header class="lxp-hero">
+    <span class="lxp-shape lxp-shape--a lx-m-clover" aria-hidden="true"></span>
+    <span class="lxp-shape lxp-shape--b lx-m-cookie" aria-hidden="true"></span>
+    <div class="lxf__head lxp-hero__in lxp-hero__in--wide">
     <h1 class="lxf__h1">{{ 'What is needed'|trans }}</h1>
     <p class="lxf__lede">{{ 'Every need here was checked in person by a Love Station near the person. Offer what fits; the hand-over happens at the station.'|trans }}</p>
+    {% if needs %}
+      {# The count a giving page leads with, in words: how much is waiting and how widely. #}
+      {% set _st = [] %}{% for n in needs %}{% if n.station not in _st %}{% set _st = _st|merge([n.station]) %}{% endif %}{% endfor %}
+      <p class="lxp-count"><strong>{{ needs|length }}</strong> {{ needs|length == 1 ? 'need waiting'|trans : 'needs waiting'|trans }} · {{ _st|length == 1 ? 'at 1 Love Station'|trans : 'across %n% Love Stations'|trans({'%n%': _st|length}) }}</p>
+    {% endif %}
+    </div>
   </header>
+  <div class="lxp-body">
+<div class="lxf lxf--wide">
 
   <nav aria-label="{{ 'Filter by station'|trans }}">
     <ul class="lxf__filters" role="list">
@@ -39,11 +53,25 @@
     {# Phase 0: requests are received and checked, nothing is published. Said, never an empty list. #}
     <p class="lxf__empty">{{ closed_words }}</p>
   {% elseif needs %}
-    <ul class="lxf__list" role="list">
+    {#
+      A card per need, read the way a giving page's card is read: the picture (here the kind, as
+      the landing draws a gift), the title in the person's own words, where, how fresh the check
+      is, and whether anybody has stepped forward yet. The count is a number of offers, never who.
+    #}
+    <ul class="lxc-grid" role="list">
       {% for n in needs %}
-        <li><a class="lxf__need" href="/love-exchange/needs/{{ n.ref|url_encode }}">
-          <span class="lxf__need-t">{{ n.summary }}</span>
-          <span class="lxf__need-m">{{ (kinds[n.kind] ?? n.kind)|trans }} · {{ n.station }}, {{ n.area }}{% if n.public_ref %} · <span class="lxf__need-ref">{{ n.public_ref }}</span>{% endif %}</span>
+        <li><a class="lxc" href="/love-exchange/needs/{{ n.ref|url_encode }}">
+          <span class="lxc__pic lxc__pic--{{ n.kind }}">{{ lxm.kind(n.kind, 26) }}</span>
+          <span class="lxc__body">
+            <span class="lxc__kind">{{ (kinds[n.kind] ?? n.kind)|trans }}</span>
+            <span class="lxc__t">{{ n.summary }}</span>
+            <span class="lxc__where">{{ n.station }}, {{ n.area }}</span>
+            <span class="lxc__check">{{ lxm.icon('check', 14, 2.6) }}{{ n.published_at ? 'Checked in person · %ago%'|trans({'%ago%': n.published_at|ago}) : 'Checked in person'|trans }}</span>
+          </span>
+          <span class="lxc__foot">
+            <span class="lxc__offers">{% if n.offers|default(0) > 0 %}<strong>{{ n.offers }}</strong> {{ n.offers == 1 ? 'neighbour has offered'|trans : 'neighbours have offered'|trans }}{% else %}{{ 'Be the first to offer'|trans }}{% endif %}</span>
+            <span class="lxc__go">{{ 'Offer'|trans }}{{ lxm.icon('arrow', 14, 2.4) }}</span>
+          </span>
         </a></li>
       {% endfor %}
     </ul>
@@ -54,5 +82,7 @@
   {% endif %}
 
   <p class="lxf__meta">{{ 'Need help yourself?'|trans }} <a href="/love-exchange/ask">{{ 'Ask privately'|trans }}</a></p>
+</div>
+  </div>
 </div>
 {% endblock %}

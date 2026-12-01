@@ -3,14 +3,19 @@
 {# A need that is not public (not checked yet, declined, withdrawn) or a link that matches nothing.
    With `closed_words`: a need's address while full operations are off (Operations::CLOSED_WORDS),
    said plainly rather than as "not found", which would read as the need having been removed. #}
-{% set colour_tier = '1' %}
+{% set colour_tier = '2' %}
 {% set app_bar = {variant: 'child', title: 'Love Exchange'|trans, back: '/love-exchange'} %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-<div class="lxf">
-  <header class="lxf__head">
+{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
+   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
+<div class="lxp lxp--mint">
+  <header class="lxp-hero">
+    <span class="lxp-shape lxp-shape--a lx-m-cookie" aria-hidden="true"></span>
+    <span class="lxp-shape lxp-shape--b lx-m-clover" aria-hidden="true"></span>
+    <div class="lxf__head lxp-hero__in">
     {% if closed_words|default(null) %}
       <h1 class="lxf__h1">{{ 'Needs are not public yet'|trans }}</h1>
       <p class="lxf__lede">{{ closed_words }}</p>
@@ -18,7 +23,12 @@
       <h1 class="lxf__h1">{{ 'We could not find that'|trans }}</h1>
       <p class="lxf__lede">{{ 'It may have been met already, or the link may be incomplete. If it was your private link, check you copied all of it.'|trans }}</p>
     {% endif %}
+    </div>
   </header>
+  <div class="lxp-body">
+<div class="lxf">
   <a class="ag-btn ag-btn--primary lxf__go" href="/love-exchange/needs">{{ 'See what is needed'|trans }}</a>
+</div>
+  </div>
 </div>
 {% endblock %}

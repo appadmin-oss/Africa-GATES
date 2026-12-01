@@ -352,3 +352,149 @@
   /* On a phone the bar sits under its name, so a zero row with no bar is simply a name and a 0. */
   .lxs-meter[data-zero] .lxs-meter__bar{ display:none }
 }
+
+/* ── The landing's world on the public pages it leads to (.lxp) ──────────────────────────────
+   Owner, 1 Dec 2026: the pages a visitor reaches from /love-exchange carry its design. What is
+   carried is the landing's own vocabulary, not an imitation of it: the cream ground
+   (gold-wash-2), a colour band whose curved edge the next block rises over, the shapes as
+   masks from love-exchange-marks.css, Playfair display type, the pill buttons with their
+   coloured shadow. Each band takes the colour of that page's card on the landing (give = gold,
+   need help = mint, volunteer and your own request = leaf, exchange = green, the public
+   counts = the deep green of "checked by people who live there"), so a visitor who pressed a
+   gold card lands on a gold page. What is NOT carried: the scroll-driven motion and the big
+   drop-in type. These pages are where somebody fills in a form or reads a count; the
+   landing's spectacle there would be a delay, and Impeccable's Operate floor applies once
+   the task starts. Red stays on hearts only. */
+.lxp{ position:relative; overflow-x:clip; background:var(--ag-gold-wash-2); color:var(--ag-ink) }
+.ag-main:has(.lxp) > .ag-foot{ margin-top:0 }
+.lxp-hero{ position:relative; padding:36px 0 72px; overflow:clip }
+.lxp-hero__in{ position:relative; z-index:1; box-sizing:content-box; max-width:680px; margin:0 auto; padding:0 var(--ag-sp-16) }
+.lxp-hero__in--wide{ max-width:1080px }
+.lxp-body{ position:relative; z-index:1; margin-top:-36px; padding-bottom:var(--ag-sp-28); background:var(--ag-gold-wash-2); border-radius:50% 50% 0 0 / 36px 36px 0 0 }
+.lxp .lxf{ padding-top:36px }
+
+.lxp--gold .lxp-hero{ background:var(--ag-gold) }
+.lxp--mint .lxp-hero{ background:var(--ag-green-wash) }
+.lxp--leaf .lxp-hero{ background:var(--ag-green-light) }
+.lxp--green .lxp-hero{ background:var(--ag-green); color:var(--ag-surface) }
+.lxp--deep .lxp-hero{ background:var(--ag-green-deep); color:var(--ag-surface) }
+
+/* Display type as the landing sets it: tight, heavy, fixed per breakpoint. */
+.lxp .lxp-hero .lxf__h1{ font-size:var(--ag-fs-40); line-height:1.02; letter-spacing:-.025em; max-width:16ch }
+.lxp-hero .lxf__lede, .lxp-hero .lxf__meta{ color:inherit }
+.lxp-hero .lxf__lede{ max-width:40ch }
+.lxp-hero a{ color:inherit }
+.lxp-hero .lxf__state{ border-color:currentColor }
+.lxp--green .lxp-hero .lxf__link-ref, .lxp--deep .lxp-hero .lxf__link-ref{ color:var(--ag-ink) }
+
+/* The shapes: two per band, painted in the landing's pairs, turning slowly as they do there. */
+.lxp-shape{ position:absolute; z-index:0; display:block; width:88px; height:88px; pointer-events:none; animation:lxp-spin 24s linear infinite }
+.lxp-shape--a{ top:22px; right:max(16px, calc(50% - 400px)) }
+.lxp-shape--b{ bottom:30px; left:-30px; width:120px; height:120px; animation-direction:reverse; animation-duration:30s }
+.lxp--gold .lxp-shape--a{ background:var(--ag-green-light) } .lxp--gold .lxp-shape--b{ background:var(--ag-gold-wash-2) }
+.lxp--mint .lxp-shape--a{ background:var(--ag-gold) }        .lxp--mint .lxp-shape--b{ background:var(--ag-green-light) }
+.lxp--leaf .lxp-shape--a{ background:var(--ag-gold) }        .lxp--leaf .lxp-shape--b{ background:var(--ag-green-wash) }
+.lxp--green .lxp-shape--a{ background:var(--ag-gold) }       .lxp--green .lxp-shape--b{ background:var(--ag-green-light) }
+.lxp--deep .lxp-shape--a{ background:var(--ag-gold) }        .lxp--deep .lxp-shape--b{ background:var(--ag-green) }
+@keyframes lxp-spin{ to{ transform:rotate(360deg) } }
+
+/* Surfaces on the cream: the landing's cards — white, rounder, lifted by its shadow, no rule. */
+.lxp .lxf__card, .lxp .lxf__need{ border:0; border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega) }
+.lxp .lxs-kpis{ border:0; border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega) }
+.lxp .lxf__empty{ border-radius:var(--ag-r-24); background:var(--ag-surface) }
+.lxp .lxf__filters a{ border-color:transparent; box-shadow:var(--ag-sh-float) }
+.lxp .lxf__filters a[aria-current="true"]{ border:2px solid var(--ag-ink); box-shadow:none }
+/* The landing's pill, on the house button. */
+.lxp .ag-btn{ border-radius:var(--ag-r-pill) }
+.lxp .ag-btn--primary{ min-height:52px; padding-inline:26px; box-shadow:0 14px 28px -12px color-mix(in srgb, var(--ag-green) 80%, transparent) }
+
+@media (min-width:600px){
+  .lxp-hero{ padding:56px 0 100px }
+  .lxp-body{ margin-top:-56px; border-radius:50% 50% 0 0 / 56px 56px 0 0 }
+  .lxp .lxf{ padding-top:48px }
+  .lxp .lxp-hero .lxf__h1{ font-size:var(--ag-fs-52) }
+  .lxp-shape--a{ width:120px; height:120px; top:34px }
+  .lxp-shape--b{ width:150px; height:150px; left:-86px; bottom:14px }
+}
+@media (max-width:599px){
+  /* On a phone the words run the full width, so the one shape kept is a corner showing past the
+     edge: present as colour, never behind a letter. */
+  .lxp-shape--a{ top:-34px; right:-34px; width:96px; height:96px }
+  .lxp .lxs-kpis{ grid-template-columns:repeat(2, 1fr) }
+  .lxp .lxs-kpi:last-child:nth-child(odd){ grid-column:1 / -1 }
+  .lxp-shape--b{ display:none }
+}
+@media (prefers-reduced-motion:reduce){ .lxp-shape{ animation:none } }
+
+/* ── A need's kind, as the landing draws a gift (love-exchange/_marks.twig) ─────────────────── */
+.lxk{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px }
+.lxk--gold{ background:var(--ag-gold); color:var(--ag-ink) }
+.lxk--green{ background:var(--ag-green); color:var(--ag-surface) }
+.lxk--leaf{ background:var(--ag-green-light); color:var(--ag-ink) }
+
+/* The count a giving page leads with, under the band's lede. */
+.lxp-count{ margin:6px 0 0; font-size:var(--ag-fs-15) }
+.lxp-count strong{ font-family:var(--ag-font-display); font-size:var(--ag-fs-24); font-weight:700; font-variant-numeric:lining-nums tabular-nums }
+
+/* ── Need cards (/love-exchange/needs): the giving-page card, without a photograph of anybody ─ */
+.lxc-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); gap:var(--ag-sp-16); margin:0; padding:0; list-style:none }
+.lxc{ display:flex; flex-direction:column; height:100%; overflow:hidden; background:var(--ag-surface); border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega); color:var(--ag-ink); text-decoration:none;
+  transition:transform var(--ag-dur-press) var(--ag-ease-out), box-shadow 200ms ease; -webkit-tap-highlight-color:transparent }
+.lxc:active{ transform:scale(.985) }
+.lxc:focus-visible{ outline:2px solid var(--ag-green); outline-offset:3px }
+/* The picture: the kind's badge on a field of its own family's wash, the way a card leads with an image. */
+.lxc__pic{ display:flex; align-items:center; justify-content:center; height:96px; background:var(--ag-gold-wash) }
+.lxc__pic--skill, .lxc__pic--food{ background:var(--ag-green-wash) }
+.lxc__pic--visit, .lxc__pic--word{ background:var(--ag-green-wash) }
+.lxc__pic .lxk{ width:60px; height:60px }
+.lxc__body{ flex:1; display:flex; flex-direction:column; gap:4px; padding:16px 18px 6px }
+.lxc__kind{ font-size:var(--ag-fs-13); color:var(--ag-ink-2) }
+.lxc__t{ font-size:var(--ag-fs-17); font-weight:700; line-height:1.35; text-wrap:pretty }
+.lxc__where{ font-size:var(--ag-fs-14); color:var(--ag-ink-2) }
+.lxc__check{ display:inline-flex; align-items:center; gap:6px; margin-top:6px; font-size:var(--ag-fs-13); font-weight:600; color:var(--ag-green-deep) }
+.lxc__foot{ display:flex; align-items:center; justify-content:space-between; gap:var(--ag-sp-12); margin:12px 18px 0; padding:12px 0 16px; border-top:1px solid var(--ag-line-3); font-size:var(--ag-fs-14) }
+.lxc__offers{ color:var(--ag-ink-2) }
+.lxc__offers strong{ color:var(--ag-ink) }
+.lxc__go{ display:inline-flex; align-items:center; gap:4px; font-weight:700; color:var(--ag-green-deep) }
+.lxc__go svg{ transition:transform 160ms var(--ag-ease-out) }
+@media (hover:hover) and (pointer:fine){
+  .lxc:hover{ box-shadow:var(--ag-sh-pop) }
+  .lxc:hover .lxc__go svg{ transform:translateX(3px) }
+}
+
+/* ── One need (/love-exchange/needs/{ref}): the story, and the action that stays in view ─────── */
+.lxn{ display:grid; grid-template-columns:1fr; gap:var(--ag-sp-24); align-items:start }
+.lxn > .lxf__ok, .lxn > .lxf__alt{ grid-column:1 / -1 }
+.lxn__main, .lxn__side{ display:flex; flex-direction:column; gap:var(--ag-sp-16); min-width:0 }
+.lxn__top{ display:flex; align-items:center; gap:var(--ag-sp-14) }
+.lxn__top > div{ display:flex; flex-direction:column; gap:4px }
+.lxn__checked{ display:inline-flex; align-items:center; gap:6px; margin:0; font-size:var(--ag-fs-14); font-weight:600; color:var(--ag-green-deep) }
+.lxn__checked svg{ flex:none }
+.lxn__offers{ margin:0; font-size:var(--ag-fs-15); line-height:1.55 }
+.lxn__h3{ margin:var(--ag-sp-8) 0 0; font-size:var(--ag-fs-15); font-weight:700 }
+/* How it works: an icon in a soft circle, a bold first clause, the rest plain. */
+.lxn__how{ display:flex; flex-direction:column; gap:var(--ag-sp-12); margin:0; padding:0; list-style:none }
+.lxn__how li{ display:grid; grid-template-columns:36px 1fr; gap:var(--ag-sp-12); align-items:start; font-size:var(--ag-fs-15); line-height:1.5 }
+.lxn__how li > svg{ box-sizing:border-box; width:36px; height:36px; padding:8px; border-radius:50%; background:var(--ag-green-wash); color:var(--ag-green-deep) }
+.lxn__how strong{ font-weight:700 }
+.lxn__how--row{ padding:18px 20px; background:var(--ag-surface); border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega) }
+@media (min-width:720px){
+  .lxn__how--row{ display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--ag-sp-24) }
+  .lxn__how--row li{ grid-template-columns:1fr; gap:var(--ag-sp-8) }
+}
+.lxn__share{ display:flex; flex-direction:column; gap:var(--ag-sp-8); padding:4px 4px 0 }
+.lxn__share .lxn__h3{ margin:0 }
+.lxn__share-links{ display:flex; flex-wrap:wrap; gap:var(--ag-sp-8); margin:0 }
+/* The promise: the guarantee a giving page puts beside its button, in this product's terms. */
+.lxn__promise{ padding:16px 18px; border-radius:var(--ag-r-18); background:var(--ag-green-wash) }
+.lxn__promise-t{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:var(--ag-fs-15); font-weight:700; color:var(--ag-green-deep) }
+.lxn__promise ul{ display:flex; flex-direction:column; gap:6px; margin:0; padding:0 0 0 18px; font-size:var(--ag-fs-14); line-height:1.5 }
+.lxn__next{ margin:var(--ag-sp-8) 0 0; padding:12px 14px; border-radius:var(--ag-r-14); background:var(--ag-gold-wash); font-size:var(--ag-fs-15); line-height:1.55 }
+/* The band's jump to the form: only where the form is below the fold, i.e. one column. */
+.lxp-hero__cta{ align-self:flex-start; margin-top:var(--ag-sp-8) }
+@media (min-width:900px){
+  .lxn{ grid-template-columns:minmax(0, 1fr) 380px; gap:var(--ag-sp-28) }
+  .lxn__side{ position:sticky; top:var(--ag-sp-24) }
+  .lxp-hero__cta{ display:none }
+}
+.lxt-plain{ margin:0; font-size:var(--ag-fs-16); line-height:1.6 }

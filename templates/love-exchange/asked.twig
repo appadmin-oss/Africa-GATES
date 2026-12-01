@@ -5,17 +5,25 @@
   request (only its hash is stored), so this page says plainly to keep it. Not indexed, and
   sends no referrer.
 #}
-{% set colour_tier = '1' %}
+{% set colour_tier = '2' %}
 {% set app_bar = {variant: 'child', title: 'Request sent'|trans, back: '/love-exchange'} %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-<div class="lxf">
-  <header class="lxf__head">
+{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
+   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
+<div class="lxp lxp--mint">
+  <header class="lxp-hero">
+    <span class="lxp-shape lxp-shape--a lx-m-flower" aria-hidden="true"></span>
+    <span class="lxp-shape lxp-shape--b lx-m-cookie" aria-hidden="true"></span>
+    <div class="lxf__head lxp-hero__in">
     <h1 class="lxf__h1">{{ 'Your request is with your Love Station'|trans }}</h1>
     <p class="lxf__lede">{{ 'Reference'|trans }} <span class="lxf__ref">{{ ref }}</span>. {{ 'A coordinator will call you to meet and check it in person. Nobody else sees your name.'|trans }}</p>
+    </div>
   </header>
+  <div class="lxp-body">
+<div class="lxf">
 
   <section class="lxf__card" aria-labelledby="lxfKeep">
     <h2 id="lxfKeep" class="lxf__h2">{{ 'Keep your private link'|trans }}</h2>
@@ -25,5 +33,7 @@
     {% if not mailed %}<p class="lxf__warn">{{ 'We could not email it to you, so save or bookmark it now. This page will not show it again.'|trans }}</p>{% endif %}
     <a class="ag-btn ag-btn--primary lxf__go" href="{{ path }}">{{ 'Open my request'|trans }}</a>
   </section>
+</div>
+  </div>
 </div>
 {% endblock %}

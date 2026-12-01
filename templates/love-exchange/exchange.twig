@@ -11,14 +11,19 @@
   with that address; anybody else types an address and is on the list only once they press the
   link in the confirmation mail. Every address on the list is proven either way.
 #}
-{% set colour_tier = '1' %}
+{% set colour_tier = '2' %}
 {% set app_bar = {variant: 'child', title: 'Exchange'|trans, back: '/love-exchange'} %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-<div class="lxf">
-  <header class="lxf__head">
+{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
+   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
+<div class="lxp lxp--green">
+  <header class="lxp-hero">
+    <span class="lxp-shape lxp-shape--a lx-m-burst" aria-hidden="true"></span>
+    <span class="lxp-shape lxp-shape--b lx-m-clover" aria-hidden="true"></span>
+    <div class="lxf__head lxp-hero__in">
     <h1 class="lxf__h1">{{ 'Trade what you have for what you need'|trans }}</h1>
     <p class="lxf__state">{{ opening.state == 'open' ? 'Open now'|trans : 'Coming soon'|trans }}</p>
     {% if opening.state == 'open' %}
@@ -28,7 +33,10 @@
     {% else %}
       <p class="lxf__lede">{{ 'Exchanges open after the first Love Stations are running. Until then you can give, or ask for help.'|trans }}</p>
     {% endif %}
+    </div>
   </header>
+  <div class="lxp-body">
+<div class="lxf">
 
   {% if opening.state == 'soon' %}
     <section class="lxf__card lxf__count" aria-labelledby="lxfWhen" data-lx-count data-opens="{{ opening.opens_iso }}" data-now="{{ now_iso }}">
@@ -77,6 +85,8 @@
   {% endif %}
 
   <p class="lxf__meta"><a href="/love-exchange/needs">{{ 'See what is needed'|trans }}</a> · <a href="/love-exchange/ask">{{ 'Ask for help'|trans }}</a></p>
+</div>
+  </div>
 </div>
 {% endblock %}
 

@@ -355,7 +355,20 @@ final class Needs
         if ($stationSlug !== null && $stationSlug !== '') $q->where('s.slug', $stationSlug);
         if ($kind !== null && isset(self::KINDS[$kind])) $q->where('n.kind', $kind);
         return $q->orderByDesc('n.published_at')->orderByDesc('n.id')->limit(200)
-            ->get(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.published_at', 's.name as station', 's.slug as station_slug', 's.area'])->all();
+            ->select(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.published_at', 's.name as station', 's.slug as station_slug', 's.area'])
+            ->selectSub(self::offerCount(), 'offers')->get()->all();
+    }
+
+    /**
+     * How many neighbours have offered on a need, as a COUNT: the public sees that somebody has
+     * stepped forward (the social proof a giving page runs on: "2 neighbours have offered", "be the
+     * first"), never who. An offer the station released does not count — it is no longer coming.
+     */
+    public const OFFER_LIVE = ['offered', 'accepted', 'handed_over'];
+
+    private static function offerCount(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table(Tables::OFFERS)->selectRaw('count(*)')->whereColumn('need_id', 'n.id')->whereIn('status', self::OFFER_LIVE);
     }
 
     /** One need for the public: checked or later, public fields only. */
@@ -364,7 +377,8 @@ final class Needs
         if (!self::ready() || !Operations::open()) return null;
         return DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
             ->where('n.ref', $ref)->whereIn('n.status', self::PUBLIC)
-            ->first(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.status', 'n.published_at', 'n.closed_at', 'n.thank_note', 's.name as station', 's.area']) ?: null;
+            ->select(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.status', 'n.published_at', 'n.closed_at', 'n.thank_note', 's.name as station', 's.slug as station_slug', 's.area'])
+            ->selectSub(self::offerCount(), 'offers')->first() ?: null;
     }
 
     /**

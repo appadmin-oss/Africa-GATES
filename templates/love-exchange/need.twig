@@ -5,68 +5,124 @@
   only (Needs::publicNeed). The offer reaches the station, which arranges the hand-over
   AT THE STATION; nobody's address is ever shared.
 #}
-{% set colour_tier = '1' %}
+{% set colour_tier = '2' %}
 {% set app_bar = {variant: 'child', title: 'A need'|trans, back: '/love-exchange/needs'} %}
 {% set lxf_open = need.status == 'checked' %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-<div class="lxf">
-  <header class="lxf__head">
+{% import 'love-exchange/_marks.twig' as lxm %}
+{% set _url = site_url ~ '/love-exchange/needs/' ~ need.ref %}
+{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
+   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
+<div class="lxp lxp--gold">
+  <header class="lxp-hero">
+    <span class="lxp-shape lxp-shape--a lx-m-flower" aria-hidden="true"></span>
+    <span class="lxp-shape lxp-shape--b lx-m-clover" aria-hidden="true"></span>
+    <div class="lxf__head lxp-hero__in lxp-hero__in--wide">
     <h1 class="lxf__h1">{{ need.summary }}</h1>
     <p class="lxf__lede">{{ kind_label|trans }} · {{ need.station }} {{ 'Love Station'|trans }}, {{ need.area }}{% if need.public_ref %} · <span class="lxf__need-ref">{{ need.public_ref }}</span>{% endif %}</p>
+    {% if lxf_open and not offered %}<a class="ag-btn ag-btn--ink lxp-hero__cta" href="#give">{{ 'Offer to give'|trans }}</a>{% endif %}
+    </div>
   </header>
+  <div class="lxp-body">
+<div class="lxf lxf--wide lxn">
 
   {% if offered %}
     <p class="lxf__ok" role="status">{{ 'Thank you. Your offer %ref% reached the %s% Love Station. They will call you to arrange the hand-over at the station.'|trans({'%ref%': offered, '%s%': need.station}) }}</p>
   {% endif %}
 
-  {% if need.status == 'closed' %}
-    <section class="lxf__card" aria-labelledby="lxfMet">
-      <h2 id="lxfMet" class="lxf__h2">{{ 'This need was met'|trans }}</h2>
-      <p class="lxf__p">{{ 'The person who asked said it arrived.'|trans }}{% if need.thank_note %} “{{ need.thank_note }}”{% endif %}</p>
+  {#
+    Laid out as a giving page lays out a campaign: the story and how it works on the left, the
+    one action in a panel that stays in view on the right (below the story on a phone, with a
+    button in the band that jumps to it). What a giving page earns trust with — a guarantee, a
+    count of who has stepped forward, a way to share — is here in this product's own terms.
+  #}
+  <div class="lxn__main">
+    <section class="lxf__card lxn__story" aria-labelledby="lxnAbout">
+      <div class="lxn__top">
+        {{ lxm.kind(need.kind, 30) }}
+        <div>
+          <h2 id="lxnAbout" class="lxf__h2">{{ kind_label|trans }}</h2>
+          <p class="lxn__checked">{{ lxm.icon('check', 15, 2.6) }}{{ 'Checked in person by the %s% Love Station'|trans({'%s%': need.station}) }}{% if need.published_at %} · {{ need.published_at|ago }}{% endif %}</p>
+        </div>
+      </div>
+      <p class="lxn__offers">{% if need.offers|default(0) > 0 %}<strong>{{ need.offers }}</strong> {{ need.offers == 1 ? 'neighbour has offered so far.'|trans : 'neighbours have offered so far.'|trans }} {{ 'The station chooses what fits.'|trans }}{% else %}{{ 'Nobody has offered yet. Yours would be the first.'|trans }}{% endif %}</p>
+      <h3 class="lxn__h3">{{ 'How giving works'|trans }}</h3>
+      <ol class="lxn__how" role="list">
+        <li>{{ lxm.icon('chat', 18) }}<span><strong>{{ 'You offer what fits.'|trans }}</strong> {{ 'Say what you can give. Only the station sees your number.'|trans }}</span></li>
+        <li>{{ lxm.icon('people', 18) }}<span><strong>{{ 'The station calls you.'|trans }}</strong> {{ 'They agree a time with you.'|trans }}</span></li>
+        <li>{{ lxm.icon('home', 18) }}<span><strong>{{ 'You hand it over at the station.'|trans }}</strong> {{ 'Never at anyone’s door.'|trans }}</span></li>
+        <li>{{ lxm.icon('check', 18) }}<span><strong>{{ 'They say thank you.'|trans }}</strong> {{ 'Their thank-you is what closes the need.'|trans }}</span></li>
+      </ol>
     </section>
-  {% elseif not lxf_open %}
-    <section class="lxf__card" aria-labelledby="lxfOn">
-      <h2 id="lxfOn" class="lxf__h2">{{ 'A neighbour is already giving'|trans }}</h2>
-      <p class="lxf__p">{{ 'This need is taken care of.'|trans }} <a href="/love-exchange/needs">{{ 'See what else is needed'|trans }}</a></p>
+    <section class="lxn__share" aria-labelledby="lxnShare">
+      <h2 id="lxnShare" class="lxn__h3">{{ 'Know somebody who could help?'|trans }}</h2>
+      <p class="lxn__share-links">
+        <a class="ag-btn ag-btn--secondary" href="https://wa.me/?text={{ (need.summary ~ ' — ' ~ ('A need checked by a Love Station. Can you help?'|trans) ~ ' ' ~ _url)|url_encode }}" rel="noopener">{{ 'Share on WhatsApp'|trans }}</a>
+        <a class="ag-btn ag-btn--text" href="mailto:?subject={{ need.summary|url_encode }}&amp;body={{ (('A need checked by a Love Station. Can you help?'|trans) ~ ' ' ~ _url)|url_encode }}">{{ 'Send by email'|trans }}</a>
+      </p>
     </section>
-  {% elseif not offered %}
-    <section class="lxf__card" aria-labelledby="lxfGive">
-      <h2 id="lxfGive" class="lxf__h2">{{ 'I can give this'|trans }}</h2>
-      {% if errors.need is defined %}<p class="ag-err" role="alert">{{ errors.need|trans }}</p>{% endif %}
-      <form class="lxf__form" method="post" action="/love-exchange/needs/{{ need.ref|url_encode }}" novalidate data-ag-validate>
-        <input type="hidden" name="_token" value="{{ csrf_token }}">
-        <div class="lxf__row">
-          <label class="ag-label" for="lxfWhat">{{ 'What you can give'|trans }}</label>
-          <textarea class="ag-field" id="lxfWhat" name="what" maxlength="500" required aria-describedby="lxfWhatHint{% if errors.what is defined %} lxfWhatErr{% endif %}"{% if errors.what is defined %} aria-invalid="true" data-invalid{% endif %}>{{ old.what|default('') }}</textarea>
-          <p class="ag-hint" id="lxfWhatHint">{{ 'Like “Two uniforms, size 9–10” or “An hour on Saturday mornings”.'|trans }}</p>
-          {% if errors.what is defined %}<p class="ag-err" id="lxfWhatErr" role="alert">{{ errors.what|trans }}</p>{% endif %}
-        </div>
-        <div class="lxf__row">
-          <label class="ag-label" for="lxfName">{{ 'Your name'|trans }}</label>
-          <span class="ag-field"{% if errors.name is defined %} data-invalid{% endif %}><input id="lxfName" name="name" required maxlength="120" autocomplete="name" value="{{ old.name|default('') }}"{% if errors.name is defined %} aria-invalid="true" aria-describedby="lxfNameErr"{% endif %}></span>
-          {% if errors.name is defined %}<p class="ag-err" id="lxfNameErr" role="alert">{{ errors.name|trans }}</p>{% endif %}
-        </div>
-        <div class="lxf__row">
-          <label class="ag-label" for="lxfPhone">{{ 'Phone number'|trans }}</label>
-          <span class="ag-field"{% if errors.phone is defined %} data-invalid{% endif %}><input id="lxfPhone" name="phone" type="tel" required maxlength="40" inputmode="tel" autocomplete="tel" value="{{ old.phone|default('') }}" aria-describedby="lxfPhoneHint{% if errors.phone is defined %} lxfPhoneErr{% endif %}"{% if errors.phone is defined %} aria-invalid="true"{% endif %}></span>
-          <p class="ag-hint" id="lxfPhoneHint">{{ 'Only the station sees it, to arrange the hand-over.'|trans }}</p>
-          {% if errors.phone is defined %}<p class="ag-err" id="lxfPhoneErr" role="alert">{{ errors.phone|trans }}</p>{% endif %}
-        </div>
-        <div class="lxf__row">
-          <label class="ag-label" for="lxfEmail">{{ 'Email (optional)'|trans }}</label>
-          <span class="ag-field"{% if errors.email is defined %} data-invalid{% endif %}><input id="lxfEmail" name="email" type="email" maxlength="190" inputmode="email" autocomplete="email" value="{{ old.email|default('') }}"{% if errors.email is defined %} aria-invalid="true" aria-describedby="lxfEmailErr"{% endif %}></span>
-          {% if errors.email is defined %}<p class="ag-err" id="lxfEmailErr" role="alert">{{ errors.email|trans }}</p>{% endif %}
-        </div>
-        <label class="lxf__check"><input type="checkbox" name="agree" value="1"{% if old.agree|default('') %} checked{% endif %}{% if errors.agree is defined %} aria-invalid="true" aria-describedby="lxfAgreeErr"{% endif %}> <span>{{ 'I will hand it over at the Love Station, not at anyone’s door.'|trans }}</span></label>
-        {% if errors.agree is defined %}<p class="ag-err" id="lxfAgreeErr" role="alert">{{ errors.agree|trans }}</p>{% endif %}
-        <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'Offer to give'|trans }}</button>
-      </form>
-    </section>
-  {% endif %}
+  </div>
+
+  <aside class="lxn__side" aria-label="{{ 'Give'|trans }}">
+    {% if need.status == 'closed' %}
+      <section class="lxf__card" aria-labelledby="lxfMet">
+        <h2 id="lxfMet" class="lxf__h2">{{ 'This need was met'|trans }}</h2>
+        <p class="lxf__p">{{ 'The person who asked said it arrived.'|trans }}{% if need.thank_note %} “{{ need.thank_note }}”{% endif %}</p>
+      </section>
+    {% elseif not lxf_open %}
+      <section class="lxf__card" aria-labelledby="lxfOn">
+        <h2 id="lxfOn" class="lxf__h2">{{ 'A neighbour is already giving'|trans }}</h2>
+        <p class="lxf__p">{{ 'This need is taken care of.'|trans }} <a href="/love-exchange/needs">{{ 'See what else is needed'|trans }}</a></p>
+      </section>
+    {% elseif not offered %}
+      <section class="lxf__card" id="give" aria-labelledby="lxfGive">
+        <h2 id="lxfGive" class="lxf__h2">{{ 'I can give this'|trans }}</h2>
+        {% if errors.need is defined %}<p class="ag-err" role="alert">{{ errors.need|trans }}</p>{% endif %}
+        <form class="lxf__form" method="post" action="/love-exchange/needs/{{ need.ref|url_encode }}" novalidate data-ag-validate>
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <div class="lxf__row">
+            <label class="ag-label" for="lxfWhat">{{ 'What you can give'|trans }}</label>
+            <textarea class="ag-field" id="lxfWhat" name="what" maxlength="500" required aria-describedby="lxfWhatHint{% if errors.what is defined %} lxfWhatErr{% endif %}"{% if errors.what is defined %} aria-invalid="true" data-invalid{% endif %}>{{ old.what|default('') }}</textarea>
+            <p class="ag-hint" id="lxfWhatHint">{{ 'Like “Two uniforms, size 9–10” or “An hour on Saturday mornings”.'|trans }}</p>
+            {% if errors.what is defined %}<p class="ag-err" id="lxfWhatErr" role="alert">{{ errors.what|trans }}</p>{% endif %}
+          </div>
+          <div class="lxf__row">
+            <label class="ag-label" for="lxfName">{{ 'Your name'|trans }}</label>
+            <span class="ag-field"{% if errors.name is defined %} data-invalid{% endif %}><input id="lxfName" name="name" required maxlength="120" autocomplete="name" value="{{ old.name|default('') }}"{% if errors.name is defined %} aria-invalid="true" aria-describedby="lxfNameErr"{% endif %}></span>
+            {% if errors.name is defined %}<p class="ag-err" id="lxfNameErr" role="alert">{{ errors.name|trans }}</p>{% endif %}
+          </div>
+          <div class="lxf__row">
+            <label class="ag-label" for="lxfPhone">{{ 'Phone number'|trans }}</label>
+            <span class="ag-field"{% if errors.phone is defined %} data-invalid{% endif %}><input id="lxfPhone" name="phone" type="tel" required maxlength="40" inputmode="tel" autocomplete="tel" value="{{ old.phone|default('') }}" aria-describedby="lxfPhoneHint{% if errors.phone is defined %} lxfPhoneErr{% endif %}"{% if errors.phone is defined %} aria-invalid="true"{% endif %}></span>
+            <p class="ag-hint" id="lxfPhoneHint">{{ 'Only the station sees it, to arrange the hand-over.'|trans }}</p>
+            {% if errors.phone is defined %}<p class="ag-err" id="lxfPhoneErr" role="alert">{{ errors.phone|trans }}</p>{% endif %}
+          </div>
+          <div class="lxf__row">
+            <label class="ag-label" for="lxfEmail">{{ 'Email (optional)'|trans }}</label>
+            <span class="ag-field"{% if errors.email is defined %} data-invalid{% endif %}><input id="lxfEmail" name="email" type="email" maxlength="190" inputmode="email" autocomplete="email" value="{{ old.email|default('') }}"{% if errors.email is defined %} aria-invalid="true" aria-describedby="lxfEmailErr"{% endif %}></span>
+            {% if errors.email is defined %}<p class="ag-err" id="lxfEmailErr" role="alert">{{ errors.email|trans }}</p>{% endif %}
+          </div>
+          <label class="lxf__check"><input type="checkbox" name="agree" value="1"{% if old.agree|default('') %} checked{% endif %}{% if errors.agree is defined %} aria-invalid="true" aria-describedby="lxfAgreeErr"{% endif %}> <span>{{ 'I will hand it over at the Love Station, not at anyone’s door.'|trans }}</span></label>
+          {% if errors.agree is defined %}<p class="ag-err" id="lxfAgreeErr" role="alert">{{ errors.agree|trans }}</p>{% endif %}
+          <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'Offer to give'|trans }}</button>
+        </form>
+      </section>
+    {% endif %}
+    <div class="lxn__promise">
+      <p class="lxn__promise-t">{{ lxm.icon('shield', 18) }}{{ 'The Love Exchange promise'|trans }}</p>
+      <ul role="list">
+        <li>{{ 'Every need is checked in person before anybody sees it.'|trans }}</li>
+        <li>{{ 'Help is handed over at the Love Station, never at a home.'|trans }}</li>
+        <li>{{ 'Your name and number go to the station and nobody else.'|trans }}</li>
+      </ul>
+    </div>
+  </aside>
 
   <a class="lxf__alt" href="/love-exchange/needs">{{ 'See what else is needed'|trans }}</a>
+</div>
+  </div>
 </div>
 {% endblock %}
