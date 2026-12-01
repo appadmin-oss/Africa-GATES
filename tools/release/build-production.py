@@ -56,7 +56,8 @@ NO SSH NEEDED — every step is done through the file manager or a browser:
    (File Manager → Edit), open https://YOUR-SITE/__setup/migrate?token=THAT-TOKEN and let
    it auto-continue until it says DONE, then delete the SETUP_TOKEN line again.
    https://YOUR-SITE/__setup/status?token=THAT-TOKEN lists anything still pending.
-4. Check https://YOUR-SITE/ping — its "rev" should start with the source commit above.
+4. Check https://YOUR-SITE/ping answers "status":"ok" with "csp_nonce":true — that proves
+   the server is running the new code.
 '''
 files['DEPLOYMENT-NOTES.txt']=notes.encode()
 files['PRODUCTION-MANIFEST.json']=json.dumps({'commit':head,'packaged_date':release_date,'files':{name:hashlib.sha256(data).hexdigest() for name,data in sorted(files.items())}},indent=2).encode()
