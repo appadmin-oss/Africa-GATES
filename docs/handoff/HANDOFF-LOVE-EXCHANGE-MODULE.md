@@ -184,12 +184,17 @@ All ten steps are done. What each became:
    `LexModuleMigrationTest`. Each sweep was broken on purpose and named the break. One exception is recorded in
    its own docblock: the `(scope, year)` export order cannot be told apart from `scope` alone on SQLite.
    `Roles::stationsFor()` now orders by id (the test found it unordered).
-9. Suite run (see the commit message for the count). **Not run:** `scripts/mysql-parity.sh --filter
-   'Lex|LoveExchange'`. The ref-width repair and the sequences need it before production is trusted.
+9. Full SQLite suite (1 Dec): 8,499 tests. The only failures are ones that fail identically on `c0127aca`, before
+   this work: CelebrateNigeriaSeed (13 + 1 error), Passkey (8), ChallengeFlier (2) and MoneyTargetDisplay (1).
+   DiscoverPage failed in that run only because it crossed midnight into a new month, and it passes on its own.
+   AliasRedirectTest was mine (it read only `src/routes.php` as text) and is fixed. **MySQL 8.0 parity**
+   (`scripts/mysql-parity.sh --filter 'Lex|LoveExchange|ExchangeLaunch'`): 67 tests green, including the
+   migration over the old names, the ref widening and the sequences.
 10. `docs/CODEBASE-INDEX.md` has a Love Exchange section, and CLAUDE.md a short rule on the module boundary.
 
-**Still urgent:** deploy before the 1 Dec launch, and apply `2027_06_16_lx_module.php` on production (from the admin
-layout). Until then, production still publishes needs and takes offers.
+**Still urgent:** deploy, then apply `2027_06_16_lx_module.php` on production from the admin layout. Until then,
+production still publishes needs and takes offers. `/lovex` 301s to `/love-exchange` (the alias table in
+`src/routes.php`), and that stays. A deploy note listing the old files to delete went to the owner with the zip.
 
 **Still waiting on the owner:** everything in "Open questions" above.
 
