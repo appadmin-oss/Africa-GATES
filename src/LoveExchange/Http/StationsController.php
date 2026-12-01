@@ -29,6 +29,8 @@ use Slim\Views\Twig;
  */
 final class StationsController
 {
+    use StationPages;
+
     public const TABS = ['check' => 'To check', 'open' => 'Open and matched', 'handed' => 'Waiting for a thank-you',
                          'done' => 'Closed and declined', 'register' => 'Register a request', 'station' => 'Station details'];
 
@@ -55,7 +57,7 @@ final class StationsController
         }
         return $this->page($res, 'love-exchange/stations/index.twig', [
             'page_title' => 'Love Stations — Love Exchange', 'state' => 'list',
-            'stations' => $stations, 'waiting' => $counts,
+            'stations' => $stations, 'waiting' => $counts, 'reads_everything' => Stations::readsEverything($m['email']),
         ]);
     }
 
@@ -92,6 +94,7 @@ final class StationsController
         return $this->page($res, 'love-exchange/stations/station.twig', [
             'page_title' => $st->name . ' station — Love Exchange',
             'station' => $st, 'tab' => $tab, 'tabs' => self::TABS, 'counts' => $counts,
+            'reads_everything' => Stations::readsEverything($m['email']),
             'rows' => $rows,
             'can' => $can, 'me' => $m['subject'],
             'my_roles' => array_values(array_unique(array_map(static fn ($r) => Roles::LABELS[$r->role] ?? $r->role,
@@ -181,31 +184,6 @@ final class StationsController
         return (Rules::approved($needId)['director'] ?? null) === $m['subject'];
     }
 
-    /**
-     * The checks every /stations request passes, in order. Returns the member, or the response
-     * that stops the request.
-     *
-     * @return array{0:array{subject:string, email:string, verified:bool}|null, 1:?Response}
-     */
-    private function gate(Request $req, Response $res): array
-    {
-        $path = $req->getUri()->getPath();
-        $m = $this->identity->member();
-        if ($m === null) return [null, $this->to($res, '/account/login?next=' . rawurlencode($path))];
-        if (!$m['verified']) {
-            return [null, $this->page($res->withStatus(403), 'love-exchange/stations/index.twig', [
-                'page_title' => 'Love Stations — Love Exchange', 'state' => 'unverified', 'stations' => [], 'waiting' => []])];
-        }
-        if (Roles::held($m['email']) === []) {
-            return [null, $this->page($res->withStatus(403), 'love-exchange/stations/index.twig', [
-                'page_title' => 'Love Stations — Love Exchange', 'state' => 'no_role', 'stations' => [], 'waiting' => []])];
-        }
-        if (Stations::privileged($m['email']) && !$this->identity->strong()) {
-            return [null, $this->to($res, $this->identity->stepUp($req->getMethod() === 'GET' ? $path : '/stations'))];
-        }
-        return [$m, null];
-    }
-
     /** @param array{email:string} $m */
     private function stationFor(array $m, string $code): ?object
     {
@@ -213,11 +191,6 @@ final class StationsController
         return $st !== null && Stations::may($m['email'], 'view', (int) $st->id) ? $st : null;
     }
 
-    private function missing(Response $res): Response
-    {
-        return $this->page($res->withStatus(404), 'love-exchange/stations/index.twig', [
-            'page_title' => 'Love Stations — Love Exchange', 'state' => 'missing', 'stations' => [], 'waiting' => []]);
-    }
 
     /** Whole naira as kobo (as the admin console): '' is no estimate, anything unreadable is refused. */
     private static function kobo(string $typed): int|null|false
@@ -228,12 +201,6 @@ final class StationsController
         return (int) $t * 100;
     }
 
-    /** @param array<string,mixed> $data */
-    private function page(Response $res, string $tpl, array $data): Response
-    {
-        return $this->view->render($res, $tpl, $data + ['gates_page' => 'love-exchange'])
-            ->withHeader('X-Robots-Tag', 'noindex, nofollow');
-    }
 
     private function back(Response $res, string $base, string $tab, bool $ok, string $msg): Response
     {
@@ -241,15 +208,5 @@ final class StationsController
         return $this->to($res, $base . '?tab=' . $tab);
     }
 
-    private function to(Response $res, string $url): Response
-    {
-        return $res->withHeader('Location', $url)->withStatus(303);
-    }
 
-    private function take(string $key): mixed
-    {
-        $v = $_SESSION[$key] ?? null;
-        unset($_SESSION[$key]);
-        return $v;
-    }
 }

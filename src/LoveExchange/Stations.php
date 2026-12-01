@@ -71,6 +71,29 @@ final class Stations
         return false;
     }
 
+    /**
+     * Programme-wide readers — the Independent Auditor and the Programme Director (plan §2.2:
+     * "read every record, the audit log and exports"). Only a role held at PROGRAMME scope
+     * counts: the record register and the event log are not divided by station (an event names
+     * its record by reference), so a station-scoped role must never open them.
+     */
+    public static function readsEverything(string $email): bool
+    {
+        foreach (Roles::held($email) as $r) {
+            if (in_array($r->role, [Roles::AUDITOR, Roles::DIRECTOR], true) && $r->scope_type === 'programme') return true;
+        }
+        return false;
+    }
+
+    /** The Programme Director, at programme scope: who sets the programme's targets. */
+    public static function directs(string $email): bool
+    {
+        foreach (Roles::held($email) as $r) {
+            if ($r->role === Roles::DIRECTOR && $r->scope_type === 'programme') return true;
+        }
+        return false;
+    }
+
     /** Does this address hold a role that must sign in with a second factor (Roles::PRIVILEGED)? */
     public static function privileged(string $email): bool
     {

@@ -25,6 +25,40 @@ use Illuminate\Database\Capsule\Manager as DB;
  */
 final class Events
 {
+    /**
+     * Every action in plain words, for the people who READ the log (the Auditor, the Director).
+     * The code stays beside the words on the screen, because it is what a filter or a CSV uses.
+     * LexOversightTest sweeps the module for every action it writes and fails on one missing
+     * here: a word list that lags the code shows a raw code exactly where nobody expected one.
+     */
+    public const WORDS = [
+        'need.registered'     => 'Request registered',
+        'need.consented'      => 'The person agreed to the nomination',
+        'need.categorised'    => 'Categorised',
+        'need.verified'       => 'Verified (5 tests)',
+        'need.checked'        => 'Checked once (admin console)',
+        'need.approved'       => 'An approval step taken',
+        'need.published'      => 'Approved and published',
+        'need.declined'       => 'Declined',
+        'need.matched'        => 'An offer accepted',
+        'need.reopened'       => 'An accepted offer fell through',
+        'need.handed_over'    => 'Handed over at the station',
+        'need.closed'         => 'Closed with a thank-you',
+        'need.withdrawn'      => 'Withdrawn by the person',
+        'receiver.registered' => 'Receiver record made',
+        'receiver.merged'     => 'Receiver records merged',
+        'role.granted'        => 'Role given',
+        'role.revoked'        => 'Role taken away',
+        'station.details'     => 'Station details changed',
+        'operations.opened'   => 'Full operations switched on',
+        'operations.closed'   => 'Full operations switched off',
+        'launch.scheduled'    => 'Exchange opening date set',
+        'targets.set'         => 'Targets changed',
+        'record.viewed'       => 'Opened the record',
+        'export.records'      => 'Downloaded the record register',
+        'export.events'       => 'Downloaded the event log',
+    ];
+
     /** What the host may hear about. */
     public const OUTBOX = ['need.registered', 'need.published', 'need.handed_over', 'need.closed',
                            'operations.opened', 'operations.closed'];

@@ -1,0 +1,204 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/dashboard — the Love Stations' dashboard (LoveExchange\Http\OversightController,
+  figures from LoveExchange\Metrics, where every definition is written once).
+
+  Read in this order, because it is the order of the work: what came in (the KPI row), whether
+  the 48-hour promise is being kept, where requests are now, what they are for, then each
+  station. A dash is a figure nobody can measure yet, never a zero; "Not measured yet" names
+  what will measure it. Bars are ink and always carry their figure in words.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Dashboard'|trans, back: '/stations'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'Dashboard'|trans }}</h1>
+    <p class="lxf__lede">{{ one ? (one.display_name ?: one.name) : ('%n% stations'|trans({'%n%': m.stations})) }} · {{ periods[period]|trans }}</p>
+    {% include 'love-exchange/stations/_nav.twig' with {here: 'dashboard'} %}
+  </header>
+
+  {% if flash_ok %}<p class="lxf__ok" role="status">{{ flash_ok }}</p>{% endif %}
+  {% if flash_error %}<p class="ag-err" role="alert">{{ flash_error }}</p>{% endif %}
+
+  <nav aria-label="{{ 'Period'|trans }}">
+    <ul class="lxf__filters" role="list">
+      {% for k, l in periods %}
+        <li><a href="/stations/dashboard?period={{ k }}{% if one %}&amp;station={{ one.code|lower }}{% endif %}"{% if period == k %} aria-current="true"{% endif %}>{{ l|trans }}</a></li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% if stations|length > 1 %}
+    <nav aria-label="{{ 'Station'|trans }}">
+      <ul class="lxf__filters" role="list">
+        <li><a href="/stations/dashboard?period={{ period }}"{% if not one %} aria-current="true"{% endif %}>{{ 'All your stations'|trans }}</a></li>
+        {% for s in stations %}
+          <li><a href="/stations/dashboard?period={{ period }}&amp;station={{ s.code|lower }}"{% if one and one.id == s.id %} aria-current="true"{% endif %}>{{ s.display_name ?: s.name }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
+
+  {# ── the KPI row ───────────────────────────────────────────────────────────── #}
+  <section class="lxs-sec" aria-labelledby="lxdHead">
+    <h2 id="lxdHead" class="lxf__h2">{{ 'At a glance'|trans }}</h2>
+    <dl class="lxs-kpis">
+      <div class="lxs-kpi">
+        <dt>{{ 'Requests registered'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.counts.registered|number_format }}</span>
+          <span class="lxs-kpi__s">{{ 'Target %t% (%p% a station)'|trans({'%t%': m.target_needs, '%p%': m.targets.needs}) }}</span></dd>
+      </div>
+      <div class="lxs-kpi">
+        <dt>{{ 'Verified within %h% hours'|trans({'%h%': clock_hours}) }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.on_time_pct is null ? '—' : m.on_time_pct ~ '%' }}</span>
+          <span class="lxs-kpi__s">{% if m.on_time_pct is null %}{{ 'No request has reached its %h%-hour mark yet.'|trans({'%h%': clock_hours}) }}{% else %}{{ '%a% of %b% whose clock has run'|trans({'%a%': m.counts.verified_on_time, '%b%': m.counts.clock_ended}) }}{% endif %}</span></dd>
+      </div>
+      <div class="lxs-kpi">
+        <dt>{{ 'Typical time to verify'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.median_hours_to_verify is null ? '—' : m.median_hours_to_verify ~ ' h' }}</span>
+          <span class="lxs-kpi__s">{{ m.median_hours_to_verify is null ? 'Nothing verified yet.'|trans : 'The middle of %n% decisions'|trans({'%n%': m.counts.decided}) }}</span></dd>
+      </div>
+      <div class="lxs-kpi"{% if m.backlog.overdue > 0 %} data-alert{% endif %}>
+        <dt>{{ 'Overdue now'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.backlog.overdue }}</span>
+          <span class="lxs-kpi__s">{{ m.backlog.overdue > 0 ? 'Past %h% hours without a decision — today, whatever the period.'|trans({'%h%': clock_hours}) : 'Nothing past its %h% hours.'|trans({'%h%': clock_hours}) }}</span></dd>
+      </div>
+      <div class="lxs-kpi">
+        <dt>{{ 'Waiting for approval'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.backlog.awaiting_approval }}</span>
+          <span class="lxs-kpi__s">{{ m.backlog.oldest_approval_hours is null ? 'Now, whatever the period.'|trans : 'The oldest has waited %h% hours.'|trans({'%h%': m.backlog.oldest_approval_hours}) }}</span></dd>
+      </div>
+      <div class="lxs-kpi">
+        <dt>{{ 'Waiting for consent'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.backlog.awaiting_consent }}</span>
+          <span class="lxs-kpi__s">{{ 'Nominations the person has not yet agreed to. Their clock is the person’s, not the station’s.'|trans }}</span></dd>
+      </div>
+      <div class="lxs-kpi">
+        <dt>{{ 'Fulfilled'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.counts.fulfilled|number_format }}</span>
+          <span class="lxs-kpi__s">{{ m.median_days_to_fulfil is null ? 'Nothing handed over yet.'|trans : 'Typically %d% days from publication'|trans({'%d%': m.median_days_to_fulfil}) }}</span></dd>
+      </div>
+      <div class="lxs-kpi">
+        <dt>{{ 'Givers (counted from offers)'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.givers|number_format }}</span>
+          <span class="lxs-kpi__s">{{ 'Target %t%. Distinct people who offered; registered givers arrive with Phase 3.'|trans({'%t%': m.target_givers}) }}</span></dd>
+      </div>
+    </dl>
+  </section>
+
+  {# ── where requests are now (the cohort, in the order of the work) ──────────── #}
+  <section class="lxf__card" aria-labelledby="lxdWhere">
+    <h2 id="lxdWhere" class="lxf__h2">{{ 'Where the requests are'|trans }}</h2>
+    <p class="lxf__meta">{{ 'Every request registered in the period, by where it is now.'|trans }}</p>
+    {% if m.counts.registered == 0 %}
+      <p class="lxf__empty">{{ 'No requests registered in this period.'|trans }}</p>
+    {% else %}
+      <ul class="lxs-meters" role="list">
+        {% for k, label in status_words %}
+          {% set _n = m.by_status[k]|default(0) %}
+          {% set _w = (_n / m.counts.registered * 100)|round %}
+          <li class="lxs-meter">
+            <span class="lxs-meter__name">{{ label|trans }}</span>
+            <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': m.counts.registered}) }}"><span style="width:{{ _w }}%"></span></span>
+            <span class="lxs-meter__fig">{{ _n }} · {{ _w }}%</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  {# ── what they are for: category and urgency are SEPARATE (the framework's stage 2) ── #}
+  <section class="lxf__card" aria-labelledby="lxdFor">
+    <h2 id="lxdFor" class="lxf__h2">{{ 'What they are for'|trans }}</h2>
+    {% for title, grp in {('Category'|trans): {rows: categories, by: m.by_category}, ('Urgency'|trans): {rows: urgencies, by: m.by_urgency}, ('How it came in'|trans): {rows: channels, by: m.by_channel}} %}
+      <h3 class="lxf__meta">{{ title }}</h3>
+      <ul class="lxs-meters" role="list">
+        {% for k, label in grp.rows %}
+          {% set _n = grp.by[k]|default(0) %}
+          {% set _w = m.counts.registered > 0 ? (_n / m.counts.registered * 100)|round : 0 %}
+          <li class="lxs-meter">
+            <span class="lxs-meter__name">{{ label|trans }}</span>
+            <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': m.counts.registered}) }}"><span style="width:{{ _w }}%"></span></span>
+            <span class="lxs-meter__fig">{{ _n }}</span>
+          </li>
+        {% endfor %}
+        {% if grp.by['']|default(0) > 0 %}
+          <li class="lxs-meter"><span class="lxs-meter__name">{{ 'Not categorised yet'|trans }}</span><span class="lxs-meter__bar" aria-hidden="true"><span style="width:{{ (grp.by[''] / m.counts.registered * 100)|round }}%"></span></span><span class="lxs-meter__fig">{{ grp.by[''] }}</span></li>
+        {% endif %}
+      </ul>
+    {% endfor %}
+  </section>
+
+  {# ── each station: the meters against target, then the table with everything ── #}
+  <section class="lxf__card" aria-labelledby="lxdStations">
+    <h2 id="lxdStations" class="lxf__h2">{{ 'Each station against its target'|trans }}</h2>
+    <ul class="lxs-meters" role="list">
+      {% for s in m.per_station %}
+        {% set _w = s.target > 0 ? min(100, (s.registered / s.target * 100)|round) : 0 %}
+        <li class="lxs-meter">
+          <span class="lxs-meter__name"><a href="/stations/{{ s.code|lower }}">{{ s.name }}</a></span>
+          <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of a target of %t%'|trans({'%n%': s.registered, '%t%': s.target}) }}"><span style="width:{{ _w }}%"></span></span>
+          <span class="lxs-meter__fig">{{ s.registered }} / {{ s.target }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <div class="lxs-scroll">
+      <table class="lxs-table">
+        <caption>{{ 'The same figures, and the rest, as a table.'|trans }}</caption>
+        <thead><tr>
+          <th scope="col">{{ 'Station'|trans }}</th><th scope="col" class="lxs-num">{{ 'Registered'|trans }}</th>
+          <th scope="col" class="lxs-num">{{ 'Verified in %h%h'|trans({'%h%': clock_hours}) }}</th><th scope="col" class="lxs-num">{{ 'Overdue now'|trans }}</th>
+          <th scope="col" class="lxs-num">{{ 'Awaiting approval'|trans }}</th><th scope="col" class="lxs-num">{{ 'Published'|trans }}</th>
+          <th scope="col" class="lxs-num">{{ 'Fulfilled'|trans }}</th><th scope="col" class="lxs-num">{{ 'Givers'|trans }}</th>
+        </tr></thead>
+        <tbody>
+          {% for s in m.per_station %}
+            <tr>
+              <th scope="row">{{ s.name }}</th>
+              <td class="lxs-num">{{ s.registered }} / {{ s.target }}</td>
+              <td class="lxs-num">{{ s.on_time_pct is null ? '—' : s.on_time_pct ~ '%' }}</td>
+              <td class="lxs-num">{{ s.overdue }}</td>
+              <td class="lxs-num">{{ s.awaiting_approval }}</td>
+              <td class="lxs-num">{{ s.published }}</td>
+              <td class="lxs-num">{{ s.fulfilled }}</td>
+              <td class="lxs-num">{{ s.givers }} / {{ s.givers_target }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# ── what the plan measures that nothing here can measure yet ─────────────── #}
+  <section class="lxf__card" aria-labelledby="lxdNot">
+    <h2 id="lxdNot" class="lxf__h2">{{ 'Not measured yet'|trans }}</h2>
+    <p class="lxf__meta">{{ 'The plan measures these too. They have no figure here until the records behind them exist — a 0 would read as a finding.'|trans }}</p>
+    <dl class="lxs-kpis">
+      {% for label, why in not_yet %}
+        <div class="lxs-kpi"><dt>{{ label|trans }}</dt><dd><span class="lxs-kpi__n">—</span><span class="lxs-kpi__s">{{ why|trans }}</span></dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+
+  {% if directs %}
+    <section class="lxf__card" aria-labelledby="lxdTargets">
+      <h2 id="lxdTargets" class="lxf__h2">{{ 'Targets per station'|trans }}</h2>
+      <p class="lxf__meta">{{ 'Settings, not numbers in the page: change them here and every figure follows.'|trans }}</p>
+      <form class="lxs-filters" method="post" action="/stations/dashboard">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        {% for k, label in target_labels %}
+          <label for="lxdT{{ k }}">{{ label|trans }}<span class="ag-field"><input id="lxdT{{ k }}" name="{{ k }}" inputmode="numeric" value="{{ m.targets[k] }}"></span></label>
+        {% endfor %}
+        <p><button class="ag-btn ag-btn--primary" type="submit">{{ 'Save targets'|trans }}</button></p>
+      </form>
+    </section>
+  {% endif %}
+
+  <p class="lxf__meta">{{ 'Worked out from the records at %t%. Periods count the requests registered in them; “now” figures are today’s, whatever the period.'|trans({'%t%': m.computed_at|when_zoned}) }}</p>
+</div>
+{% endblock %}

@@ -34,4 +34,16 @@ interface Identity
      * asks for it, which comes back to $next once proved.
      */
     public function stepUp(string $next): string;
+
+    /**
+     * Who these subjects are, for a record somebody READS: the event log and the Auditor's
+     * view name people, never `gates:user:41` (CODEBASE-INDEX §23 — an audit trail that
+     * shows numbers answers no question anybody brings to it). One lookup per kind of
+     * subject, never one per row. A subject the host no longer knows comes back as itself,
+     * which is the record working, not failing.
+     *
+     * @param list<string> $subjects
+     * @return array<string, array{name:string, email:?string, kind:string}>
+     */
+    public function people(array $subjects): array;
 }

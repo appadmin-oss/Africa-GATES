@@ -1,0 +1,109 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/records/{ref} — one request, whole, for the Independent Auditor and the Programme
+  Director (LoveExchange\Records::detail). Read-only. Opening it is written to the request's own
+  history as "record.viewed" (plan §6), and those views are listed at the end, apart from the
+  history so they never bury it. The duties findings are read from the record, not from what a
+  screen allowed: they show a rule broken on any path, including ones that skip the rules.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: (need.lex_id ?: need.ref), back: '/stations/records'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations/records">{{ 'Records'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ need.summary }}</h1>
+    <p class="lxf__lede"><span class="lxf__need-ref">{{ need.lex_id ?: need.ref }}</span>{% if need.public_ref %} · <span class="lxf__need-ref">{{ need.public_ref }}</span>{% endif %} · {{ need.station }} · {{ status_words|trans }}</p>
+    {% include 'love-exchange/stations/_nav.twig' with {here: 'records', reads_everything: true} %}
+  </header>
+
+  <section class="lxf__card" aria-labelledby="lxrDuties">
+    <h2 id="lxrDuties" class="lxf__h2">{{ 'Separation of duties'|trans }}</h2>
+    <ul class="lxs-duties" role="list">
+      {% for d in duties %}
+        <li data-state="{{ d.state }}">
+          <span class="lxs-duty__state">{{ {held: 'Held', broken: 'Broken', not_yet: 'Not yet'}[d.state]|trans }}</span>
+          <span>{{ d.rule|trans }}</span>
+          <span class="lxs-duty__detail">{{ d.detail }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxrWho">
+    <h2 id="lxrWho" class="lxf__h2">{{ 'The request'|trans }}</h2>
+    <dl class="lxs-kpis">
+      <div class="lxs-kpi"><dt>{{ 'Asked by'|trans }}</dt><dd>{{ need.name }}<span class="lxs-kpi__s">{{ need.phone }}{% if need.email %} · {{ need.email }}{% endif %}</span></dd></div>
+      <div class="lxs-kpi"><dt>{{ 'Receiver record'|trans }}</dt><dd>{% if receiver %}<span class="lxf__need-ref">{{ receiver.lex_id }}</span>{% if receiver.merged_into %}<span class="lxs-kpi__s">{{ 'Merged into another record.'|trans }}</span>{% endif %}{% if receiver.nominated_by %}<span class="lxs-kpi__s">{{ 'Nominated by'|trans }} {{ receiver.nominated_by }}</span>{% endif %}{% else %}—{% endif %}</dd></div>
+      <div class="lxs-kpi"><dt>{{ 'How it came in'|trans }}</dt><dd>{{ channel_label|trans }}<span class="lxs-kpi__s">{% if need.registered_by %}{{ 'Registered by'|trans }} {{ people[need.registered_by].name|default(need.registered_by) }}{% else %}{{ 'Asked by the person'|trans }}{% endif %}{% if need.consent_at %} · {{ 'consent'|trans }} {{ need.consent_at|when }}{% endif %}</span></dd></div>
+      <div class="lxs-kpi"><dt>{{ 'Kind and category'|trans }}</dt><dd>{{ kind_label|trans }}<span class="lxs-kpi__s">{{ category_label ? category_label|trans ~ ' · ' ~ urgency_label|trans : 'Not categorised'|trans }}{% if need.value_minor is not null %} · ₦{{ (need.value_minor // 100)|number_format }}{% endif %}{% if need.high_risk %} · {{ 'high-risk'|trans }}{% endif %}</span></dd></div>
+    </dl>
+    {% if need.detail %}<p class="lxf__p">{{ need.detail }}</p>{% endif %}
+    {% if need.decline_reason %}<p class="lxf__p">{{ 'Declined because:'|trans }} {{ need.decline_reason }}</p>{% endif %}
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxrVerif">
+    <h2 id="lxrVerif" class="lxf__h2">{{ 'Verification'|trans }}</h2>
+    {% if verification %}
+      <p class="lxf__meta">{{ verification.outcome == 'pass' ? 'Passed'|trans : 'Failed'|trans }} · {{ people[verification.verifier].name|default(verification.verifier) }} · {{ verification.created_at|when_zoned }}</p>
+      <div class="lxs-scroll"><table class="lxs-table">
+        <thead><tr><th scope="col">{{ 'Test'|trans }}</th><th scope="col">{{ 'Result'|trans }}</th><th scope="col">{{ 'Note'|trans }}</th></tr></thead>
+        <tbody>{% for k, label in tests %}<tr><th scope="row">{{ label|trans }}</th><td>{{ results[verification.results[k].result|default('na')]|trans }}</td><td>{{ verification.results[k].note|default('') }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% elseif need.first_check_at %}
+      <p class="lxf__meta">{{ 'Checked without the 5-test form, by'|trans }} {{ people[need.first_check_subject].name|default(need.first_check_subject ?: 'the admin console'|trans) }} · {{ need.first_check_at|when_zoned }}</p>
+    {% else %}
+      <p class="lxf__meta">{{ 'Not verified yet.'|trans }}</p>
+    {% endif %}
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxrAppr">
+    <h2 id="lxrAppr" class="lxf__h2">{{ 'Approvals'|trans }}</h2>
+    <ol class="lxf__steps">
+      {% for st in steps %}
+        {% set _a = null %}{% for a in approvals %}{% if a.step == st %}{% set _a = a %}{% endif %}{% endfor %}
+        <li{% if _a %} data-done{% endif %}>{{ step_labels[st]|trans }}{% if _a %} — {{ people[_a.actor].name|default(_a.actor) }}, {{ _a.created_at|when_zoned }}{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {% if offers %}
+    <section class="lxf__card" aria-labelledby="lxrOffers">
+      <h2 id="lxrOffers" class="lxf__h2">{{ 'Offers'|trans }}</h2>
+      <div class="lxs-scroll"><table class="lxs-table">
+        <thead><tr><th scope="col">{{ 'Offer'|trans }}</th><th scope="col">{{ 'From'|trans }}</th><th scope="col">{{ 'What'|trans }}</th><th scope="col">{{ 'State'|trans }}</th><th scope="col">{{ 'Made'|trans }}</th></tr></thead>
+        <tbody>{% for o in offers %}<tr><th scope="row"><span class="lxf__need-ref">{{ o.ref }}</span></th><td>{{ o.name }} · {{ o.phone }}</td><td>{{ o.what }}</td><td>{{ o.status|replace({'_': ' '}) }}</td><td>{{ o.created_at|when }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+  {% endif %}
+
+  <section class="lxf__card" aria-labelledby="lxrHist">
+    <h2 id="lxrHist" class="lxf__h2">{{ 'History'|trans }}</h2>
+    <p class="lxf__meta">{{ 'Every change, oldest first, from the event log. Times in %z%.'|trans({'%z%': zone}) }} <a href="/stations/events?ref={{ (need.lex_id ?: need.ref)|url_encode }}">{{ 'Open in the event log'|trans }}</a></p>
+    <div class="lxs-scroll"><table class="lxs-table lxs-table--stack">
+      <thead><tr><th scope="col">{{ 'When'|trans }}</th><th scope="col">{{ 'What'|trans }}</th><th scope="col">{{ 'Who'|trans }}</th><th scope="col">{{ 'Why'|trans }}</th></tr></thead>
+      <tbody>
+        {% for e in history %}
+          <tr><td data-label="{{ 'When'|trans }}">{{ e.created_at|when }}</td><td data-label="{{ 'What'|trans }}">{{ (words[e.action] ?? e.action)|trans }}<br><span class="lxf__meta">{{ e.action }}{% if e.from_state or e.to_state %} · {{ e.from_state ?: '—' }} → {{ e.to_state ?: '—' }}{% endif %}</span></td>
+            <td data-label="{{ 'Who'|trans }}">{{ e.actor ? people[e.actor].name|default(e.actor) : 'The system'|trans }}</td><td data-label="{{ 'Why'|trans }}">{{ e.reason }}</td></tr>
+        {% else %}
+          <tr><td colspan="4">{{ 'No events recorded for this request.'|trans }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxrViews">
+    <h2 id="lxrViews" class="lxf__h2">{{ 'Who has opened this record'|trans }}</h2>
+    <p class="lxf__meta">{{ 'It shows a person’s name and phone, so every opening is recorded — including this one.'|trans }}</p>
+    <ul class="lxf__list" role="list">
+      {% for v in views|reverse|slice(0, 20) %}<li class="lxf__meta">{{ people[v.actor].name|default(v.actor) }} · {{ v.created_at|when }}</li>{% endfor %}
+    </ul>
+    {% if views|length > 20 %}<p class="lxf__meta">{{ '%n% openings in all.'|trans({'%n%': views|length}) }} <a href="/stations/events?action=record.viewed&amp;ref={{ (need.lex_id ?: need.ref)|url_encode }}">{{ 'See them all'|trans }}</a></p>{% endif %}
+  </section>
+</div>
+{% endblock %}

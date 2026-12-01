@@ -45,6 +45,16 @@ final class Routes
      */
     public static function stationRoutes(object $g): void
     {
+        // Oversight first: fixed paths before the {code} placeholder (RouteTableIntegrityTest), and
+        // every one longer than five letters, so no station code can ever be mistaken for one.
+        $o = \AfricaGates\LoveExchange\Http\OversightController::class;
+        $g->get('/stations/dashboard', $o . ':dashboard');
+        $g->post('/stations/dashboard', $o . ':targets');
+        $g->get('/stations/records', $o . ':records');
+        $g->get('/stations/records.csv', $o . ':recordsCsv');
+        $g->get('/stations/records/{ref:[A-Za-z0-9-]{6,32}}', $o . ':record');
+        $g->get('/stations/events', $o . ':events');
+        $g->get('/stations/events.csv', $o . ':eventsCsv');
         $c = \AfricaGates\LoveExchange\Http\StationsController::class;
         $g->get('/stations', $c . ':index');
         $g->get('/stations/{code:[A-Za-z]{3,5}}', $c . ':station');

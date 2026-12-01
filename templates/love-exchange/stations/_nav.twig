@@ -1,0 +1,13 @@
+{# The oversight pages' own links. `here` is the current page; the record register and the
+   event log appear only for a programme-wide reader (Stations::readsEverything) — the server
+   answers 404 to anybody else, so a link they cannot use is not drawn. #}
+<nav aria-label="{{ 'Love Stations'|trans }}">
+  <ul class="lxs-nav" role="list">
+    <li><a href="/stations"{% if here == 'stations' %} aria-current="page"{% endif %}>{{ 'Stations'|trans }}</a></li>
+    <li><a href="/stations/dashboard"{% if here == 'dashboard' %} aria-current="page"{% endif %}>{{ 'Dashboard'|trans }}</a></li>
+    {% if reads_everything %}
+      <li><a href="/stations/records"{% if here == 'records' %} aria-current="page"{% endif %}>{{ 'Records'|trans }}</a></li>
+      <li><a href="/stations/events"{% if here == 'events' %} aria-current="page"{% endif %}>{{ 'Event log'|trans }}</a></li>
+    {% endif %}
+  </ul>
+</nav>

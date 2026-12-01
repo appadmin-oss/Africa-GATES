@@ -33,6 +33,7 @@ final class LexBoundaryTest extends TestCase
         'AfricaGates\\Support\\SiteUrl'     => 'the base URL of whatever site is serving the page',
         'AfricaGates\\Support\\DisplayTime' => 'the display time zone and formats; a setting, not host data',
         'AfricaGates\\Support\\Ics'         => 'builds a calendar file from the fields given to it',
+        'AfricaGates\\Support\\Csv'         => 'writes a CSV row with formula cells neutralised; no host data',
     ];
 
     private static function root(): string

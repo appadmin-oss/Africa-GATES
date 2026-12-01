@@ -64,4 +64,36 @@ final class GatesIdentity implements Identity
         }
         return '/account/confirm?for=stations&next=' . rawurlencode($next);
     }
+
+    public function people(array $subjects): array
+    {
+        $out = [];
+        $ids = ['user' => [], 'admin' => []];
+        foreach (array_unique($subjects) as $s) {
+            $s = (string) $s;
+            if (preg_match('/^gates:(user|admin):(\d+)$/', $s, $m)) $ids[$m[1]][(int) $m[2]] = $s;
+            elseif (preg_match('/^staff:(\d+)$/', $s, $m)) $ids['admin'][(int) $m[1]] = $s;   // the admin console's older spelling
+            elseif ($s === 'receiver') $out[$s] = ['name' => 'The person who asked', 'email' => null, 'kind' => 'receiver'];
+            elseif ($s !== '') $out[$s] = ['name' => $s, 'email' => null, 'kind' => 'unknown'];
+        }
+        foreach (['user' => 'gates_users', 'admin' => 'gates_admins'] as $kind => $table) {
+            if ($ids[$kind] === []) continue;
+            try {
+                foreach (array_chunk(array_keys($ids[$kind]), 500) as $chunk) {
+                    foreach (DB::table($table)->whereIn('id', $chunk)->get(['id', 'name', 'email']) as $r) {
+                        $subject = $ids[$kind][(int) $r->id];
+                        $out[$subject] = ['name' => (string) $r->name . ($kind === 'admin' ? ' (Africa GATES staff)' : ''),
+                                          'email' => strtolower((string) $r->email), 'kind' => $kind];
+                    }
+                }
+            } catch (\Throwable) {}
+            // Somebody the host no longer has (an account deleted, an admin removed): said in words,
+            // with the number the record holds, so the trail still reads and still says who.
+            foreach ($ids[$kind] as $id => $subject) {
+                $out[$subject] ??= ['name' => ($kind === 'admin' ? 'Africa GATES staff #' : 'Member #') . $id . ' (no longer on record)',
+                                    'email' => null, 'kind' => $kind];
+            }
+        }
+        return $out;
+    }
 }

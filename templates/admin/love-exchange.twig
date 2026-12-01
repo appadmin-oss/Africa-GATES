@@ -65,7 +65,7 @@
         <div><dt>Status</dt><dd>{{ n.status_words }}</dd></div>
         {% if n.category_label %}<div><dt>Category</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.value_minor is not null %} · about ₦{{ (n.value_minor // 100)|number_format }}{% endif %}</dd></div>{% endif %}
         <div><dt>Asked by</dt><dd>{{ n.name }} · {{ n.phone }}{% if n.email %} · {{ n.email }}{% endif %}</dd></div>
-        <div><dt>Asked</dt><dd>{{ n.created_at|date('j M Y, H:i') }}</dd></div>
+        <div><dt>Asked</dt><dd>{{ n.created_at|when('j M Y, H:i') }}</dd></div>
         {% if n.detail %}<div><dt>Details</dt><dd>{{ n.detail }}</dd></div>{% endif %}
         {% if n.decline_reason %}<div><dt>Declined because</dt><dd>{{ n.decline_reason }}</dd></div>{% endif %}
         {% if n.thank_note %}<div><dt>Their thank-you</dt><dd>{{ n.thank_note }}</dd></div>{% endif %}
@@ -161,7 +161,7 @@
       <tbody>
         {% for r in roles %}
           <tr>
-            <td>{{ r.email }}</td><td>{{ r.label }}</td><td>{{ r.where }}</td><td>{{ r.granted_at|date('j M Y') }}</td>
+            <td>{{ r.email }}</td><td>{{ r.label }}</td><td>{{ r.where }}</td><td>{{ r.granted_at|when('j M Y') }}</td>
             <td>
               <form method="post" action="/admin/love-exchange" class="vl-inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
                 <input type="hidden" name="do" value="revoke"><input type="hidden" name="id" value="{{ r.id }}">

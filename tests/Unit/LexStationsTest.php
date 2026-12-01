@@ -321,7 +321,9 @@ final class LexStationsTest extends TestCase
         $this->staff('mgr@ayobo.example', Roles::MANAGER);
         $fresh = $this->asked();
         $old = $this->asked();
-        DB::table(Tables::NEEDS)->where('id', $old)->update(['created_at' => date('Y-m-d H:i:s', time() - 60 * 3600), 'summary' => 'An old request from three days ago']);
+        // A request the person made themselves agreed at the moment it was made, so both move back.
+        $then = date('Y-m-d H:i:s', time() - 60 * 3600);
+        DB::table(Tables::NEEDS)->where('id', $old)->update(['created_at' => $then, 'consent_at' => $then, 'summary' => 'An old request from three days ago']);
         $this->assertSame(-12, Rules::hoursLeft(DB::table(Tables::NEEDS)->where('id', $old)->first()));
         $this->as((int) DB::table('gates_users')->where('email', 'mgr@ayobo.example')->value('id'));
         $page = (string) $this->get('/stations/ayb')->getBody();

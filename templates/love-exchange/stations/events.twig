@@ -1,0 +1,65 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/events — Love Exchange's event log, for the Independent Auditor and the Programme
+  Director (LoveExchange\Records::events). Every filter list is built from the log itself
+  (Records::facets), so a kind of event nobody predicted can still be chosen; people are named,
+  never shown as subjects; times are in the display zone. Reading this page is NOT logged: a log
+  that records being read fills with rows about itself (CODEBASE-INDEX §23). The CSV is this
+  screen's own query.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Event log'|trans, back: '/stations'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'Event log'|trans }}</h1>
+    <p class="lxf__lede">{{ 'Every change to every request, role, station and setting in Love Exchange — who, when, from what, to what, and why. Nothing here can be edited.'|trans }}</p>
+    {% include 'love-exchange/stations/_nav.twig' with {here: 'events', reads_everything: true} %}
+  </header>
+
+  <form class="lxs-filters" method="get" action="/stations/events">
+    <label for="lxeEntity">{{ 'About'|trans }}<span class="ag-field"><select id="lxeEntity" name="entity"><option value="">{{ 'Anything'|trans }}</option>{% for e in facets.entities %}<option value="{{ e }}"{% if f.entity == e %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></span></label>
+    <label for="lxeAction">{{ 'What happened'|trans }}<span class="ag-field"><select id="lxeAction" name="action"><option value="">{{ 'Anything'|trans }}</option>{% for a in facets.actions %}<option value="{{ a }}"{% if f.action == a %} selected{% endif %}>{{ (words[a] ?? a)|trans }}</option>{% endfor %}</select></span></label>
+    <label for="lxeActor">{{ 'Who'|trans }}<span class="ag-field"><select id="lxeActor" name="actor"><option value="">{{ 'Anybody'|trans }}</option>{% for a in facets.actors %}<option value="{{ a }}"{% if f.actor == a %} selected{% endif %}>{{ people[a].name|default(a) }}</option>{% endfor %}</select></span></label>
+    <label for="lxeRef">{{ 'Reference'|trans }}<span class="ag-field"><input id="lxeRef" name="ref" value="{{ f.ref }}"></span></label>
+    <label for="lxeFrom">{{ 'From (%z%)'|trans({'%z%': zone}) }}<span class="ag-field"><input id="lxeFrom" type="date" name="from" value="{{ days.from }}"></span></label>
+    <label for="lxeTo">{{ 'To'|trans }}<span class="ag-field"><input id="lxeTo" type="date" name="to" value="{{ days.to }}"></span></label>
+    <p><button class="ag-btn" type="submit">{{ 'Show'|trans }}</button></p>
+  </form>
+
+  <p class="lxf__meta" role="status">{{ '%s% of %t% events.'|trans({'%s%': r.rows|length, '%t%': r.total}) }} <a href="/stations/events.csv{{ query ? '?' ~ query : '' }}">{{ 'Download as CSV'|trans }}</a></p>
+
+  {% if r.rows is empty %}
+    <p class="lxf__empty">{{ 'No event matches.'|trans }}</p>
+  {% else %}
+    <div class="lxs-scroll">
+      <table class="lxs-table lxs-table--stack">
+        <thead><tr><th scope="col">{{ 'When'|trans }}</th><th scope="col">{{ 'About'|trans }}</th><th scope="col">{{ 'What'|trans }}</th><th scope="col">{{ 'Who'|trans }}</th><th scope="col">{{ 'Why'|trans }}</th></tr></thead>
+        <tbody>
+          {% for e in r.rows %}
+            <tr>
+              <td data-label="{{ 'When'|trans }}">{{ e.created_at|when }}</td>
+              <td data-label="{{ 'About'|trans }}">{{ e.entity }}<br>{% if e.entity == 'need' %}<a class="lxf__need-ref" href="/stations/records/{{ e.ref|url_encode }}">{{ e.ref }}</a>{% else %}<span class="lxf__need-ref">{{ e.ref }}</span>{% endif %}</td>
+              <td data-label="{{ 'What'|trans }}">{{ (words[e.action] ?? e.action)|trans }}<br><span class="lxf__meta">{{ e.action }}{% if e.from_state or e.to_state %} · {{ e.from_state ?: '—' }} → {{ e.to_state ?: '—' }}{% endif %}</span></td>
+              <td data-label="{{ 'Who'|trans }}">{% if e.actor %}<a href="/stations/events?actor={{ e.actor|url_encode }}">{{ people[e.actor].name|default(e.actor) }}</a>{% else %}{{ 'The system'|trans }}{% endif %}</td>
+              <td data-label="{{ 'Why'|trans }}">{{ e.reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if r.pages > 1 %}
+      <p class="lxs-pager">
+        {% if r.page > 1 %}<a href="/stations/events?{{ query ? query ~ '&' : '' }}page={{ r.page - 1 }}">{{ 'Newer'|trans }}</a>{% endif %}
+        <span>{{ 'Page %p% of %n%'|trans({'%p%': r.page, '%n%': r.pages}) }}</span>
+        {% if r.page < r.pages %}<a href="/stations/events?{{ query ? query ~ '&' : '' }}page={{ r.page + 1 }}">{{ 'Older'|trans }}</a>{% endif %}
+      </p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

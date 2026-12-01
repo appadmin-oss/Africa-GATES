@@ -18,6 +18,7 @@
     <h1 class="lxf__h1">{{ station.display_name ?: station.name }}</h1>
     <p class="lxf__lede"><span class="lxf__need-ref">LEX-ST-{{ station.code }}</span> · {{ station.area }} · {{ my_roles|join(', ') }}</p>
     <p class="lxf__meta">{{ 'Every request is verified within %h% hours of being registered.'|trans({'%h%': clock_hours}) }}{% if not operations_open %} {{ 'Full operations are off: approved requests are not public yet.'|trans }}{% endif %}</p>
+    {% include 'love-exchange/stations/_nav.twig' with {here: 'stations'} %}
   </header>
 
   {% if flash_ok %}<p class="lxf__ok" role="status">{{ flash_ok }}</p>{% endif %}

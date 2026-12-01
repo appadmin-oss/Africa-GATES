@@ -2383,6 +2383,39 @@ different phone) are merged by a manager: the merged record is kept and its phon
 admin console's `check` is the host's own path and does not go through `Rules`. Migration
 `2027_06_18_lx_rules.php`.
 
+**Oversight: the dashboard and the Auditor's view (1 Dec 2026).** `/stations/dashboard` is for every station role,
+scoped to that person's stations (`Stations::of`). `/stations/records`, `/stations/records/{ref}` and
+`/stations/events` are for PROGRAMME-scope readers only, the Independent Auditor and the Programme Director
+(`Stations::readsEverything`); anybody else gets the 404 every /stations page gives for what it hides. All of
+these pass the one gate in `Http\StationPages`, shared with the queue so a new page cannot have a weaker door.
+- `Metrics` writes every definition once and is pinned BY NUMBER in `LexMetricsTest`, on a fixed clock with a
+  fixture of every edge case.
+  - The 48-hour clock starts at `Rules::clockStart()`: registration, or consent for a nomination. The queue,
+    the backlog and the dashboard all use it.
+  - A request is "decided" by a verification, an admin console check, or a decline (dated only in the event log).
+  - Not counted for the clock: one still inside its 48 hours, one withdrawn, a nomination waiting for consent.
+  - Periods are COHORTS (needs registered in them); the backlog is now.
+  - Givers are counted from offers, as distinct phones, and the page says so.
+  - Targets are settings (`lx_target_*`), set by the Director.
+  - What can't be measured yet shows a dash, with the phase that brings it, never a 0.
+- `Records` covers the register, one record, the duties findings and the event-log search.
+  - The register and its CSV carry no personal fields at all (pinned on the rows themselves).
+  - Opening one record logs `record.viewed` to that record's own history (plan §6). Reading the log is not
+    logged (§23).
+  - The duties findings are read from the record: approvals, the role HISTORY as it stood at each approval
+    (`heldAt`), the registrar, the verifier, the hand-over event. So they catch a rule broken on a path that
+    skipped the rules, such as the admin console's one-press publish.
+  - People are named through `Port\Identity::people()`, one query per kind of person; someone no longer on
+    record shows as "Member #41 (no longer on record)".
+  - Filter lists are built from the log. Every action has words in `Events::WORDS`, and a sweep fails when one
+    is missing.
+  - Exports go through `Support\Csv` (formula-safe), start with when, who and the source query in words, and are
+    themselves logged.
+- Staff screens use `Needs::STAGE_WORDS`. `STATUS_WORDS` is the person's own voice and only their link uses it.
+- Design: one hue (ink on the tint track; 12:1 light, 11:1 dark), every bar beside its figure in words, a table
+  view of every chart, and register tables that stack into labelled cards below 720px. Rendered and checked at
+  1280 and 390 wide.
+
 **Rehearsed moves.** `LexExportRoundTripTest` exports, empties, imports and compares every
 table's SHA-256. `LexModuleMigrationTest` runs the migration over the old `gates_lx_*` names with
 rows in them, which the harness (an empty database) otherwise never does. The ref-width repair

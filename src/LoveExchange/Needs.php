@@ -67,6 +67,23 @@ final class Needs
         self::ST_WITHDRAWN => 'Withdrawn by you',
     ];
 
+    /**
+     * The same states as STATUS_WORDS, in STAFF's voice. STATUS_WORDS is what the person who
+     * asked reads on their own link ("Waiting for your Love Station to meet you"); a coordinator
+     * scanning a queue or a dashboard needs the stage of the work, not a sentence addressed to
+     * somebody else. One state, two readers, two vocabularies — never one borrowed for the other.
+     */
+    public const STAGE_WORDS = [
+        self::ST_SUBMITTED => 'Waiting for verification',
+        self::ST_FIRST     => 'Verified, waiting for approval',
+        self::ST_CHECKED   => 'Approved and published',
+        self::ST_MATCHED   => 'Matched with a giver',
+        self::ST_HANDED    => 'Handed over, waiting for a thank-you',
+        self::ST_CLOSED    => 'Closed with a thank-you',
+        self::ST_DECLINED  => 'Declined',
+        self::ST_WITHDRAWN => 'Withdrawn by the person',
+    ];
+
     /** The kinds a person may ask for today: money only once full operations are on ({@see Operations}). */
     public static function kinds(): array
     {
@@ -592,7 +609,7 @@ final class Needs
         foreach ($rows as $r) {
             $r->offers = $offers[(int) $r->id] ?? [];
             $r->kind_label = self::KINDS[$r->kind] ?? $r->kind;
-            $r->status_words = self::STATUS_WORDS[$r->status] ?? $r->status;
+            $r->status_words = self::STAGE_WORDS[$r->status] ?? $r->status;   // the queue is read by staff
             $r->category_label = self::CATEGORIES[$r->category ?? ''] ?? null;
             $r->urgency_label = self::URGENCIES[$r->urgency ?? ''] ?? null;
             $r->channel_label = self::CHANNELS[$r->channel ?? 'self'] ?? null;

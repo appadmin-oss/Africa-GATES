@@ -1,0 +1,69 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/records — the record register, for the Independent Auditor and the Programme
+  Director (LoveExchange\Records). Read-only. No names, phones or emails here: references,
+  stations, states and amounts. A person's details are on one record's page, and opening that
+  page is logged. The CSV is this screen's own query, with the same filters.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Records'|trans, back: '/stations'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'Records'|trans }}</h1>
+    <p class="lxf__lede">{{ 'Every request at every station, read-only. Open one to see its history and whether the separation of duties held.'|trans }}</p>
+    {% include 'love-exchange/stations/_nav.twig' with {here: 'records', reads_everything: true} %}
+  </header>
+
+  <form class="lxs-filters" method="get" action="/stations/records">
+    <label for="lxrStation">{{ 'Station'|trans }}<span class="ag-field"><select id="lxrStation" name="station"><option value="">{{ 'All'|trans }}</option>{% for id, n in station_names %}<option value="{{ id }}"{% if f.station == id %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></span></label>
+    <label for="lxrStatus">{{ 'Where it is'|trans }}<span class="ag-field"><select id="lxrStatus" name="status"><option value="">{{ 'Any'|trans }}</option>{% for k, l in status_words %}<option value="{{ k }}"{% if f.status == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span></label>
+    <label for="lxrChannel">{{ 'How it came in'|trans }}<span class="ag-field"><select id="lxrChannel" name="channel"><option value="">{{ 'Any'|trans }}</option>{% for k, l in channels %}<option value="{{ k }}"{% if f.channel == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span></label>
+    <label for="lxrFrom">{{ 'Registered from (%z%)'|trans({'%z%': zone}) }}<span class="ag-field"><input id="lxrFrom" type="date" name="from" value="{{ days.from }}"></span></label>
+    <label for="lxrTo">{{ 'Registered to'|trans }}<span class="ag-field"><input id="lxrTo" type="date" name="to" value="{{ days.to }}"></span></label>
+    <label for="lxrQ">{{ 'Reference'|trans }}<span class="ag-field"><input id="lxrQ" name="q" value="{{ f.q }}" placeholder="LEX-ND-2026-00001"></span></label>
+    <p><button class="ag-btn" type="submit">{{ 'Show'|trans }}</button></p>
+  </form>
+
+  <p class="lxf__meta" role="status">{{ '%s% of %t% — %d%.'|trans({'%s%': r.shown, '%t%': r.total, '%d%': described}) }} <a href="/stations/records.csv{{ query ? '?' ~ query : '' }}">{{ 'Download as CSV'|trans }}</a></p>
+
+  {% if r.rows is empty %}
+    <p class="lxf__empty">{{ 'No request matches.'|trans }}</p>
+  {% else %}
+    <div class="lxs-scroll">
+      <table class="lxs-table lxs-table--stack">
+        <thead><tr>
+          <th scope="col">{{ 'Reference'|trans }}</th><th scope="col">{{ 'Station'|trans }}</th><th scope="col">{{ 'Kind'|trans }}</th>
+          <th scope="col">{{ 'Where it is'|trans }}</th><th scope="col" class="lxs-num">{{ 'Approvals'|trans }}</th>
+          <th scope="col" class="lxs-num">{{ 'Estimate'|trans }}</th><th scope="col">{{ 'Registered'|trans }}</th>
+        </tr></thead>
+        <tbody>
+          {% for n in r.rows %}
+            <tr>
+              <th scope="row" data-label="{{ 'Reference'|trans }}"><a class="lxf__need-ref" href="/stations/records/{{ (n.lex_id ?: n.ref)|url_encode }}">{{ n.lex_id ?: n.ref }}</a>{% if n.public_ref %}<br><span class="lxf__need-ref">{{ n.public_ref }}</span>{% endif %}</th>
+              <td data-label="{{ 'Station'|trans }}">{{ n.station }}</td>
+              <td data-label="{{ 'Kind'|trans }}">{{ n.kind_label|trans }}{% if n.high_risk %} · {{ 'high-risk'|trans }}{% endif %}<br><span class="lxf__meta">{{ n.channel_label|trans }}</span></td>
+              <td data-label="{{ 'Where it is'|trans }}">{{ n.status_words|trans }}</td>
+              <td class="lxs-num" data-label="{{ 'Approvals'|trans }}">{{ n.steps_done }} / {{ n.steps_needed }}</td>
+              <td class="lxs-num" data-label="{{ 'Estimate'|trans }}">{{ n.value_minor is null ? '—' : '₦' ~ (n.value_minor // 100)|number_format }}</td>
+              <td data-label="{{ 'Registered'|trans }}">{{ n.created_at|when }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if r.pages > 1 %}
+      <p class="lxs-pager">
+        {% if r.page > 1 %}<a href="/stations/records?{{ query ? query ~ '&' : '' }}page={{ r.page - 1 }}">{{ 'Newer'|trans }}</a>{% endif %}
+        <span>{{ 'Page %p% of %n%'|trans({'%p%': r.page, '%n%': r.pages}) }}</span>
+        {% if r.page < r.pages %}<a href="/stations/records?{{ query ? query ~ '&' : '' }}page={{ r.page + 1 }}">{{ 'Older'|trans }}</a>{% endif %}
+      </p>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

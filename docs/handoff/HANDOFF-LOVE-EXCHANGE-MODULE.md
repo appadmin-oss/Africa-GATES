@@ -233,3 +233,29 @@ production still publishes needs and takes offers. `/lovex` 301s to `/love-excha
   - The Auditor's whole-programme view.
   - The dashboard (§3.10).
   - Money (Phase 3).
+
+---
+
+## Oversight, 1 Dec 2026: the dashboard and the Auditor's view
+
+**Shipped:**
+- `/stations/dashboard` for every role, scoped to their stations, with the Director's targets form.
+- `/stations/records`, `/stations/records/{ref}` and `/stations/events`, with CSV exports. These are for the
+  Auditor and the Director at programme scope.
+- Definitions are in `Metrics` and `Records`; see CODEBASE-INDEX, Love Exchange, "Oversight".
+- Tests: `LexMetricsTest` (7) and `LexOversightTest` (13). Fifteen deliberate breaks were each named by a test.
+
+**Decided here, worth the owner's eye:**
+1. **The clock starts at consent for a nomination.** A station can't be late for what it wasn't allowed to do.
+2. **Givers are "counted from offers"** until giver registration exists, and the page says so.
+3. **The station QUEUE shows names to staff and isn't logged per view.** It is the station's own work. Opening a
+   RECORD in the Auditor's view IS logged. Plan §6 says "every read of a receiver record by a privileged role";
+   if the owner reads that as the queue too, the queue needs a log line per page view.
+4. **The admin console's one-press publish is flagged "Broken"** in the duties findings, because it skips the
+   approval steps. This is the open question from Phase 2: retire it once stations run.
+
+**Not yet:**
+- The weekly, monthly and quarterly reports, and the public transparency page (§3.10).
+- The daily rollup. It isn't needed at pilot scale; `Metrics` is the definition it must reproduce.
+- Money, inventory, independent confirmation and complaints figures, which arrive with Phases 3 to 5 (listed on
+  the dashboard as "Not measured yet").

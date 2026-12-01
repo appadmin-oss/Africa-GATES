@@ -206,13 +206,31 @@ final class Rules
     // ── the 48-hour clock ────────────────────────────────────────────────────────────
 
     /**
+     * When the station's 48 hours START: registration — or, for a nomination, the moment the
+     * person consented, if that was later, because before it nothing may happen to the request
+     * and the station cannot be late for what it was not allowed to do. Null while a nomination
+     * still waits for consent. The ONE definition: the queue, the backlog and the dashboard all
+     * ask it, so "overdue" means the same thing on every screen.
+     */
+    public static function clockStart(object $need): ?Carbon
+    {
+        $reg = Carbon::parse((string) $need->created_at);
+        if (!property_exists($need, 'consent_at')) return $reg;
+        if ($need->consent_at === null) return null;
+        $c = Carbon::parse((string) $need->consent_at);
+        return $c->gt($reg) ? $c : $reg;
+    }
+
+    /**
      * Hours left to decide verification (negative once overdue), or null once it is decided.
      * Runs from registration to the verification decision (plan §3.3).
      */
     public static function hoursLeft(object $need): ?int
     {
         if ($need->status !== Needs::ST_SUBMITTED) return null;
-        $due = Carbon::parse((string) $need->created_at)->addHours(self::CLOCK_HOURS);
+        $start = self::clockStart($need);
+        if ($start === null) return null;   // waiting for the person's consent: not the station's clock yet
+        $due = $start->copy()->addHours(self::CLOCK_HOURS);
         // Whole hours toward zero: 12h40m overdue is "overdue by 12 hours", not 13.
         return intdiv((int) Carbon::now()->diffInMinutes($due, false), 60);
     }
