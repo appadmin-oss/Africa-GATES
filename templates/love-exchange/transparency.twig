@@ -45,7 +45,7 @@
       <ul class="lxs-meters" role="list">
         {% for k, l in categories %}
           {% set _n = _x.by_category[k]|default(0) %}
-          <li class="lxs-meter"><span class="lxs-meter__name">{{ l|trans }}</span>
+          <li class="lxs-meter"{% if _n == 0 %} data-zero{% endif %}><span class="lxs-meter__name">{{ l|trans }}</span>
             <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': _tot}) }}"><span style="width:{{ (_n / _tot * 100)|round }}%"></span></span>
             <span class="lxs-meter__fig">{{ _n }}</span></li>
         {% endfor %}

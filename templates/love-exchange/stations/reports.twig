@@ -50,12 +50,12 @@
     <section class="lxf__card" aria-labelledby="lxrpGen">
       <h2 id="lxrpGen" class="lxf__h2">{{ 'Generate a report'|trans }}</h2>
       <p class="lxf__meta">{{ 'For a finished period only. If it already has a report, this makes a new version beside it; nothing already sent changes.'|trans }}</p>
-      <form class="lxs-filters" method="post" action="/stations/reports">
+      <form class="lxs-filters lxs-filters--wide" method="post" action="/stations/reports">
         <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="do" value="generate">
         <label for="lxrpKind">{{ 'Report'|trans }}<span class="ag-field"><select id="lxrpKind" name="kind" required>{% for k, l in kinds %}<option value="{{ k }}">{{ l|trans }}</option>{% endfor %}</select></span></label>
         <label for="lxrpStation">{{ 'Station (weekly only)'|trans }}<span class="ag-field"><select id="lxrpStation" name="station">{% for s in stations %}<option value="{{ s.id }}">{{ s.display_name ?: s.name }}</option>{% endfor %}</select></span></label>
         <label for="lxrpDay">{{ 'Any day in the period'|trans }}<span class="ag-field"><input id="lxrpDay" type="date" name="day" required value="{{ last.weekly.start|when('Y-m-d') }}"></span></label>
-        <p><button class="ag-btn ag-btn--primary" type="submit">{{ 'Generate and seal'|trans }}</button></p>
+        <p class="lxs-filters__go"><button class="ag-btn ag-btn--primary" type="submit">{{ 'Generate and seal'|trans }}</button></p>
       </form>
       <p class="lxf__meta">{{ 'Last finished:'|trans }} {{ last.weekly.label }} · {{ last.monthly.label }} · {{ last.quarterly.label }}</p>
     </section>

@@ -26,7 +26,7 @@
     <label for="lxrFrom">{{ 'Registered from (%z%)'|trans({'%z%': zone}) }}<span class="ag-field"><input id="lxrFrom" type="date" name="from" value="{{ days.from }}"></span></label>
     <label for="lxrTo">{{ 'Registered to'|trans }}<span class="ag-field"><input id="lxrTo" type="date" name="to" value="{{ days.to }}"></span></label>
     <label for="lxrQ">{{ 'Reference'|trans }}<span class="ag-field"><input id="lxrQ" name="q" value="{{ f.q }}" placeholder="LEX-ND-2026-00001"></span></label>
-    <p><button class="ag-btn" type="submit">{{ 'Show'|trans }}</button></p>
+    <p class="lxs-filters__go"><button class="ag-btn ag-btn--secondary" type="submit">{{ 'Show'|trans }}</button></p>
   </form>
 
   <p class="lxf__meta" role="status">{{ '%s% of %t% — %d%.'|trans({'%s%': r.shown, '%t%': r.total, '%d%': described}) }} <a href="/stations/records.csv{{ query ? '?' ~ query : '' }}">{{ 'Download as CSV'|trans }}</a></p>

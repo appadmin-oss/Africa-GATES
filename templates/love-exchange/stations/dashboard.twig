@@ -70,7 +70,8 @@
       <div class="lxs-kpi"{% if m.backlog.overdue > 0 %} data-alert{% endif %}>
         <dt>{{ 'Overdue now'|trans }}</dt>
         <dd><span class="lxs-kpi__n">{{ m.backlog.overdue }}</span>
-          <span class="lxs-kpi__s">{{ m.backlog.overdue > 0 ? 'Past %h% hours without a decision — today, whatever the period.'|trans({'%h%': clock_hours}) : 'Nothing past its %h% hours.'|trans({'%h%': clock_hours}) }}</span></dd>
+          <span class="lxs-kpi__s lxs-kpi__warn">{{ m.backlog.overdue > 0 ? 'Past %h% hours without a decision.'|trans({'%h%': clock_hours}) : 'Nothing past its %h% hours.'|trans({'%h%': clock_hours}) }}</span>
+          <span class="lxs-kpi__s">{{ 'Counted today, whatever the period.'|trans }}</span></dd>
       </div>
       <div class="lxs-kpi">
         <dt>{{ 'Fulfilled'|trans }}</dt>

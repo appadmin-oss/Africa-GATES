@@ -87,7 +87,7 @@
       <thead><tr><th scope="col">{{ 'When'|trans }}</th><th scope="col">{{ 'What'|trans }}</th><th scope="col">{{ 'Who'|trans }}</th><th scope="col">{{ 'Why'|trans }}</th></tr></thead>
       <tbody>
         {% for e in history %}
-          <tr><td data-label="{{ 'When'|trans }}">{{ e.created_at|when }}</td><td data-label="{{ 'What'|trans }}">{{ (words[e.action] ?? e.action)|trans }}<br><span class="lxf__meta">{{ e.action }}{% if e.from_state or e.to_state %} · {{ e.from_state ?: '—' }} → {{ e.to_state ?: '—' }}{% endif %}</span></td>
+          <tr><td data-label="{{ 'When'|trans }}">{{ e.created_at|when }}</td><td data-label="{{ 'What'|trans }}">{{ (words[e.action] ?? e.action)|trans }}<br><span class="lxf__meta">{{ e.action }}{% if e.from_state or e.to_state %} · {% if e.from_state %}{{ e.from_state }} → {% endif %}{{ e.to_state ?: '—' }}{% endif %}</span></td>
             <td data-label="{{ 'Who'|trans }}">{{ e.actor ? people[e.actor].name|default(e.actor) : 'The system'|trans }}</td><td data-label="{{ 'Why'|trans }}">{{ e.reason }}</td></tr>
         {% else %}
           <tr><td colspan="4">{{ 'No events recorded for this request.'|trans }}</td></tr>

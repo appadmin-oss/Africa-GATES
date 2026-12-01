@@ -28,7 +28,7 @@
     <label for="lxeRef">{{ 'Reference'|trans }}<span class="ag-field"><input id="lxeRef" name="ref" value="{{ f.ref }}"></span></label>
     <label for="lxeFrom">{{ 'From (%z%)'|trans({'%z%': zone}) }}<span class="ag-field"><input id="lxeFrom" type="date" name="from" value="{{ days.from }}"></span></label>
     <label for="lxeTo">{{ 'To'|trans }}<span class="ag-field"><input id="lxeTo" type="date" name="to" value="{{ days.to }}"></span></label>
-    <p><button class="ag-btn" type="submit">{{ 'Show'|trans }}</button></p>
+    <p class="lxs-filters__go"><button class="ag-btn ag-btn--secondary" type="submit">{{ 'Show'|trans }}</button></p>
   </form>
 
   <p class="lxf__meta" role="status">{{ '%s% of %t% events.'|trans({'%s%': r.rows|length, '%t%': r.total}) }} <a href="/stations/events.csv{{ query ? '?' ~ query : '' }}">{{ 'Download as CSV'|trans }}</a></p>
@@ -44,7 +44,7 @@
             <tr>
               <td data-label="{{ 'When'|trans }}">{{ e.created_at|when }}</td>
               <td data-label="{{ 'About'|trans }}">{{ e.entity }}<br>{% if e.entity == 'need' %}<a class="lxf__need-ref" href="/stations/records/{{ e.ref|url_encode }}">{{ e.ref }}</a>{% else %}<span class="lxf__need-ref">{{ e.ref }}</span>{% endif %}</td>
-              <td data-label="{{ 'What'|trans }}">{{ (words[e.action] ?? e.action)|trans }}<br><span class="lxf__meta">{{ e.action }}{% if e.from_state or e.to_state %} · {{ e.from_state ?: '—' }} → {{ e.to_state ?: '—' }}{% endif %}</span></td>
+              <td data-label="{{ 'What'|trans }}">{{ (words[e.action] ?? e.action)|trans }}<br><span class="lxf__meta">{{ e.action }}{% if e.from_state or e.to_state %} · {% if e.from_state %}{{ e.from_state }} → {% endif %}{{ e.to_state ?: '—' }}{% endif %}</span></td>
               <td data-label="{{ 'Who'|trans }}">{% if e.actor %}<a href="/stations/events?actor={{ e.actor|url_encode }}">{{ people[e.actor].name|default(e.actor) }}</a>{% else %}{{ 'The system'|trans }}{% endif %}</td>
               <td data-label="{{ 'Why'|trans }}">{{ e.reason }}</td>
             </tr>

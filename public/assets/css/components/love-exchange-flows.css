@@ -88,7 +88,7 @@
 .lxs-kpi dd{ margin:0 }
 .lxs-kpi__n{ display:block; font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-32); line-height:1.1; font-variant-numeric:lining-nums tabular-nums }
 .lxs-kpi__s{ display:block; margin-top:4px; font-size:var(--ag-fs-13); line-height:1.45; color:var(--ag-ink-2) }
-.lxs-kpi[data-alert] .lxs-kpi__s{ color:var(--ag-error) }
+.lxs-kpi[data-alert] .lxs-kpi__warn{ color:var(--ag-error); font-weight:600 }
 
 /* The meter list: a name, a bar, a figure per row, bars aligned; the bar drops under the name on a phone. */
 .lxs-meters{ display:flex; flex-direction:column; gap:var(--ag-sp-10); margin:0; padding:0; list-style:none }
@@ -125,7 +125,7 @@
   .lxs-table--stack td[colspan]{ padding-left:0 }
   .lxs-table--stack td:empty{ display:none }
 }
-.lxs-filters{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:var(--ag-sp-10); align-items:end; margin:0 }
+.lxs-filters{ display:grid; grid-template-columns:repeat(auto-fill, minmax(136px, 1fr)); gap:var(--ag-sp-10); align-items:end; margin:0 }
 .lxs-filters label{ display:flex; flex-direction:column; gap:6px; font-size:var(--ag-fs-13-5); color:var(--ag-ink-2) }
 .lxs-pager{ display:flex; gap:var(--ag-sp-10); align-items:center; flex-wrap:wrap; font-size:var(--ag-fs-14) }
 
@@ -149,18 +149,18 @@
 
 /* ── One request in a station's queue (/stations/{code}) ────────────────────────────────────── */
 .lxq-list{ display:flex; flex-direction:column; gap:var(--ag-sp-12); margin:0; padding:0; list-style:none }
-.lxq{ display:flex; flex-direction:column; gap:var(--ag-sp-12); padding:20px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-18) }
+.lxq{ display:flex; flex-direction:column; gap:var(--ag-sp-16); padding:22px 24px; background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-18) }
 .lxq > *{ margin:0 }
 .lxq__head{ display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:var(--ag-sp-8) var(--ag-sp-12) }
 .lxq__t{ margin:0; flex:1 1 16rem; font-size:var(--ag-fs-17); font-weight:700; line-height:1.35 }
 /* The clock, as words in an outline. Late is the error ink on the word, and the word says late. */
-.lxq__clock{ margin:0; flex:none; padding:3px 10px; border:1px solid var(--ag-line-2); border-radius:999px; font-size:var(--ag-fs-13); line-height:1.5; color:var(--ag-ink-2); white-space:nowrap; font-variant-numeric:tabular-nums }
-.lxq__clock[data-soon]{ border-color:var(--ag-ink); color:var(--ag-ink); font-weight:600 }
-.lxq__clock[data-late]{ border-color:var(--ag-error); color:var(--ag-error); font-weight:600 }
+.lxq__clock{ margin:0; flex:none; font-size:var(--ag-fs-13-5); line-height:1.5; color:var(--ag-ink-2); white-space:nowrap; font-variant-numeric:tabular-nums }
+.lxq__clock[data-soon]{ color:var(--ag-ink); font-weight:600 }
+.lxq__clock[data-late]{ color:var(--ag-error); font-weight:600 }
 .lxq__meta{ margin:0; font-size:var(--ag-fs-13-5); line-height:1.5; color:var(--ag-ink-2) }
-.lxq__meta strong{ font-weight:600; color:var(--ag-ink) }
+.lxq__meta strong{ font-weight:400 }
 .lxq__meta a, .lxq__facts a{ color:inherit; text-underline-offset:3px }
-.lxq__facts{ display:grid; grid-template-columns:repeat(auto-fit, minmax(9rem, 1fr)); gap:var(--ag-sp-10) var(--ag-sp-16); padding:14px 0; border-block:1px solid var(--ag-line-3) }
+.lxq__facts{ display:grid; grid-template-columns:repeat(auto-fit, minmax(9rem, 1fr)); gap:var(--ag-sp-10) var(--ag-sp-16); padding:0 }
 .lxq__facts div{ display:flex; flex-direction:column; gap:2px; min-width:0 }
 .lxq__facts dt{ font-size:var(--ag-fs-12-5); color:var(--ag-ink-2) }
 .lxq__facts dd{ margin:0; font-size:var(--ag-fs-15); line-height:1.45; overflow-wrap:anywhere }
@@ -177,7 +177,11 @@
 .lxq__offer-what{ font-size:var(--ag-fs-15); font-weight:600 }
 .lxq__step{ display:flex; flex-direction:column; gap:var(--ag-sp-6); margin:0 }
 .lxq__step .ag-btn{ align-self:flex-start }
-.lxq__more{ display:flex; flex-direction:column; gap:var(--ag-sp-4); padding-top:4px; border-top:1px solid var(--ag-line-3) }
+/* The less frequent steps sit on one line as quiet text controls; an opened one takes the full width. */
+.lxq__more{ display:flex; flex-wrap:wrap; column-gap:var(--ag-sp-24); row-gap:0; margin-top:-4px }
+.lxq__more > .lxq__fold[open]{ flex-basis:100% }
+.lxq__more .lxq__fold > summary{ font-weight:500; color:var(--ag-ink-2) }
+.lxq__more .lxq__fold[open] > summary{ color:var(--ag-ink) }
 
 /* A folded form. Native <details>: keyboard and screen readers get it for free, and no script
    runs on a page a steward reloads all day. It opens WITHOUT animation on purpose — this is
@@ -197,7 +201,7 @@
 
 .lxq__verify{ display:flex; flex-direction:column; gap:0; margin:0 }
 .lxq__verify > .ag-btn{ align-self:flex-start; margin-top:var(--ag-sp-12) }
-.lxq .lxq__test{ display:grid; grid-template-columns:1fr; gap:var(--ag-sp-8); margin:0; padding:12px 0; border:0; border-bottom:1px solid var(--ag-line-3); min-width:0 }
+.lxq .lxq__test{ display:grid; grid-template-columns:1fr; gap:var(--ag-sp-8); margin:0; padding:8px 0; border:0; min-width:0 }
 .lxq__test legend{ float:left; width:100%; padding:0; font-size:var(--ag-fs-15); line-height:1.45 }
 @media (min-width:720px){
   .lxq .lxq__test{ grid-template-columns:1fr auto; align-items:center }
@@ -207,11 +211,11 @@
 /* Pass / Fail / Not applicable as one segmented control: three real radios, so the form posts
    and the keyboard moves through it exactly as before. The colour of a choice is ink; Fail's
    word turns the error ink once chosen, and the word is what says it. */
-.lxq__seg{ display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:3px; gap:2px; background:var(--ag-tint); border-radius:var(--ag-r-12); justify-self:start }
+.lxq__seg{ display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; padding:2px; gap:2px; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-12); justify-self:start }
 .lxq__seg label{ position:relative; display:block }
 .lxq__seg input{ position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer }
-.lxq__seg span{ display:flex; align-items:center; justify-content:center; min-height:40px; padding:0 14px; border-radius:var(--ag-r-10); font-size:var(--ag-fs-14); white-space:nowrap; color:var(--ag-ink-2); transition:background-color 120ms ease, color 120ms ease, transform var(--ag-dur-press) var(--ag-ease-out) }
-.lxq__seg input:checked + span{ background:var(--ag-surface); color:var(--ag-ink); font-weight:600; box-shadow:var(--ag-sh-float) }
+.lxq__seg span{ display:flex; align-items:center; justify-content:center; min-height:36px; padding:0 14px; border-radius:var(--ag-r-10); font-size:var(--ag-fs-14); white-space:nowrap; color:var(--ag-ink-2); transition:background-color 120ms ease, color 120ms ease, transform var(--ag-dur-press) var(--ag-ease-out) }
+.lxq__seg input:checked + span{ background:var(--ag-tint); color:var(--ag-ink); font-weight:600 }
 .lxq__seg input[value="fail"]:checked + span{ color:var(--ag-error) }
 .lxq__seg input:active + span{ transform:scale(.97) }
 .lxq__seg input:focus-visible + span{ outline:2px solid var(--ag-green); outline-offset:1px }
@@ -253,10 +257,10 @@
 .lxs-bar__station{ display:flex; gap:var(--ag-sp-8); align-items:center; margin:0 }
 .lxs-bar__station .ag-field{ min-width:12rem }
 /* A segmented control made of links: the period is a place, so it is a URL, not a radio. */
-.lxs-seg{ display:inline-flex; max-width:100%; overflow-x:auto; scrollbar-width:none; gap:2px; margin:0; padding:3px; list-style:none; background:var(--ag-tint); border-radius:var(--ag-r-12) }
+.lxs-seg{ display:inline-flex; max-width:100%; overflow-x:auto; scrollbar-width:none; gap:2px; margin:0; padding:2px; list-style:none; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-12) }
 .lxs-seg::-webkit-scrollbar{ display:none }
-.lxs-seg a{ display:flex; align-items:center; min-height:38px; padding:0 14px; border-radius:var(--ag-r-10); color:var(--ag-ink-2); text-decoration:none; font-size:var(--ag-fs-14); white-space:nowrap; transition:background-color 120ms ease, color 120ms ease, transform var(--ag-dur-press) var(--ag-ease-out); -webkit-tap-highlight-color:transparent }
-.lxs-seg a[aria-current="page"]{ background:var(--ag-surface); color:var(--ag-ink); font-weight:600; box-shadow:var(--ag-sh-float) }
+.lxs-seg a{ display:flex; align-items:center; min-height:36px; padding:0 14px; border-radius:var(--ag-r-10); color:var(--ag-ink-2); text-decoration:none; font-size:var(--ag-fs-14); white-space:nowrap; transition:background-color 120ms ease, color 120ms ease, transform var(--ag-dur-press) var(--ag-ease-out); -webkit-tap-highlight-color:transparent }
+.lxs-seg a[aria-current="page"]{ background:var(--ag-tint); color:var(--ag-ink); font-weight:600 }
 .lxs-seg a:active{ transform:scale(.97) }
 @media (hover:hover) and (pointer:fine){ .lxs-seg a:hover{ color:var(--ag-ink) } }
 @media (prefers-reduced-motion:reduce){ .lxs-seg a{ transition:none } .lxs-seg a:active{ transform:none } }
@@ -266,7 +270,7 @@
 @media (min-width:900px){ .lxs-kpis--lead{ grid-template-columns:repeat(4, 1fr) } }
 .lxs-kpis--lead .lxs-kpi{ padding:20px 22px }
 .lxs-kpi__bar{ margin:8px 0 2px; height:6px }
-.lxs-kpis--quiet{ grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)) }
+.lxs-kpis--quiet{ grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)) }
 .lxs-kpis--quiet{ background:transparent; border:0; border-radius:0; gap:var(--ag-sp-10) var(--ag-sp-16); overflow:visible }
 .lxs-kpis--quiet .lxs-kpi{ padding:12px 0 0; background:transparent; box-shadow:none; border-top:1px solid var(--ag-line) }
 .lxs-kpis--quiet .lxs-kpi__n{ font-size:var(--ag-fs-24) }
@@ -324,7 +328,27 @@
 .lxs-bar > nav{ min-width:0; max-width:100% }
 @media (max-width:599px){
   .lxs-bar > nav, .lxs-seg{ width:100% }
-  .lxs-seg{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(max-content, 1fr) }
+  /* Four periods do not fit one line at 390px; two by two keeps every word whole and nothing scrolls. */
+  .lxs-seg{ display:grid; grid-template-columns:1fr 1fr; grid-auto-flow:row; overflow:visible }
   .lxs-seg a{ justify-content:center; padding:0 10px; font-size:var(--ag-fs-13-5) }
   .lxs-bar__station{ width:100% } .lxs-bar__station .ag-field{ flex:1; min-width:0 }
+}
+
+/* A row at zero draws no empty track: five grey bars saying "nothing" read as five things. The figure
+   still says 0, so the row is there and the order of the work is kept. */
+.lxs-meter[data-zero] .lxs-meter__bar{ background:transparent }
+.lxs-meter[data-zero] .lxs-meter__bar::after{ content:""; display:block; height:1px; margin-top:4.5px; background:var(--ag-line-3) }
+.lxs-table tbody th{ font-weight:500 }
+.lxs-filters__go{ margin:0 } .lxs-filters__go .ag-btn{ width:100% }
+/* A form whose fields are choices, not filters: wider cells so a station name is not cut, and its
+   action on a line of its own at its natural width. */
+.lxs-filters--wide{ grid-template-columns:repeat(auto-fill, minmax(13rem, 1fr)) }
+.lxs-filters--wide .lxs-filters__go{ grid-column:1 / -1 }
+.lxs-filters--wide .lxs-filters__go .ag-btn{ width:auto }
+/* Six figures read as two rows of three, never five and an orphan. */
+.lxs-kpis--3{ grid-template-columns:repeat(2, 1fr) }
+@media (min-width:720px){ .lxs-kpis--3{ grid-template-columns:repeat(3, 1fr) } }
+@media (max-width:719px){
+  /* On a phone the bar sits under its name, so a zero row with no bar is simply a name and a 0. */
+  .lxs-meter[data-zero] .lxs-meter__bar{ display:none }
 }

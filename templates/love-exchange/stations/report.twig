@@ -33,7 +33,7 @@
     {% set _c = p.cohort %}
     <section class="lxs-sec" aria-labelledby="lxrRegistered">
       <h2 id="lxrRegistered" class="lxf__h2">{{ 'Registered in the period'|trans }}</h2>
-      <dl class="lxs-kpis">
+      <dl class="lxs-kpis lxs-kpis--3">
         <div class="lxs-kpi"><dt>{{ 'Requests registered'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.registered }}</span><span class="lxs-kpi__s">{{ 'Target %t%'|trans({'%t%': _c.target}) }}</span></dd></div>
         <div class="lxs-kpi"><dt>{{ 'Verified within 48 hours'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.on_time_pct is null ? '—' : _c.on_time_pct ~ '%' }}</span><span class="lxs-kpi__s">{{ _c.on_time_pct is null ? 'No clock had run yet.'|trans : '%a% of %b% whose clock had run'|trans({'%a%': _c.verified_on_time, '%b%': _c.clock_ended}) }}</span></dd></div>
         <div class="lxs-kpi"><dt>{{ 'Typical time to verify'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.median_hours_to_verify is null ? '—' : u.span(_c.median_hours_to_verify) }}</span></dd></div>
@@ -57,7 +57,7 @@
         {% for k, label in stage_words %}
           {% set _n = _c.by_status[k]|default(0) %}
           {% set _w = _c.registered > 0 ? (_n / _c.registered * 100)|round : 0 %}
-          <li class="lxs-meter"><span class="lxs-meter__name">{{ label|trans }}</span>
+          <li class="lxs-meter"{% if _n == 0 %} data-zero{% endif %}><span class="lxs-meter__name">{{ label|trans }}</span>
             <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': _c.registered}) }}"><span style="width:{{ _w }}%"></span></span>
             <span class="lxs-meter__fig">{{ _n }}</span></li>
         {% endfor %}
