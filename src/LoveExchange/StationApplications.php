@@ -30,8 +30,8 @@ final class StationApplications
     ];
 
     /** The kinds of venue a station may be hosted at. Few enough to show as choices, not a list. */
-    public const VENUES = ['church' => 'A church', 'mosque' => 'A mosque', 'school' => 'A school', 'hall' => 'A community hall',
-                           'ngo' => 'An NGO office', 'other' => 'Somewhere else'];
+    public const VENUES = ['church' => 'Church', 'mosque' => 'Mosque', 'school' => 'School', 'hall' => 'Community hall',
+                           'ngo' => 'NGO office', 'other' => 'Other'];
 
     /** @param array<string,mixed> $in @return array<string,string> field => how to fix it */
     public static function validate(array $in): array
