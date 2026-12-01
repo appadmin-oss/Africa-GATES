@@ -15,9 +15,9 @@
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
+{% import 'love-exchange/stations/_dur.twig' as u %}
 <div class="lxf lxf--wide">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
     <h1 class="lxf__h1">{{ 'Dashboard'|trans }}</h1>
     <p class="lxf__lede">{{ one ? (one.display_name ?: one.name) : ('%n% stations'|trans({'%n%': m.stations})) }} · {{ periods[period]|trans }}</p>
     {% include 'love-exchange/stations/_nav.twig' with {here: 'dashboard'} %}
@@ -26,31 +26,40 @@
   {% if flash_ok %}<p class="lxf__ok" role="status">{{ flash_ok }}</p>{% endif %}
   {% if flash_error %}<p class="ag-err" role="alert">{{ flash_error }}</p>{% endif %}
 
-  <nav aria-label="{{ 'Period'|trans }}">
-    <ul class="lxf__filters" role="list">
-      {% for k, l in periods %}
-        <li><a href="/stations/dashboard?period={{ k }}{% if one %}&amp;station={{ one.code|lower }}{% endif %}"{% if period == k %} aria-current="true"{% endif %}>{{ l|trans }}</a></li>
-      {% endfor %}
-    </ul>
-  </nav>
-  {% if stations|length > 1 %}
-    <nav aria-label="{{ 'Station'|trans }}">
-      <ul class="lxf__filters" role="list">
-        <li><a href="/stations/dashboard?period={{ period }}"{% if not one %} aria-current="true"{% endif %}>{{ 'All your stations'|trans }}</a></li>
-        {% for s in stations %}
-          <li><a href="/stations/dashboard?period={{ period }}&amp;station={{ s.code|lower }}"{% if one and one.id == s.id %} aria-current="true"{% endif %}>{{ s.display_name ?: s.name }}</a></li>
+  {# The two filters are ONE bar, read as "show me [period] for [station]": the period is a
+     segmented control (four choices, all visible, one tap), the station a select — the first
+     build drew both as rows of identical pills under the section tabs, three rows of pills
+     before the first figure. #}
+  <div class="lxs-bar">
+    <nav aria-label="{{ 'Period'|trans }}">
+      <ul class="lxs-seg" role="list" data-tabs="lx-period">
+        {% for k, l in periods %}
+          <li><a href="/stations/dashboard?period={{ k }}{% if one %}&amp;station={{ one.code|lower }}{% endif %}"{% if period == k %} aria-current="page"{% endif %}>{{ l|trans }}</a></li>
         {% endfor %}
       </ul>
     </nav>
-  {% endif %}
+    {% if stations|length > 1 %}
+      <form class="lxs-bar__station" method="get" action="/stations/dashboard">
+        <input type="hidden" name="period" value="{{ period }}">
+        <label class="ag-sr" for="lxdSt">{{ 'Station'|trans }}</label>
+        <span class="ag-field"><select id="lxdSt" name="station">
+          <option value="">{{ 'All your stations'|trans }}</option>
+          {% for s in stations %}<option value="{{ s.code|lower }}"{% if one and one.id == s.id %} selected{% endif %}>{{ s.display_name ?: s.name }}</option>{% endfor %}
+        </select></span>
+        <button class="ag-btn ag-btn--secondary" type="submit">{{ 'Show'|trans }}</button>
+      </form>
+    {% endif %}
+  </div>
 
-  {# ── the KPI row ───────────────────────────────────────────────────────────── #}
+  {# ── the KPI row: the four figures the plan is judged on, then what is waiting NOW ── #}
   <section class="lxs-sec" aria-labelledby="lxdHead">
-    <h2 id="lxdHead" class="lxf__h2">{{ 'At a glance'|trans }}</h2>
-    <dl class="lxs-kpis">
+    <h2 id="lxdHead" class="ag-sr">{{ 'At a glance'|trans }}</h2>
+    <dl class="lxs-kpis lxs-kpis--lead">
       <div class="lxs-kpi">
         <dt>{{ 'Requests registered'|trans }}</dt>
         <dd><span class="lxs-kpi__n">{{ m.counts.registered|number_format }}</span>
+          {% set _tw = m.target_needs > 0 ? min(100, (m.counts.registered / m.target_needs * 100)|round) : 0 %}
+          <span class="lxs-meter__bar lxs-kpi__bar" role="img" aria-label="{{ '%n% of a target of %t%'|trans({'%n%': m.counts.registered, '%t%': m.target_needs}) }}"><span style="width:{{ _tw }}%"></span></span>
           <span class="lxs-kpi__s">{{ 'Target %t% (%p% a station)'|trans({'%t%': m.target_needs, '%p%': m.targets.needs}) }}</span></dd>
       </div>
       <div class="lxs-kpi">
@@ -58,30 +67,32 @@
         <dd><span class="lxs-kpi__n">{{ m.on_time_pct is null ? '—' : m.on_time_pct ~ '%' }}</span>
           <span class="lxs-kpi__s">{% if m.on_time_pct is null %}{{ 'No request has reached its %h%-hour mark yet.'|trans({'%h%': clock_hours}) }}{% else %}{{ '%a% of %b% whose clock has run'|trans({'%a%': m.counts.verified_on_time, '%b%': m.counts.clock_ended}) }}{% endif %}</span></dd>
       </div>
-      <div class="lxs-kpi">
-        <dt>{{ 'Typical time to verify'|trans }}</dt>
-        <dd><span class="lxs-kpi__n">{{ m.median_hours_to_verify is null ? '—' : m.median_hours_to_verify ~ ' h' }}</span>
-          <span class="lxs-kpi__s">{{ m.median_hours_to_verify is null ? 'Nothing verified yet.'|trans : 'The middle of %n% decisions'|trans({'%n%': m.counts.decided}) }}</span></dd>
-      </div>
       <div class="lxs-kpi"{% if m.backlog.overdue > 0 %} data-alert{% endif %}>
         <dt>{{ 'Overdue now'|trans }}</dt>
         <dd><span class="lxs-kpi__n">{{ m.backlog.overdue }}</span>
           <span class="lxs-kpi__s">{{ m.backlog.overdue > 0 ? 'Past %h% hours without a decision — today, whatever the period.'|trans({'%h%': clock_hours}) : 'Nothing past its %h% hours.'|trans({'%h%': clock_hours}) }}</span></dd>
       </div>
       <div class="lxs-kpi">
+        <dt>{{ 'Fulfilled'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.counts.fulfilled|number_format }}</span>
+          <span class="lxs-kpi__s">{{ m.median_days_to_fulfil is null ? 'Nothing handed over yet.'|trans : 'Typically %d% days from publication'|trans({'%d%': m.median_days_to_fulfil}) }}</span></dd>
+      </div>
+    </dl>
+    <dl class="lxs-kpis lxs-kpis--quiet">
+      <div class="lxs-kpi">
+        <dt>{{ 'Typical time to verify'|trans }}</dt>
+        <dd><span class="lxs-kpi__n">{{ m.median_hours_to_verify is null ? '—' : u.span(m.median_hours_to_verify) }}</span>
+          <span class="lxs-kpi__s">{{ m.median_hours_to_verify is null ? 'Nothing verified yet.'|trans : 'The middle of %n% decisions'|trans({'%n%': m.counts.decided}) }}</span></dd>
+      </div>
+      <div class="lxs-kpi">
         <dt>{{ 'Waiting for approval'|trans }}</dt>
         <dd><span class="lxs-kpi__n">{{ m.backlog.awaiting_approval }}</span>
-          <span class="lxs-kpi__s">{{ m.backlog.oldest_approval_hours is null ? 'Now, whatever the period.'|trans : 'The oldest has waited %h% hours.'|trans({'%h%': m.backlog.oldest_approval_hours}) }}</span></dd>
+          <span class="lxs-kpi__s">{{ m.backlog.oldest_approval_hours is null ? 'Now, whatever the period.'|trans : 'The oldest has waited %d%.'|trans({'%d%': u.span(m.backlog.oldest_approval_hours)}) }}</span></dd>
       </div>
       <div class="lxs-kpi">
         <dt>{{ 'Waiting for consent'|trans }}</dt>
         <dd><span class="lxs-kpi__n">{{ m.backlog.awaiting_consent }}</span>
           <span class="lxs-kpi__s">{{ 'Nominations the person has not yet agreed to. Their clock is the person’s, not the station’s.'|trans }}</span></dd>
-      </div>
-      <div class="lxs-kpi">
-        <dt>{{ 'Fulfilled'|trans }}</dt>
-        <dd><span class="lxs-kpi__n">{{ m.counts.fulfilled|number_format }}</span>
-          <span class="lxs-kpi__s">{{ m.median_days_to_fulfil is null ? 'Nothing handed over yet.'|trans : 'Typically %d% days from publication'|trans({'%d%': m.median_days_to_fulfil}) }}</span></dd>
       </div>
       <div class="lxs-kpi">
         <dt>{{ 'Givers (counted from offers)'|trans }}</dt>
@@ -102,7 +113,7 @@
         {% for k, label in status_words %}
           {% set _n = m.by_status[k]|default(0) %}
           {% set _w = (_n / m.counts.registered * 100)|round %}
-          <li class="lxs-meter">
+          <li class="lxs-meter"{% if _n == 0 %} data-zero{% endif %}>
             <span class="lxs-meter__name">{{ label|trans }}</span>
             <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': m.counts.registered}) }}"><span style="width:{{ _w }}%"></span></span>
             <span class="lxs-meter__fig">{{ _n }} · {{ _w }}%</span>
@@ -121,7 +132,7 @@
         {% for k, label in grp.rows %}
           {% set _n = grp.by[k]|default(0) %}
           {% set _w = m.counts.registered > 0 ? (_n / m.counts.registered * 100)|round : 0 %}
-          <li class="lxs-meter">
+          <li class="lxs-meter"{% if _n == 0 %} data-zero{% endif %}>
             <span class="lxs-meter__name">{{ label|trans }}</span>
             <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': m.counts.registered}) }}"><span style="width:{{ _w }}%"></span></span>
             <span class="lxs-meter__fig">{{ _n }}</span>
@@ -178,9 +189,9 @@
   <section class="lxf__card" aria-labelledby="lxdNot">
     <h2 id="lxdNot" class="lxf__h2">{{ 'Not measured yet'|trans }}</h2>
     <p class="lxf__meta">{{ 'The plan measures these too. They have no figure here until the records behind them exist — a 0 would read as a finding.'|trans }}</p>
-    <dl class="lxs-kpis">
+    <dl class="lxs-notyet">
       {% for label, why in not_yet %}
-        <div class="lxs-kpi"><dt>{{ label|trans }}</dt><dd><span class="lxs-kpi__n">—</span><span class="lxs-kpi__s">{{ why|trans }}</span></dd></div>
+        <div><dt>{{ label|trans }}</dt><dd>{{ why|trans }}</dd></div>
       {% endfor %}
     </dl>
   </section>

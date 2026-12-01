@@ -12,9 +12,9 @@
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
+{% import 'love-exchange/stations/_dur.twig' as u %}
 <div class="lxf lxf--wide lxs-report">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/stations/reports">{{ 'Reports'|trans }}</a></p>
     {% if p %}
       <h1 class="lxf__h1">{{ p.kind_label|trans }}</h1>
       <p class="lxf__lede">{{ p.scope_name }} · {{ p.period.label }}</p>
@@ -36,7 +36,7 @@
       <dl class="lxs-kpis">
         <div class="lxs-kpi"><dt>{{ 'Requests registered'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.registered }}</span><span class="lxs-kpi__s">{{ 'Target %t%'|trans({'%t%': _c.target}) }}</span></dd></div>
         <div class="lxs-kpi"><dt>{{ 'Verified within 48 hours'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.on_time_pct is null ? '—' : _c.on_time_pct ~ '%' }}</span><span class="lxs-kpi__s">{{ _c.on_time_pct is null ? 'No clock had run yet.'|trans : '%a% of %b% whose clock had run'|trans({'%a%': _c.verified_on_time, '%b%': _c.clock_ended}) }}</span></dd></div>
-        <div class="lxs-kpi"><dt>{{ 'Typical time to verify'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.median_hours_to_verify is null ? '—' : _c.median_hours_to_verify ~ ' h' }}</span></dd></div>
+        <div class="lxs-kpi"><dt>{{ 'Typical time to verify'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.median_hours_to_verify is null ? '—' : u.span(_c.median_hours_to_verify) }}</span></dd></div>
         <div class="lxs-kpi"><dt>{{ 'Published'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.published }}</span></dd></div>
         <div class="lxs-kpi"><dt>{{ 'Fulfilled'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.fulfilled }}</span><span class="lxs-kpi__s">{{ _c.median_days_to_fulfil is null ? '' : 'Typically %d% days from publication'|trans({'%d%': _c.median_days_to_fulfil}) }}</span></dd></div>
         <div class="lxs-kpi"><dt>{{ 'Givers (counted from offers)'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.givers }}</span><span class="lxs-kpi__s">{{ 'Target %t%'|trans({'%t%': _c.target_givers}) }}</span></dd></div>

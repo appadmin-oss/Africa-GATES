@@ -14,7 +14,6 @@
 {% block content %}
 <div class="lxf">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a></p>
     <h1 class="lxf__h1">{{ 'Love Stations'|trans }}</h1>
     {% if state == 'list' %}
       <p class="lxf__lede">{{ 'The stations you hold a role at. Open one to check requests, register people and record hand-overs.'|trans }}</p>
@@ -31,9 +30,10 @@
     {% include 'love-exchange/stations/_nav.twig' with {here: 'stations'} %}
     <ul class="lxf__list" role="list">
       {% for s in stations %}
-        <li><a class="lxf__need" href="/stations/{{ s.code|lower|url_encode }}">
+        <li><a class="lxf__need lxf__need--go" href="/stations/{{ s.code|lower|url_encode }}">
           <span class="lxf__need-t">{{ s.display_name ?: s.name }}</span>
-          <span class="lxf__need-m">{{ s.area }} · <span class="lxf__need-ref">LEX-ST-{{ s.code }}</span>{% if waiting[s.id]|default(0) > 0 %} · {{ '%n% to check'|trans({'%n%': waiting[s.id]}) }}{% endif %}</span>
+          <span class="lxf__need-m">{{ s.area }} · <span class="lxf__need-ref">LEX-ST-{{ s.code }}</span></span>
+          <span class="lxf__need-n">{% if waiting[s.id]|default(0) > 0 %}<strong>{{ waiting[s.id] }}</strong> {{ 'to check'|trans }}{% else %}{{ 'Nothing to check'|trans }}{% endif %}</span>
         </a></li>
       {% endfor %}
     </ul>

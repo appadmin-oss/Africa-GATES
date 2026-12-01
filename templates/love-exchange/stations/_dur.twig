@@ -1,0 +1,12 @@
+{#
+  A span of hours in the unit a person reads it in. "1,821 hours overdue" is a number nobody can
+  picture, and the one person who must act on it is reading it at a desk with a queue in front of
+  them; "75 days" is a fact. Under two days the hours stay, because inside the 48-hour clock the
+  hour is the unit the promise is made in. Sign is the caller's: this takes a magnitude.
+#}
+{% macro span(h) -%}
+  {%- set _a = h < 0 ? -h : h -%}
+  {%- if _a >= 48 -%}{{ '%n% days'|trans({'%n%': (_a / 24)|round(0, 'floor')}) }}
+  {%- elseif _a >= 1 -%}{{ '%n% h'|trans({'%n%': _a|round(0, 'floor')}) }}
+  {%- else -%}{{ 'under an hour'|trans }}{%- endif -%}
+{%- endmacro %}

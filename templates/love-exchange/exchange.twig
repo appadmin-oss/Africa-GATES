@@ -19,8 +19,8 @@
 {% block content %}
 <div class="lxf">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a> · {{ opening.state == 'open' ? 'Open now'|trans : 'Coming soon'|trans }}</p>
     <h1 class="lxf__h1">{{ 'Trade what you have for what you need'|trans }}</h1>
+    <p class="lxf__state">{{ opening.state == 'open' ? 'Open now'|trans : 'Coming soon'|trans }}</p>
     {% if opening.state == 'open' %}
       <p class="lxf__lede">{{ 'Exchanges are open. Bring what you can offer to your Love Station, and a coordinator matches you with a neighbour who has what you need.'|trans }}</p>
     {% elseif opening.state == 'soon' %}

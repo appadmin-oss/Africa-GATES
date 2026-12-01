@@ -16,7 +16,6 @@
 {% block content %}
 <div class="lxf lxf--wide">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
     <h1 class="lxf__h1">{{ 'Event log'|trans }}</h1>
     <p class="lxf__lede">{{ 'Every change to every request, role, station and setting in Love Exchange — who, when, from what, to what, and why. Nothing here can be edited.'|trans }}</p>
     {% include 'love-exchange/stations/_nav.twig' with {here: 'events', reads_everything: true} %}

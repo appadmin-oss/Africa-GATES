@@ -13,9 +13,9 @@
 {% block content %}
 <div class="lxf">
   <header class="lxf__head">
-    <p class="lxf__kicker">{{ 'Your request'|trans }} · <span class="lxf__ref">{{ need.ref }}</span></p>
     <h1 class="lxf__h1">{{ need.summary }}</h1>
     <p class="lxf__lede">{{ kind_label|trans }} · {{ station }} {{ 'Love Station'|trans }}</p>
+    <p class="lxf__meta">{{ 'Your reference'|trans }} <span class="lxf__ref">{{ need.ref }}</span></p>
   </header>
 
   {% if flash %}<p class="{{ flash.ok ? 'lxf__ok' : 'lxf__warn' }}" role="status">{{ flash.msg|trans }}</p>{% endif %}

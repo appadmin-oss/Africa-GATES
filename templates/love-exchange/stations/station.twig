@@ -12,9 +12,9 @@
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-<div class="lxf">
+{% import 'love-exchange/stations/_dur.twig' as u %}
+<div class="lxf lxf--mid">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
     <h1 class="lxf__h1">{{ station.display_name ?: station.name }}</h1>
     <p class="lxf__lede"><span class="lxf__need-ref">LEX-ST-{{ station.code }}</span> · {{ station.area }} · {{ my_roles|join(', ') }}</p>
     <p class="lxf__meta">{{ 'Every request is verified within %h% hours of being registered.'|trans({'%h%': clock_hours}) }}{% if not operations_open %} {{ 'Full operations are off: approved requests are not public yet.'|trans }}{% endif %}</p>
@@ -93,7 +93,7 @@
       <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}" novalidate data-ag-validate>
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <input type="hidden" name="do" value="register"><input type="hidden" name="tab" value="register">
-        <fieldset class="lxf__row">
+        <fieldset class="lxf__row lxf__choices">
           <legend class="ag-label">{{ 'How it came in'|trans }}</legend>
           <label class="lxf__check"><input type="radio" name="channel" value="assisted"{% if reg_old.channel|default('assisted') == 'assisted' %} checked{% endif %}> <span>{{ 'With the person'|trans }}</span></label>
           <label class="lxf__check"><input type="radio" name="channel" value="nominated"{% if reg_old.channel|default('') == 'nominated' %} checked{% endif %}> <span>{{ 'A neighbour nominated them'|trans }}</span></label>
@@ -106,10 +106,10 @@
           {name: 'name', label: 'Their name', type: 'text'},
           {name: 'phone', label: 'Their phone number', type: 'tel'},
           {name: 'email', label: 'Their email (optional)', type: 'email'},
-          {name: 'consent_words', label: 'With the person: what they agreed to, in their words', type: 'text'},
-          {name: 'nominated_by', label: 'A nomination: who nominated them (name and phone)', type: 'text'},
+          {name: 'consent_words', label: 'What they agreed to, in their words', type: 'text', only: 'assisted'},
+          {name: 'nominated_by', label: 'Who nominated them (name and phone)', type: 'text', only: 'nominated'},
         ] %}
-          <div class="lxf__row">
+          <div class="lxf__row"{% if f.only is defined %} data-only="{{ f.only }}"{% endif %}>
             <label class="ag-label" for="lxs-{{ f.name }}">{{ f.label|trans }}</label>
             {% if f.type == 'select' %}
               <span class="ag-field"{% if reg_errors[f.name] is defined %} data-invalid{% endif %}><select id="lxs-{{ f.name }}" name="{{ f.name }}">
@@ -132,117 +132,164 @@
   {% elseif rows is empty %}
     <p class="lxf__empty">{{ (tab == 'check' ? 'Nothing waiting to be checked at this station.' : 'Nothing here yet.')|trans }}</p>
   {% else %}
+    {#
+      One request per card, read top to bottom in the order a steward works it: what it is and how
+      long is left, who it is, what is known, then ONE next step drawn as the primary button. The
+      forms for the other steps are folded (<details>, no script): the five-check verification used
+      to be drawn open on every card, so a queue of three was a page of fifteen fieldsets and the
+      card that was due could not be found in it. A folded form costs one tap, which is the trade.
+    #}
+    <ol class="lxq-list" role="list">
     {% for n in rows %}
-      <section class="lxf__card" aria-label="{{ n.lex_id ?: n.ref }}">
-        <h2 class="lxf__h2">{{ n.summary }}</h2>
-        <p class="lxf__meta"><span class="lxf__need-ref">{{ n.lex_id ?: n.ref }}</span>{% if n.public_ref %} · <span class="lxf__need-ref">{{ n.public_ref }}</span>{% endif %} · {{ n.kind_label }} · {{ n.status_words }}</p>
-        {% if n.hours_left is not null %}
-          {# The 48-hour clock: registration to the verification decision. Said in words, never colour alone. #}
-          <p class="{{ n.hours_left < 0 ? 'ag-err' : 'lxf__meta' }}">{{ n.hours_left < 0 ? 'Verification is overdue by %h% hours.'|trans({'%h%': -n.hours_left}) : '%h% hours left to verify.'|trans({'%h%': n.hours_left}) }}</p>
-        {% endif %}
-        <p class="lxf__p">{{ n.name }} · {{ n.phone }}{% if n.email %} · {{ n.email }}{% endif %} · {{ n.channel_label }}</p>
-        {% if n.detail %}<p class="lxf__p">{{ n.detail }}</p>{% endif %}
-        {% if n.category_label %}<p class="lxf__meta">{{ n.category_label }} · {{ n.urgency_label }}{% if n.value_minor is not null %} · {{ 'about'|trans }} ₦{{ (n.value_minor // 100)|number_format }}{% endif %}{% if n.high_risk %} · {{ 'high-risk'|trans }}{% endif %}</p>{% endif %}
+      {% set _late = n.hours_left is not null and n.hours_left < 0 %}
+      <li><article class="lxq" aria-labelledby="lxq{{ n.id }}">
+        <header class="lxq__head">
+          <h2 class="lxq__t" id="lxq{{ n.id }}">{{ n.summary }}</h2>
+          {% if n.hours_left is not null %}
+            {# The 48-hour clock, in words — the late state is the word "overdue", never the colour alone. #}
+            <p class="lxq__clock"{% if _late %} data-late{% elseif n.hours_left < 12 %} data-soon{% endif %}>{{ _late ? 'Verification overdue by %d%'|trans({'%d%': u.span(n.hours_left)}) : '%d% left to verify'|trans({'%d%': u.span(n.hours_left)}) }}</p>
+          {% endif %}
+        </header>
+        <p class="lxq__meta"><span class="lxf__need-ref">{{ n.lex_id ?: n.ref }}</span>{% if n.public_ref %} · <span class="lxf__need-ref">{{ n.public_ref }}</span>{% endif %} · {{ n.kind_label }} · <strong>{{ n.status_words }}</strong></p>
+
+        <dl class="lxq__facts">
+          <div><dt>{{ 'Person'|trans }}</dt><dd>{{ n.name }} · <a href="tel:{{ n.phone|replace({' ': ''}) }}">{{ n.phone }}</a>{% if n.email %} · {{ n.email }}{% endif %}</dd></div>
+          <div><dt>{{ 'Came in'|trans }}</dt><dd>{{ n.channel_label }}</dd></div>
+          {% if n.category_label %}
+            <div><dt>{{ 'Category'|trans }}</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.high_risk %} · <strong>{{ 'high-risk'|trans }}</strong>{% endif %}</dd></div>
+            {% if n.value_minor is not null %}<div><dt>{{ 'Estimate'|trans }}</dt><dd>₦{{ (n.value_minor // 100)|number_format }}</dd></div>{% endif %}
+          {% endif %}
+          {% if n.detail %}<div class="lxq__wide"><dt>{{ 'Private note'|trans }}</dt><dd>{{ n.detail }}</dd></div>{% endif %}
+          {% if n.decline_reason %}<div class="lxq__wide"><dt>{{ 'Declined because'|trans }}</dt><dd>{{ n.decline_reason }}</dd></div>{% endif %}
+        </dl>
+
         {% if n.verification %}
-          <p class="lxf__meta">{{ 'Verified:'|trans }} {% for k, label in tests %}{{ label|trans }} — {{ results[n.verification.results[k].result|default('na')]|trans }}{% if n.verification.results[k].note|default('') %} ({{ n.verification.results[k].note }}){% endif %}{{ not loop.last ? '; ' }}{% endfor %}</p>
+          <ul class="lxq__checks" role="list" aria-label="{{ 'Verification'|trans }}">
+            {% for k, label in tests %}
+              {% set _r = n.verification.results[k].result|default('na') %}
+              <li data-r="{{ _r }}"><span class="lxq__checks-r">{{ results[_r]|trans }}</span> <span>{{ label|trans }}{% if n.verification.results[k].note|default('') %} — {{ n.verification.results[k].note }}{% endif %}</span></li>
+            {% endfor %}
+          </ul>
         {% endif %}
         {% if n.status == 'first_checked' %}
-          <ol class="lxf__steps">
+          <ol class="lxf__steps" aria-label="{{ 'Approvals'|trans }}">
             {% for st in n.steps %}<li{% if st.done %} data-done{% endif %}>{{ st.label|trans }}</li>{% endfor %}
           </ol>
         {% endif %}
-        {% if n.decline_reason %}<p class="lxf__meta">{{ 'Declined because:'|trans }} {{ n.decline_reason }}</p>{% endif %}
-
-        {% if n.awaiting_consent and can.consent %}
-          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
-            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
-            <input type="hidden" name="do" value="consent"><input type="hidden" name="id" value="{{ n.id }}">
-            <label class="ag-label" for="lxsc{{ n.id }}">{{ 'Nominated: what the person agreed to, in their words'|trans }}</label>
-            <span class="ag-field"><input id="lxsc{{ n.id }}" name="words" required minlength="8"></span>
-            <button class="ag-btn" type="submit">{{ 'Record their consent'|trans }}</button>
-          </form>
-        {% endif %}
-
-        {% if can.categorise and n.status not in ['closed', 'declined', 'withdrawn'] %}
-          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
-            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
-            <input type="hidden" name="do" value="categorise"><input type="hidden" name="id" value="{{ n.id }}">
-            <label class="ag-label" for="lxsk{{ n.id }}">{{ 'Category'|trans }}</label>
-            <span class="ag-field"><select id="lxsk{{ n.id }}" name="category" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span>
-            <label class="ag-label" for="lxsu{{ n.id }}">{{ 'Urgency'|trans }}</label>
-            <span class="ag-field"><select id="lxsu{{ n.id }}" name="urgency" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in urgencies %}<option value="{{ k }}"{% if n.urgency == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span>
-            <label class="ag-label" for="lxsv{{ n.id }}">{{ 'Estimated cost in naira (optional)'|trans }}</label>
-            <span class="ag-field"><input id="lxsv{{ n.id }}" name="value_naira" inputmode="numeric" value="{{ n.value_minor is not null ? n.value_minor // 100 : '' }}"></span>
-            <label class="lxf__check"><input type="checkbox" name="high_risk" value="1"{% if n.high_risk %} checked{% endif %}> <span>{{ 'High-risk: cash, rent, medical, a child, or something about it worries you (adds a Safeguarding step)'|trans }}</span></label>
-            <button class="ag-btn" type="submit">{{ 'Save category'|trans }}</button>
-          </form>
-        {% endif %}
-
-        {% if can.verify and not n.awaiting_consent and n.status == 'submitted' %}
-          {# The 5-test verification form (Rules::TESTS). Any fail declines it, with the note as the reason. #}
-          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
-            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
-            <input type="hidden" name="do" value="verify"><input type="hidden" name="id" value="{{ n.id }}">
-            {% for k, label in tests %}
-              <fieldset class="lxf__row"><legend class="ag-label">{{ label|trans }}</legend>
-                {% for r, rl in results %}<label class="lxf__check"><input type="radio" name="t[{{ k }}][result]" value="{{ r }}" required> <span>{{ rl|trans }}</span></label>{% endfor %}
-                <label class="sr-only" for="lxst{{ n.id }}{{ k }}">{{ 'Note'|trans }}</label>
-                <span class="ag-field"><input id="lxst{{ n.id }}{{ k }}" name="t[{{ k }}][note]" maxlength="300" placeholder="{{ 'Note (needed for a fail)'|trans }}"></span>
-              </fieldset>
-            {% endfor %}
-            <button class="ag-btn ag-btn--primary" type="submit">{{ 'Record the verification'|trans }}</button>
-          </form>
-        {% endif %}
-
-        {% if n.status == 'first_checked' and can.approve %}
-          {% if n.may_approve %}
-            <form method="post" action="/stations/{{ station.code|lower }}">
-              <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
-              <input type="hidden" name="do" value="approve"><input type="hidden" name="id" value="{{ n.id }}">
-              <button class="ag-btn ag-btn--primary" type="submit">{{ 'Approve'|trans }}</button>
-            </form>
-          {% else %}
-            <p class="lxf__meta">{{ n.approve_why|trans }}</p>
-          {% endif %}
-        {% endif %}
 
         {% if n.offers %}
-          <ul class="lxf__list" role="list">
+          <ul class="lxq__offers" role="list" aria-label="{{ 'Offers'|trans }}">
             {% for o in n.offers %}
-              <li class="lxf__p"><span class="lxf__need-ref">{{ o.ref }}</span> · {{ o.name }} · {{ o.phone }} · {{ o.what }} · {{ o.status|replace({'_': ' '}) }}
+              <li><p class="lxq__offer-what">{{ o.what }}</p>
+                <p class="lxq__meta"><span class="lxf__need-ref">{{ o.ref }}</span> · {{ o.name }} · <a href="tel:{{ o.phone|replace({' ': ''}) }}">{{ o.phone }}</a> · {{ o.status|replace({'_': ' '}) }}</p>
                 {% if can.accept and o.status == 'offered' and n.status == 'checked' %}
                   <form method="post" action="/stations/{{ station.code|lower }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
                     <input type="hidden" name="do" value="accept"><input type="hidden" name="id" value="{{ n.id }}"><input type="hidden" name="offer" value="{{ o.id }}">
-                    <button class="ag-btn" type="submit">{{ 'Accept this offer'|trans }}</button></form>
+                    <button class="ag-btn ag-btn--secondary" type="submit">{{ 'Accept this offer'|trans }}</button></form>
                 {% elseif can.release and o.status == 'accepted' and n.status == 'matched' %}
                   <form method="post" action="/stations/{{ station.code|lower }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
                     <input type="hidden" name="do" value="release"><input type="hidden" name="id" value="{{ n.id }}"><input type="hidden" name="offer" value="{{ o.id }}">
-                    <button class="ag-btn" type="submit">{{ 'It fell through — reopen'|trans }}</button></form>
+                    <button class="ag-btn ag-btn--text" type="submit">{{ 'It fell through — reopen'|trans }}</button></form>
                 {% endif %}
               </li>
             {% endfor %}
           </ul>
         {% endif %}
 
+        {# ── the next step: at most one primary per card ─────────────────────────── #}
+        {% if n.awaiting_consent and can.consent %}
+          <form class="lxq__step" method="post" action="/stations/{{ station.code|lower }}">
+            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="consent"><input type="hidden" name="id" value="{{ n.id }}">
+            <label class="ag-label" for="lxsc{{ n.id }}">{{ 'Nominated: what the person agreed to, in their words'|trans }}</label>
+            <span class="ag-field"><input id="lxsc{{ n.id }}" name="words" required minlength="8"></span>
+            <button class="ag-btn ag-btn--primary" type="submit">{{ 'Record their consent'|trans }}</button>
+          </form>
+        {% endif %}
+
+        {% if can.verify and not n.awaiting_consent and n.status == 'submitted' %}
+          {# The five checks (Rules::TESTS), one row each: the answer is a three-way choice on the row,
+             and the note opens under a row only once it is answered "Fail" — the one case the server
+             requires it, because the note becomes the reason the person reads. #}
+          <details class="lxq__fold lxq__fold--go"{% if loop.first %} open{% endif %}>
+            <summary>{{ 'Verify — five checks'|trans }}</summary>
+            <form class="lxq__verify" method="post" action="/stations/{{ station.code|lower }}">
+              <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+              <input type="hidden" name="do" value="verify"><input type="hidden" name="id" value="{{ n.id }}">
+              {% for k, label in tests %}
+                <fieldset class="lxq__test">
+                  <legend>{{ label|trans }}</legend>
+                  <div class="lxq__seg">
+                    {% for r, rl in results %}<label><input type="radio" name="t[{{ k }}][result]" value="{{ r }}" required><span>{{ rl|trans }}</span></label>{% endfor %}
+                  </div>
+                  <span class="lxq__note"><label class="ag-sr" for="lxst{{ n.id }}{{ k }}">{{ 'Why it fails — the person reads this'|trans }}</label>
+                    <span class="ag-field"><input id="lxst{{ n.id }}{{ k }}" name="t[{{ k }}][note]" maxlength="300" placeholder="{{ 'Why it fails — the person reads this'|trans }}"></span></span>
+                </fieldset>
+              {% endfor %}
+              <button class="ag-btn ag-btn--primary" type="submit">{{ 'Record the verification'|trans }}</button>
+            </form>
+          </details>
+        {% endif %}
+
+        {% if n.status == 'first_checked' and can.approve %}
+          {% if n.may_approve %}
+            <form class="lxq__step" method="post" action="/stations/{{ station.code|lower }}">
+              <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+              <input type="hidden" name="do" value="approve"><input type="hidden" name="id" value="{{ n.id }}">
+              <button class="ag-btn ag-btn--primary" type="submit">{{ 'Approve'|trans }}</button>
+            </form>
+          {% else %}
+            <p class="lxq__meta">{{ n.approve_why|trans }}</p>
+          {% endif %}
+        {% endif %}
+
         {% if can.handover and n.status == 'matched' %}
-          <form method="post" action="/stations/{{ station.code|lower }}">
+          <form class="lxq__step" method="post" action="/stations/{{ station.code|lower }}">
             <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="do" value="handover"><input type="hidden" name="id" value="{{ n.id }}">
             <button class="ag-btn ag-btn--primary" type="submit">{{ 'Handed over at the station'|trans }}</button>
           </form>
         {% endif %}
 
-        {% if can.decline and n.status in ['submitted', 'first_checked', 'checked'] %}
-          <form class="lxf__form" method="post" action="/stations/{{ station.code|lower }}">
-            <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
-            <input type="hidden" name="do" value="decline"><input type="hidden" name="id" value="{{ n.id }}">
-            <label class="ag-label" for="lxsd{{ n.id }}">{{ 'Why not — the person reads this'|trans }}</label>
-            <span class="ag-field"><input id="lxsd{{ n.id }}" name="reason" required minlength="4"></span>
-            <button class="ag-btn" type="submit">{{ 'Decline'|trans }}</button>
-          </form>
+        {# ── the steps a steward takes less often, folded ─────────────────────────── #}
+        {% set _cat = can.categorise and n.status not in ['closed', 'declined', 'withdrawn'] %}
+        {% set _dec = can.decline and n.status in ['submitted', 'first_checked', 'checked'] %}
+        {% if _cat or _dec %}
+          <div class="lxq__more">
+            {% if _cat %}
+              <details class="lxq__fold">
+                <summary>{{ n.category ? 'Change the category'|trans : 'Categorise — not done yet'|trans }}</summary>
+                <form class="lxq__grid" method="post" action="/stations/{{ station.code|lower }}">
+                  <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                  <input type="hidden" name="do" value="categorise"><input type="hidden" name="id" value="{{ n.id }}">
+                  <div class="lxf__row"><label class="ag-label" for="lxsk{{ n.id }}">{{ 'Category'|trans }}</label>
+                    <span class="ag-field"><select id="lxsk{{ n.id }}" name="category" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span></div>
+                  <div class="lxf__row"><label class="ag-label" for="lxsu{{ n.id }}">{{ 'Urgency'|trans }}</label>
+                    <span class="ag-field"><select id="lxsu{{ n.id }}" name="urgency" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in urgencies %}<option value="{{ k }}"{% if n.urgency == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span></div>
+                  <div class="lxf__row"><label class="ag-label" for="lxsv{{ n.id }}">{{ 'Estimate in naira (optional)'|trans }}</label>
+                    <span class="ag-field"><input id="lxsv{{ n.id }}" name="value_naira" inputmode="numeric" value="{{ n.value_minor is not null ? n.value_minor // 100 : '' }}"></span></div>
+                  <label class="lxf__check lxq__wide"><input type="checkbox" name="high_risk" value="1"{% if n.high_risk %} checked{% endif %}> <span>{{ 'High-risk: cash, rent, medical, a child, or something about it worries you (adds a Safeguarding step)'|trans }}</span></label>
+                  <button class="ag-btn ag-btn--secondary lxq__wide" type="submit">{{ 'Save category'|trans }}</button>
+                </form>
+              </details>
+            {% endif %}
+            {% if _dec %}
+              <details class="lxq__fold">
+                <summary>{{ 'Decline'|trans }}</summary>
+                <form class="lxq__step" method="post" action="/stations/{{ station.code|lower }}">
+                  <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                  <input type="hidden" name="do" value="decline"><input type="hidden" name="id" value="{{ n.id }}">
+                  <label class="ag-label" for="lxsd{{ n.id }}">{{ 'Why not — the person reads this'|trans }}</label>
+                  <span class="ag-field"><input id="lxsd{{ n.id }}" name="reason" required minlength="4"></span>
+                  <button class="ag-btn ag-btn--danger" type="submit">{{ 'Decline this request'|trans }}</button>
+                </form>
+              </details>
+            {% endif %}
+          </div>
         {% endif %}
-      </section>
+      </article></li>
     {% endfor %}
+    </ol>
   {% endif %}
 </div>
 {% endblock %}

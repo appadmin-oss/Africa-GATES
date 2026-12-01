@@ -15,7 +15,6 @@
 {% block content %}
 <div class="lxf lxf--wide">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/stations/records">{{ 'Records'|trans }}</a></p>
     <h1 class="lxf__h1">{{ need.summary }}</h1>
     <p class="lxf__lede"><span class="lxf__need-ref">{{ need.lex_id ?: need.ref }}</span>{% if need.public_ref %} · <span class="lxf__need-ref">{{ need.public_ref }}</span>{% endif %} · {{ need.station }} · {{ status_words|trans }}</p>
     {% include 'love-exchange/stations/_nav.twig' with {here: 'records', reads_everything: true} %}
@@ -36,11 +35,11 @@
 
   <section class="lxf__card" aria-labelledby="lxrWho">
     <h2 id="lxrWho" class="lxf__h2">{{ 'The request'|trans }}</h2>
-    <dl class="lxs-kpis">
-      <div class="lxs-kpi"><dt>{{ 'Asked by'|trans }}</dt><dd>{{ need.name }}<span class="lxs-kpi__s">{{ need.phone }}{% if need.email %} · {{ need.email }}{% endif %}</span></dd></div>
-      <div class="lxs-kpi"><dt>{{ 'Receiver record'|trans }}</dt><dd>{% if receiver %}<span class="lxf__need-ref">{{ receiver.lex_id }}</span>{% if receiver.merged_into %}<span class="lxs-kpi__s">{{ 'Merged into another record.'|trans }}</span>{% endif %}{% if receiver.nominated_by %}<span class="lxs-kpi__s">{{ 'Nominated by'|trans }} {{ receiver.nominated_by }}</span>{% endif %}{% else %}—{% endif %}</dd></div>
-      <div class="lxs-kpi"><dt>{{ 'How it came in'|trans }}</dt><dd>{{ channel_label|trans }}<span class="lxs-kpi__s">{% if need.registered_by %}{{ 'Registered by'|trans }} {{ people[need.registered_by].name|default(need.registered_by) }}{% else %}{{ 'Asked by the person'|trans }}{% endif %}{% if need.consent_at %} · {{ 'consent'|trans }} {{ need.consent_at|when }}{% endif %}</span></dd></div>
-      <div class="lxs-kpi"><dt>{{ 'Kind and category'|trans }}</dt><dd>{{ kind_label|trans }}<span class="lxs-kpi__s">{{ category_label ? category_label|trans ~ ' · ' ~ urgency_label|trans : 'Not categorised'|trans }}{% if need.value_minor is not null %} · ₦{{ (need.value_minor // 100)|number_format }}{% endif %}{% if need.high_risk %} · {{ 'high-risk'|trans }}{% endif %}</span></dd></div>
+    <dl class="lxq__facts lxq__facts--open">
+      <div><dt>{{ 'Asked by'|trans }}</dt><dd>{{ need.name }}<span class="lxs-kpi__s">{{ need.phone }}{% if need.email %} · {{ need.email }}{% endif %}</span></dd></div>
+      <div><dt>{{ 'Receiver record'|trans }}</dt><dd>{% if receiver %}<span class="lxf__need-ref">{{ receiver.lex_id }}</span>{% if receiver.merged_into %}<span class="lxs-kpi__s">{{ 'Merged into another record.'|trans }}</span>{% endif %}{% if receiver.nominated_by %}<span class="lxs-kpi__s">{{ 'Nominated by'|trans }} {{ receiver.nominated_by }}</span>{% endif %}{% else %}—{% endif %}</dd></div>
+      <div><dt>{{ 'How it came in'|trans }}</dt><dd>{{ channel_label|trans }}<span class="lxs-kpi__s">{% if need.registered_by %}{{ 'Registered by'|trans }} {{ people[need.registered_by].name|default(need.registered_by) }}{% else %}{{ 'Asked by the person'|trans }}{% endif %}{% if need.consent_at %} · {{ 'consent'|trans }} {{ need.consent_at|when }}{% endif %}</span></dd></div>
+      <div><dt>{{ 'Kind and category'|trans }}</dt><dd>{{ kind_label|trans }}<span class="lxs-kpi__s">{{ category_label ? category_label|trans ~ ' · ' ~ urgency_label|trans : 'Not categorised'|trans }}{% if need.value_minor is not null %} · ₦{{ (need.value_minor // 100)|number_format }}{% endif %}{% if need.high_risk %} · {{ 'high-risk'|trans }}{% endif %}</span></dd></div>
     </dl>
     {% if need.detail %}<p class="lxf__p">{{ need.detail }}</p>{% endif %}
     {% if need.decline_reason %}<p class="lxf__p">{{ 'Declined because:'|trans }} {{ need.decline_reason }}</p>{% endif %}

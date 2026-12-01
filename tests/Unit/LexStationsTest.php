@@ -138,7 +138,7 @@ final class LexStationsTest extends TestCase
         $page = (string) $this->get('/stations/ayb')->getBody();
         $this->assertStringContainsString('School uniform for a 9-year-old', $page);
         $this->assertStringContainsString('Adaeze Okafor', $page, 'the station sees who asked');
-        $this->assertStringContainsString('hours left to verify', $page, 'the 48-hour clock is on the queue');
+        $this->assertStringContainsString(' h left to verify', $page, 'the 48-hour clock is on the queue');
 
         $this->categorise('ayb', $id, 8500);
         $this->assertSame(850000, (int) DB::table(Tables::NEEDS)->where('id', $id)->value('value_minor'));
@@ -327,7 +327,7 @@ final class LexStationsTest extends TestCase
         $this->assertSame(-12, Rules::hoursLeft(DB::table(Tables::NEEDS)->where('id', $old)->first()));
         $this->as((int) DB::table('gates_users')->where('email', 'mgr@ayobo.example')->value('id'));
         $page = (string) $this->get('/stations/ayb')->getBody();
-        $this->assertStringContainsString('Verification is overdue by 12 hours', $page);
+        $this->assertStringContainsString('Verification overdue by 12 h<', $page, 'in the unit the 48-hour promise is made in');
         $this->assertLessThan(strpos($page, 'School uniform'), strpos($page, 'An old request'), 'overdue first');
         $this->assertNull(Rules::hoursLeft((object) ['status' => Needs::ST_FIRST, 'created_at' => date('Y-m-d H:i:s')]), 'the clock stops at the decision');
         unset($fresh);

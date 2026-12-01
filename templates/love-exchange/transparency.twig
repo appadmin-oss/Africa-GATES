@@ -21,7 +21,6 @@
 {% block content %}
 <div class="lxf lxf--wide">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a></p>
     <h1 class="lxf__h1">{{ report ? report.label : 'How Love Exchange is doing'|trans }}</h1>
     <p class="lxf__lede">{% if report %}{{ 'A quarterly report, as it was sealed and published. Counts only: nothing here names or describes anybody.'|trans }}{% else %}{{ 'Every request for help is checked in person at a Love Station near the person. These are the counts since the start — nothing here names or describes anybody.'|trans }}{% endif %}</p>
   </header>
@@ -76,7 +75,7 @@
       {% if published is empty %}
         <p class="lxt-note">{{ 'The first quarterly report is published after the first full quarter.'|trans }}</p>
       {% else %}
-        <ul class="lxf__list" role="list">{% for p in published %}<li><a class="lxf__need" href="/love-exchange/transparency/{{ p.id }}"><span class="lxf__need-t">{{ p.label }}</span><span class="lxf__need-m">{{ 'Published %t%'|trans({'%t%': p.published_at|when('j M Y')}) }}</span></a></li>{% endfor %}</ul>
+        <ul class="lxt-links" role="list">{% for p in published %}<li><a href="/love-exchange/transparency/{{ p.id }}"><strong>{{ p.label }}</strong><span>{{ 'Published %t%'|trans({'%t%': p.published_at|when('j M Y')}) }}</span></a></li>{% endfor %}</ul>
       {% endif %}
     </section>
     <p class="lxt-note">{{ 'Worked out at %t%.'|trans({'%t%': now.computed_at|when_zoned}) }}</p>

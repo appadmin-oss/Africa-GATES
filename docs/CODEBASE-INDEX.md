@@ -2449,3 +2449,32 @@ table's SHA-256. `LexModuleMigrationTest` runs the migration over the old `gates
 rows in them, which the harness (an empty database) otherwise never does. The ref-width repair
 and the `insertOrIgnore` sequences prove themselves only on MySQL: run
 `scripts/mysql-parity.sh --filter 'Lex|LoveExchange'`.
+
+**The screens, and the rules they are drawn to (1 Dec 2026).** Emil Kowalski's design-engineering
+rules for motion and press, and Impeccable's craft floor in its *Operate* mode for everything else
+(precision and restraint, the tool disappears into the task). What that decided, so nobody re-derives
+it:
+
+- **One request per card, ONE next step drawn as the primary.** The station queue drew the five-check
+  verification open on every card: three requests were fifteen fieldsets, and the overdue one could
+  not be found in them. The checks now fold (`<details>`, no script) and only the first card, the
+  most urgent, opens. Categorise and Decline fold under it. A fold opens WITHOUT animation (it is
+  opened tens of times a shift); only its chevron turns, 160ms on the strong ease-out.
+- **Pass / Fail / Not applicable is a segmented control of three real radios**, so the post and the
+  arrow keys are unchanged. The note opens under a row once it is answered Fail, by `:has()`; without
+  `:has()` it is always shown, which is the safe direction.
+- **Durations are in the unit a person reads them in** (`stations/_dur.twig`): "75 days", not
+  "1,821 hours". Under two days the hours stay, because that is the unit the 48-hour promise is in.
+- **Section tabs are an underline; filters are chips; the period is a segmented control.** The first
+  build drew all three as identical pills, three rows of them before the dashboard's first figure.
+- **No kicker above a heading** (Impeccable bans it outright): the app bar already says where you are.
+  A state that matters sits under the heading as a fact (`.lxf__state`).
+- **Figures are one panel divided by hairlines**, not a grid of equal cards; four lead, the rest are
+  quieter. Each cell draws its own rule as a 1px shadow, so a short last row ends in white.
+- **No glyph stands in for an icon**: the step markers are drawn rings joined by a rule (they were
+  `○`/`●`, at the fallback font's size and baseline). Chevrons are drawn borders.
+- **Every pressable answers the press** (`scale(.97)`, `.985` for a whole row) on the strong ease-out;
+  hover is only under `(hover:hover) and (pointer:fine)`; `prefers-reduced-motion` removes the
+  movement and keeps nothing that moves.
+- **The visually-hidden class on the public shell is `.ag-sr`.** `.sr-only` lives only in the judge
+  console's `a11y.css`, so on these pages it hid nothing: the queue's "Note" labels had been showing.

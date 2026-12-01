@@ -14,7 +14,6 @@
 {% block content %}
 <div class="lxf">
   <header class="lxf__head">
-    <p class="lxf__kicker"><a href="/love-exchange/needs">{{ 'What is needed'|trans }}</a></p>
     <h1 class="lxf__h1">{{ need.summary }}</h1>
     <p class="lxf__lede">{{ kind_label|trans }} · {{ need.station }} {{ 'Love Station'|trans }}, {{ need.area }}{% if need.public_ref %} · <span class="lxf__need-ref">{{ need.public_ref }}</span>{% endif %}</p>
   </header>
