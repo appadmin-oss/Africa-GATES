@@ -45,7 +45,14 @@ class AliasRedirectTest extends TestCase
 
     private static function routeSource(): string
     {
-        return (string) file_get_contents(self::ROUTES);
+        // Plus the routes a MODULE declares and src/routes.php mounts with one line
+        // (LoveExchange\Routes::publicRoutes): reading routes.php alone reports /lovex's target
+        // dead while the router serves it. Only the public group — the console's '/love-exchange'
+        // sits under /admin, and counting it would clear a top-level alias by accident.
+        $src = (string) file_get_contents(self::ROUTES);
+        $mod = (string) file_get_contents(dirname(self::ROUTES) . '/LoveExchange/Routes.php');
+        $cut = strpos($mod, 'function consoleRoutes');
+        return $src . "\n" . ($cut === false ? $mod : substr($mod, 0, $cut));
     }
 
     /** Is $path something the router actually declares? */
