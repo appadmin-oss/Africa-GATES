@@ -59,7 +59,7 @@ final class Records
     }
 
     /** No personal fields: the register is references, places, states and amounts. */
-    private const COLUMNS = ['n.id', 'n.ref', 'n.lex_id', 'n.public_ref', 'n.station_id', 'n.kind', 'n.category', 'n.urgency',
+    private const COLUMNS = ['n.id', 'n.ref', 'n.lex_id', 'n.public_ref', 'n.station_id', 'n.kind', 'n.item', 'n.category', 'n.urgency',
         'n.value_minor', 'n.currency', 'n.high_risk', 'n.channel', 'n.status', 'n.created_at', 'n.first_check_at',
         'n.published_at', 'n.handed_over_at', 'n.closed_at', 's.name as station', 's.code as station_code'];
 
@@ -74,7 +74,7 @@ final class Records
         }
         foreach ($rows as $r) {
             $r->status_words = Needs::STAGE_WORDS[$r->status] ?? $r->status;
-            $r->kind_label = Needs::KINDS[$r->kind] ?? $r->kind;
+            $r->kind_label = Needs::itemLabel($r->item ?? null, $r->kind);
             $r->channel_label = Needs::CHANNELS[$r->channel ?? 'self'] ?? (string) $r->channel;
             $r->steps_needed = count(Rules::stepsFor($r));
             $r->steps_done = count($steps[(int) $r->id] ?? []);
@@ -147,7 +147,7 @@ final class Records
         $receiver = ($n->receiver_id ?? null) !== null ? DB::table(Tables::RECEIVERS)->where('id', (int) $n->receiver_id)->first() : null;
         return [
             'need' => $n, 'receiver' => $receiver,
-            'kind_label' => Needs::KINDS[$n->kind] ?? $n->kind, 'status_words' => Needs::STAGE_WORDS[$n->status] ?? $n->status,
+            'kind_label' => Needs::itemLabel($n->item ?? null, $n->kind), 'status_words' => Needs::STAGE_WORDS[$n->status] ?? $n->status,
             'channel_label' => Needs::CHANNELS[$n->channel ?? 'self'] ?? (string) $n->channel,
             'category_label' => Needs::CATEGORIES[$n->category ?? ''] ?? null, 'urgency_label' => Needs::URGENCIES[$n->urgency ?? ''] ?? null,
             'verification' => $verification, 'approvals' => $approvals, 'steps' => Rules::stepsFor($n),

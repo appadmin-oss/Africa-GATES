@@ -100,7 +100,7 @@
           {% if reg_errors.channel is defined %}<p class="ag-err" role="alert">{{ reg_errors.channel }}</p>{% endif %}
         </fieldset>
         {% for f in [
-          {name: 'kind', label: 'What kind of help', type: 'select'},
+          {name: 'item', label: 'What they need', type: 'select'},
           {name: 'summary', label: 'In a few words — what neighbours will see (no names or numbers)', type: 'text'},
           {name: 'detail', label: 'Anything the station should know (private)', type: 'textarea'},
           {name: 'name', label: 'Their name', type: 'text'},
@@ -114,7 +114,7 @@
             {% if f.type == 'select' %}
               <span class="ag-field"{% if reg_errors[f.name] is defined %} data-invalid{% endif %}><select id="lxs-{{ f.name }}" name="{{ f.name }}">
                 <option value="">{{ 'Choose one'|trans }}</option>
-                {% for k, label in kinds %}<option value="{{ k }}"{% if reg_old.kind|default('') == k %} selected{% endif %}>{{ label|trans }}</option>{% endfor %}
+                {% for k, list in items %}{% if list %}<optgroup label="{{ item_categories[k]|trans }}">{% for i, label in list %}<option value="{{ i }}"{% if reg_old.item|default('') == i %} selected{% endif %}>{{ label|trans }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
               </select></span>
             {% elseif f.type == 'textarea' %}
               <textarea class="ag-field" id="lxs-{{ f.name }}" name="{{ f.name }}" maxlength="2000">{{ reg_old[f.name]|default('') }}</textarea>
@@ -156,7 +156,7 @@
           <div><dt>{{ 'Person'|trans }}</dt><dd>{{ n.name }} · <a href="tel:{{ n.phone|replace({' ': ''}) }}">{{ n.phone }}</a>{% if n.email %} · {{ n.email }}{% endif %}</dd></div>
           <div><dt>{{ 'Came in'|trans }}</dt><dd>{{ n.channel_label }}</dd></div>
           {% if n.category_label %}
-            <div><dt>{{ 'Category'|trans }}</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.high_risk %} · <strong>{{ 'high-risk'|trans }}</strong>{% endif %}</dd></div>
+            <div><dt>{{ 'Classification'|trans }}</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.high_risk %} · <strong>{{ 'high-risk'|trans }}</strong>{% endif %}</dd></div>
             {% if n.value_minor is not null %}<div><dt>{{ 'Estimate'|trans }}</dt><dd>₦{{ (n.value_minor // 100)|number_format }}</dd></div>{% endif %}
           {% endif %}
           {% if n.detail %}<div class="lxq__wide"><dt>{{ 'Private note'|trans }}</dt><dd>{{ n.detail }}</dd></div>{% endif %}
@@ -262,8 +262,8 @@
                 <form class="lxq__grid" method="post" action="/stations/{{ station.code|lower }}">
                   <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
                   <input type="hidden" name="do" value="categorise"><input type="hidden" name="id" value="{{ n.id }}">
-                  <div class="lxf__row"><label class="ag-label" for="lxsk{{ n.id }}">{{ 'Category'|trans }}</label>
-                    <span class="ag-field"><select id="lxsk{{ n.id }}" name="category" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span></div>
+                  <div class="lxf__row"><label class="ag-label" for="lxsk{{ n.id }}">{{ 'Classification'|trans }}</label>
+                    <span class="ag-field"><select id="lxsk{{ n.id }}" name="category" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l|trans }} — {{ class_purpose[k]|trans }}</option>{% endfor %}</select></span></div>
                   <div class="lxf__row"><label class="ag-label" for="lxsu{{ n.id }}">{{ 'Urgency'|trans }}</label>
                     <span class="ag-field"><select id="lxsu{{ n.id }}" name="urgency" required><option value="">{{ 'Choose'|trans }}</option>{% for k, l in urgencies %}<option value="{{ k }}"{% if n.urgency == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span></div>
                   <div class="lxf__row"><label class="ag-label" for="lxsv{{ n.id }}">{{ 'Estimate in naira (optional)'|trans }}</label>

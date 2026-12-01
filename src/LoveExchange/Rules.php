@@ -57,7 +57,7 @@ final class Rules
         $value = (int) ($need->value_minor ?? 0);
         $steps = $value <= self::ASSISTANT_LIMIT ? ['assistant']
             : ($value <= self::MANAGER_LIMIT ? ['manager'] : ['manager', 'director', 'finance']);
-        if ((int) ($need->high_risk ?? 0) === 1 || (string) ($need->kind ?? '') === 'money') $steps[] = 'safeguarding';
+        if ((int) ($need->high_risk ?? 0) === 1 || Needs::isPaid($need)) $steps[] = 'safeguarding';
         return $steps;
     }
 

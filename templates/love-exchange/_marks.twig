@@ -19,27 +19,29 @@
   swap:   'M7 7h12l-3-3M17 17H5l3 3',
   arrow:  'M5 12h14M13 6l6 6-6 6',
   chevron: 'M9 6l6 6-6 6',
+  health: 'M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6Z',
+  book:   'M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2Z M12 6.5v13',
   megaphone: 'M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z M15.5 8.5a5 5 0 0 1 0 7'
 } -%}
 <svg width="{{ s|default(20) }}" height="{{ s|default(20) }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="{{ w|default(2) }}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ I[name] }}"/></svg>
 {%- endmacro %}
 
 {#
-  A need's kind as the landing draws a gift: its icon inside one of the landing's shapes, the
+  A need's category (the seven, Needs::KINDS) as the landing draws a gift: its icon inside one of the landing's shapes, the
   shape and its colour fixed per kind so a list can be scanned by eye before it is read — the
   part a giving page's photograph plays, without a photograph of anybody.
 #}
 {% macro kind(k, s) %}
 {%- set K = {
-  time:  {shape: 'cookie', icon: 'clock',  tone: 'gold'},
-  skill: {shape: 'flower', icon: 'tool',   tone: 'green'},
-  item:  {shape: 'clover', icon: 'shirt',  tone: 'gold'},
-  food:  {shape: 'sunny',  icon: 'pot',    tone: 'green'},
-  visit: {shape: 'cookie', icon: 'home',   tone: 'leaf'},
-  word:  {shape: 'burst',  icon: 'word',   tone: 'leaf'},
-  money: {shape: 'flower', icon: 'shield', tone: 'gold'}
+  food:       {shape: 'sunny',  icon: 'pot',    tone: 'green'},
+  clothing:   {shape: 'clover', icon: 'shirt',  tone: 'gold'},
+  education:  {shape: 'cookie', icon: 'book',   tone: 'gold'},
+  health:     {shape: 'flower', icon: 'health', tone: 'green'},
+  shelter:    {shape: 'cookie', icon: 'home',   tone: 'leaf'},
+  livelihood: {shape: 'flower', icon: 'tool',   tone: 'gold'},
+  services:   {shape: 'burst',  icon: 'people', tone: 'leaf'}
 } -%}
 {%- import _self as me -%}
-{%- set k2 = K[k] ?? K.item -%}
+{%- set k2 = K[k] ?? K.services -%}
 <span class="lxk lxk--{{ k2.tone }} lx-m-{{ k2.shape }}" aria-hidden="true">{{ me.icon(k2.icon, s|default(20)) }}</span>
 {%- endmacro %}

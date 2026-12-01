@@ -30,7 +30,8 @@ use Slim\Views\Twig;
  */
 final class ConsoleController
 {
-    public const TABS = ['check' => 'To check', 'open' => 'Open and matched', 'handed' => 'Waiting for a thank-you', 'done' => 'Closed and declined'];
+    public const TABS = ['check' => 'To check', 'open' => 'Open and matched', 'handed' => 'Waiting for a thank-you', 'done' => 'Closed and declined',
+                         'applications' => 'Station applications'];
 
     private const TAB_STATUSES = [
         'check'  => [Needs::ST_SUBMITTED, Needs::ST_FIRST],
@@ -53,12 +54,14 @@ final class ConsoleController
         return $this->view->render($res, 'admin/love-exchange.twig', [
             'page_title' => 'Love Exchange — Admin', 'admin_page' => 'love-exchange', 'topbar_title' => 'Love Exchange',
             'tab' => $tab, 'tabs' => self::TABS, 'counts' => $counts, 'ready' => $ready,
-            'rows' => $ready ? Needs::queue(self::TAB_STATUSES[$tab]) : [],
+            'rows' => $ready && isset(self::TAB_STATUSES[$tab]) ? Needs::queue(self::TAB_STATUSES[$tab]) : [],
+            'applications' => $tab === 'applications' ? \AfricaGates\LoveExchange\StationApplications::recent() : [],
+            'venues' => \AfricaGates\LoveExchange\StationApplications::VENUES,
             'me' => (int) ($staff['id'] ?? 0),
             // Phase 0's switch, and who may move it (the owner, in writing — Operations::set).
             'operations_open' => Operations::open(), 'is_owner' => !empty($staff['owner']),
             'closed_words' => Operations::CLOSED_WORDS,
-            'categories' => Needs::CATEGORIES, 'urgencies' => Needs::URGENCIES,
+            'categories' => Needs::CATEGORIES, 'class_purpose' => Needs::CLASS_PURPOSE, 'urgencies' => Needs::URGENCIES,
             // Who works the stations (/stations): roles given to an address, scoped to a place.
             'roles' => $ready ? Roles::live() : [], 'role_labels' => Roles::LABELS, 'places' => $ready ? Roles::places() : [],
             'waitlist' => Launch::tally(),

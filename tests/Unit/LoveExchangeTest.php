@@ -35,7 +35,7 @@ final class LoveExchangeTest extends TestCase
     private function asked(array $over = []): array
     {
         $r = Needs::ask($over + [
-            'station_id' => $this->station(), 'kind' => 'item', 'summary' => 'School uniform for a 9-year-old',
+            'station_id' => $this->station(), 'item' => 'uniform', 'summary' => 'School uniform for a 9-year-old',
             'detail' => 'Size 9–10, the local primary school colours', 'name' => 'Adaeze Okafor',
             'phone' => '0803 123 4567', 'email' => '', 'agree' => '1',
         ]);
@@ -58,16 +58,16 @@ final class LoveExchangeTest extends TestCase
     {
         $r = Needs::ask(['station_id' => 0, 'kind' => 'gold', 'summary' => 'Hi', 'name' => '', 'phone' => '12', 'email' => 'nope']);
         $this->assertFalse($r['ok']);
-        $this->assertSame(['station_id', 'kind', 'summary', 'name', 'phone', 'email', 'agree'], array_keys($r['errors']));
+        $this->assertSame(['station_id', 'item', 'summary', 'name', 'phone', 'email', 'agree'], array_keys($r['errors']));
         $this->assertSame(0, DB::table('lx_needs')->count(), 'a refused request must not be stored');
     }
 
     public function test_the_public_summary_may_not_carry_the_persons_own_name_or_number(): void
     {
-        $r = Needs::ask(['station_id' => $this->station(), 'kind' => 'item', 'summary' => 'Uniform for Adaeze please',
+        $r = Needs::ask(['station_id' => $this->station(), 'item' => 'uniform', 'summary' => 'Uniform for Adaeze please',
             'name' => 'Adaeze Okafor', 'phone' => '0803 123 4567', 'agree' => '1']);
         $this->assertArrayHasKey('summary', $r['errors']);
-        $r = Needs::ask(['station_id' => $this->station(), 'kind' => 'item', 'summary' => 'Uniform, call 08031234567',
+        $r = Needs::ask(['station_id' => $this->station(), 'item' => 'uniform', 'summary' => 'Uniform, call 08031234567',
             'name' => 'Adaeze Okafor', 'phone' => '0803 123 4567', 'agree' => '1']);
         $this->assertArrayHasKey('summary', $r['errors']);
     }
@@ -99,12 +99,12 @@ final class LoveExchangeTest extends TestCase
         }
         $this->assertCount(1, Needs::openNeeds('ayobo'));
         $this->assertCount(0, Needs::openNeeds('ikotun'));
-        $this->assertCount(0, Needs::openNeeds(null, 'money'));
+        $this->assertCount(0, Needs::openNeeds(null, 'health'));
     }
 
     public function test_a_larger_need_takes_two_different_coordinators(): void
     {
-        $r = $this->asked(['kind' => 'money', 'summary' => 'Help with a hospital bill']);
+        $r = $this->asked(['item' => 'medical_bills', 'summary' => 'Help with a hospital bill']);
         $id = $this->needId($r['ref']);
         $this->assertTrue(Needs::check($id, 7)[0]);
         $this->assertSame(Needs::ST_FIRST, DB::table('lx_needs')->where('id', $id)->value('status'));
@@ -189,7 +189,7 @@ final class LoveExchangeTest extends TestCase
         $this->assertTrue(Needs::decline($id, 'We could not reach you on that number.')[0]);
         $this->assertSame('We could not reach you on that number.', Needs::mine($r['token'])?->decline_reason);
 
-        $r2 = $this->asked(['summary' => 'Help carrying shopping on Saturdays', 'kind' => 'time']);
+        $r2 = $this->asked(['summary' => 'Help carrying shopping on Saturdays', 'item' => 'repairs']);
         $this->assertTrue(Needs::withdraw($r2['token'])[0]);
         $this->assertFalse(Needs::check($this->needId($r2['ref']), 7)[0], 'a withdrawn need cannot be published');
     }

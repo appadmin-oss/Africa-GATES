@@ -36,9 +36,9 @@ final class LexOperationsTest extends TestCase
     }
 
     /** @return array<string,mixed> */
-    private function ask(string $kind = 'item'): array
+    private function ask(string $item = 'uniform'): array
     {
-        return Needs::ask(['station_id' => $this->station(), 'kind' => $kind, 'summary' => 'School uniform for a 9-year-old',
+        return Needs::ask(['station_id' => $this->station(), 'item' => $item, 'summary' => 'School uniform for a 9-year-old',
             'name' => 'Adaeze Okafor', 'phone' => '0803 123 4567', 'agree' => '1']);
     }
 
@@ -78,14 +78,16 @@ final class LexOperationsTest extends TestCase
         $this->assertSame(0, DB::table(Tables::OFFERS)->count());
     }
 
-    public function test_while_off_nobody_can_ask_for_money_and_the_form_does_not_offer_it(): void
+    public function test_while_off_nobody_can_ask_for_a_paid_need_and_the_form_does_not_offer_it(): void
     {
-        $this->assertArrayNotHasKey('money', Needs::kinds());
-        $r = $this->ask('money');
+        // A need met by paying a provider (fees, bills, rent) waits for full operations: nothing can be paid yet.
+        $this->assertArrayNotHasKey('school_fees', Needs::items()['education']);
+        $this->assertArrayHasKey('uniform', Needs::items()['education'], 'the rest of the category stays open');
+        $r = $this->ask('school_fees');
         $this->assertFalse($r['ok']);
-        $this->assertArrayHasKey('kind', $r['errors']);
+        $this->assertArrayHasKey('item', $r['errors']);
         $this->assertSame(0, DB::table(Tables::NEEDS)->count());
-        $this->assertStringNotContainsString('value="money"', (string) $this->get('/love-exchange/ask')->getBody());
+        $this->assertStringNotContainsString('value="school_fees"', (string) $this->get('/love-exchange/ask')->getBody());
     }
 
     public function test_an_accept_is_refused_while_off_even_for_an_offer_made_while_on(): void

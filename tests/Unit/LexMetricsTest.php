@@ -49,7 +49,7 @@ final class LexMetricsTest extends TestCase
     private function need(string $ref, int $station, string $created, array $over = []): int
     {
         return (int) DB::table(Tables::NEEDS)->insertGetId($over + [
-            'ref' => $ref, 'lex_id' => 'LEX-ND-2026-' . substr(md5($ref), 0, 5), 'station_id' => $station, 'kind' => 'item',
+            'ref' => $ref, 'lex_id' => 'LEX-ND-2026-' . substr(md5($ref), 0, 5), 'station_id' => $station, 'kind' => 'education',
             'summary' => 'A need for the dashboard', 'name' => 'P', 'phone' => '0800 000 0000', 'larger' => 0,
             'status' => 'submitted', 'owner_token_hash' => hash('sha256', $ref), 'channel' => 'self',
             'created_at' => $created, 'consent_at' => $created,
@@ -63,10 +63,10 @@ final class LexMetricsTest extends TestCase
 
     private function fixture(): void
     {
-        $a = $this->need('LX-AAAAAA', $this->ayobo, '2026-12-01 10:00:00', ['status' => 'handed_over', 'category' => 'learning', 'urgency' => 'high',
+        $a = $this->need('LX-AAAAAA', $this->ayobo, '2026-12-01 10:00:00', ['status' => 'handed_over', 'category' => 'developmental', 'urgency' => 'urgent',
             'published_at' => '2026-12-02 09:00:00', 'handed_over_at' => '2026-12-04 09:00:00', 'first_check_at' => '2026-12-02 08:00:00']);
         $this->verified($a, '2026-12-02 08:00:00');
-        $b = $this->need('LX-BBBBBB', $this->ayobo, '2026-12-01 10:00:00', ['status' => 'first_checked', 'category' => 'survival', 'urgency' => 'critical',
+        $b = $this->need('LX-BBBBBB', $this->ayobo, '2026-12-01 10:00:00', ['status' => 'first_checked', 'category' => 'survival', 'urgency' => 'emergency',
             'first_check_at' => '2026-12-04 10:00:00']);
         $this->verified($b, '2026-12-04 10:00:00');
         $this->need('LX-CCCCCC', $this->ayobo, '2026-12-09 20:00:00');
@@ -114,7 +114,7 @@ final class LexMetricsTest extends TestCase
         $this->assertSame(1, $m['counts']['published']);
         $this->assertSame(1, $m['counts']['fulfilled']);
         $this->assertSame(2.0, $m['median_days_to_fulfil'], 'published 2 Dec 09:00, handed over 4 Dec 09:00');
-        $this->assertSame(1, $m['by_category']['learning']);
+        $this->assertSame(1, $m['by_category']['developmental']);
         $this->assertSame(1, $m['by_category']['survival']);
         $this->assertSame(6, $m['by_category'][''], 'the rest are not categorised yet, and say so');
         $this->assertSame(['self' => 6, 'assisted' => 0, 'nominated' => 2], $m['by_channel']);

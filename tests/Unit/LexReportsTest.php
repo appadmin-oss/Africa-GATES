@@ -59,7 +59,7 @@ final class LexReportsTest extends TestCase
     private function need(string $slug, string $at, string $summary = 'School uniform for a 9-year-old', string $name = 'Adaeze Okafor'): int
     {
         Carbon::setTestNow(Carbon::parse($at, 'UTC'));
-        $r = Needs::ask(['station_id' => $this->station($slug), 'kind' => 'item', 'summary' => $summary, 'name' => $name,
+        $r = Needs::ask(['station_id' => $this->station($slug), 'item' => 'uniform', 'summary' => $summary, 'name' => $name,
             'phone' => '0803 ' . random_int(100, 999) . ' 4567', 'agree' => '1']);
         Carbon::setTestNow(Carbon::parse('2026-12-10 12:00:00', 'UTC'));
         $this->assertTrue($r['ok']);

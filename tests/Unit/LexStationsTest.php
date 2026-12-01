@@ -83,7 +83,7 @@ final class LexStationsTest extends TestCase
     /** A request the person made themselves, at Ayobo. */
     private function asked(string $slug = 'ayobo'): int
     {
-        $r = Needs::ask(['station_id' => $this->station($slug), 'kind' => 'item', 'summary' => 'School uniform for a 9-year-old',
+        $r = Needs::ask(['station_id' => $this->station($slug), 'item' => 'uniform', 'summary' => 'School uniform for a 9-year-old',
             'name' => 'Adaeze Okafor', 'phone' => '0803 123 4567', 'agree' => '1']);
         $this->assertTrue($r['ok']);
         return (int) DB::table(Tables::NEEDS)->where('ref', $r['ref'])->value('id');
@@ -119,7 +119,7 @@ final class LexStationsTest extends TestCase
 
     private function categorise(string $code, int $id, int $naira, bool $risk = false): void
     {
-        $this->post("/stations/$code", ['do' => 'categorise', 'id' => (string) $id, 'category' => 'learning', 'urgency' => 'high',
+        $this->post("/stations/$code", ['do' => 'categorise', 'id' => (string) $id, 'category' => 'developmental', 'urgency' => 'urgent',
             'value_naira' => (string) $naira] + ($risk ? ['high_risk' => '1'] : []));
     }
 
@@ -162,7 +162,7 @@ final class LexStationsTest extends TestCase
         $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
         $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
         $this->as($mgr);
-        $this->post('/stations/ayb', ['do' => 'register', 'channel' => 'assisted', 'kind' => 'food', 'summary' => 'Food for a family of five this week',
+        $this->post('/stations/ayb', ['do' => 'register', 'channel' => 'assisted', 'item' => 'groceries', 'summary' => 'Food for a family of five this week',
             'name' => 'Bisi Ade', 'phone' => '0805 222 3333', 'consent_words' => 'Yes, the station may call me about food.']);
         $made = $_SESSION['lx_st_made'] ?? null;
         $this->assertIsArray($made, $this->said());
@@ -204,13 +204,13 @@ final class LexStationsTest extends TestCase
 
     public function test_the_steps_follow_the_value_and_the_risk(): void
     {
-        $n = static fn (int $naira, int $risk = 0, string $kind = 'item') => (object) ['value_minor' => $naira * 100, 'high_risk' => $risk, 'kind' => $kind];
+        $n = static fn (int $naira, int $risk = 0, string $item = 'uniform') => (object) ['value_minor' => $naira * 100, 'high_risk' => $risk, 'item' => $item];
         $this->assertSame(['assistant'], Rules::stepsFor($n(10000)));
         $this->assertSame(['manager'], Rules::stepsFor($n(10001)));
         $this->assertSame(['manager'], Rules::stepsFor($n(100000)));
         $this->assertSame(['manager', 'director', 'finance'], Rules::stepsFor($n(100001)));
         $this->assertSame(['assistant', 'safeguarding'], Rules::stepsFor($n(500, 1)));
-        $this->assertSame(['assistant', 'safeguarding'], Rules::stepsFor($n(500, 0, 'money')), 'every money request is high-risk');
+        $this->assertSame(['assistant', 'safeguarding'], Rules::stepsFor($n(500, 0, 'school_fees')), 'every need met by paying a provider takes the Safeguarding step');
     }
 
     public function test_a_large_high_risk_need_takes_every_step_by_different_people_in_order(): void
@@ -384,7 +384,7 @@ final class LexStationsTest extends TestCase
         $st = DB::table(Tables::STATIONS)->where('slug', 'ayobo')->first();
         $this->assertSame('Saturdays 10:00–14:00', $st->opening_hours);
 
-        $r = Needs::ask(['station_id' => (int) $st->id, 'kind' => 'item', 'summary' => 'School uniform for a 9-year-old',
+        $r = Needs::ask(['station_id' => (int) $st->id, 'item' => 'uniform', 'summary' => 'School uniform for a 9-year-old',
             'name' => 'Adaeze Okafor', 'phone' => '0803 123 4567', 'agree' => '1']);
         $_SESSION = [];
         $mine = (string) $this->get('/love-exchange/mine/' . $r['token'])->getBody();
@@ -400,7 +400,7 @@ final class LexStationsTest extends TestCase
         $a = \AfricaGates\LoveExchange\Receivers::findOrCreate($station, 'Adaeze Okafor', '0803 123 4567', '', 'self', null);
         $b = \AfricaGates\LoveExchange\Receivers::findOrCreate($station, 'okafor,  adaeze', '0809 999 8888', 'ada@example.org', 'self', null);
         $this->assertNotSame($a, $b, 'a different phone is a different record until staff say otherwise');
-        DB::table(Tables::NEEDS)->insert(['ref' => 'LX-MERGE2', 'station_id' => $station, 'kind' => 'item', 'summary' => 'Shoes for school please',
+        DB::table(Tables::NEEDS)->insert(['ref' => 'LX-MERGE2', 'station_id' => $station, 'kind' => 'education', 'summary' => 'Shoes for school please',
             'name' => 'Adaeze', 'phone' => '0809 999 8888', 'larger' => 0, 'status' => 'submitted', 'receiver_id' => $b,
             'owner_token_hash' => hash('sha256', 'x'), 'created_at' => date('Y-m-d H:i:s')]);
 
@@ -423,7 +423,7 @@ final class LexStationsTest extends TestCase
         $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
         $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
         $this->as($asst);
-        $this->post('/stations/ayb', ['do' => 'register', 'channel' => 'nominated', 'kind' => 'visit', 'summary' => 'A visit for an elderly neighbour',
+        $this->post('/stations/ayb', ['do' => 'register', 'channel' => 'nominated', 'item' => 'companionship', 'summary' => 'A visit for an elderly neighbour',
             'name' => 'Mama Tunde', 'phone' => '0803 444 5555', 'nominated_by' => 'Kemi, 0802 111 2222']);
         $n = DB::table(Tables::NEEDS)->where('lex_id', $_SESSION['lx_st_made']['lex_id'] ?? '')->first();
         $this->assertNotNull($n, $this->said());

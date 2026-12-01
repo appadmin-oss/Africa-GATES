@@ -301,8 +301,8 @@
 }
 
 /* Fieldsets are groups, not boxes: the browser's etched frame read as a second card in a card. */
-.lxf fieldset{ min-width:0; margin:0; padding:0; border:0 }
-.lxf fieldset > legend{ padding:0; margin-bottom:var(--ag-sp-6) }
+.lxf fieldset, .lxp fieldset{ min-width:0; margin:0; padding:0; border:0 }
+.lxf fieldset > legend, .lxp fieldset > legend{ padding:0; margin-bottom:var(--ag-sp-6) }
 /* A choice between two ways in, as two rows you can see the whole of: the chosen one in 2px ink. */
 .lxf__choices{ display:grid; grid-template-columns:repeat(auto-fit, minmax(13rem, 1fr)); gap:var(--ag-sp-8) }
 .lxf__choices > legend{ grid-column:1 / -1 }
@@ -441,6 +441,10 @@
 .lxk--gold{ background:var(--ag-gold); color:var(--ag-ink) }
 .lxk--green{ background:var(--ag-green); color:var(--ag-surface) }
 .lxk--leaf{ background:var(--ag-green-light); color:var(--ag-ink) }
+/* At night ink turns light while these fills stay light; the icon takes surface, which turns dark
+   (the landing's gift badges do the same). */
+:root:where(.ag-dark) .lxk--gold{ color:var(--ag-surface) }
+:root:where(.ag-dark) .lxk--leaf{ color:var(--ag-surface) }
 
 /* ── One need: the story beside the action ─────────────────────────────────────────────────── */
 .lxn{ display:grid; grid-template-columns:1fr; gap:var(--ag-sp-16); align-items:start }
@@ -490,3 +494,46 @@
   .lxp-menu__list, .lxp-chips a, .lxp-menu > summary, .lxp-back svg{ transition:none }
   .lxp-chips a:active, .lxp-menu > summary:active{ transform:none }
 }
+
+/* ── Public forms (Ask, Open a station): titled groups, one column, quiet ─────────────────────
+   GOV.UK's question pattern on one page: each group a fieldset whose legend is its title, a line
+   saying WHY it is asked, labels above fields, "(optional)" in words. Groups are separated by
+   space and a hairline, not boxed: a form inside a card inside a page is three frames for one
+   task. */
+.lxp-form{ display:flex; flex-direction:column; gap:0; margin:0 }
+.lxp .lxp-group{ display:flex; flex-direction:column; gap:var(--ag-sp-4); padding:22px 0 18px; border-top:1px solid var(--ag-line) }
+.lxp .lxp-group:first-of-type{ border-top:0; padding-top:4px }
+.lxp-legend{ float:left; width:100%; margin:0 0 2px; padding:0; font-size:var(--ag-fs-17); font-weight:700 }
+.lxp-legend + *{ clear:both }
+.lxp-why{ margin:0 0 var(--ag-sp-10); font-size:var(--ag-fs-14); line-height:1.5; color:var(--ag-ink-2) }
+.lxp-grid{ display:grid; grid-template-columns:1fr; gap:0 var(--ag-sp-12) }
+@media (min-width:600px){ .lxp-grid{ grid-template-columns:1fr 1fr } }
+.lxp-form > .lxf__go{ margin-top:var(--ag-sp-8) }
+/* The station match, said in words as soon as the place is known; a quiet fill, not an alert. */
+.lxp-match{ margin:0 0 var(--ag-sp-6); padding:10px 12px; border-radius:var(--ag-r-12); background:var(--ag-ground); box-shadow:inset 0 0 0 1px var(--ag-line-3); font-size:var(--ag-fs-14); line-height:1.5 }
+.lxp-match[data-state="local"]{ background:var(--ag-green-wash); box-shadow:none }
+/* The error summary: every problem, linked to its field, before the form. */
+.lxp-errors{ margin:0 0 var(--ag-sp-16); padding:16px 18px; border-radius:var(--ag-r-14); box-shadow:inset 0 0 0 2px var(--ag-error) }
+.lxp-errors:focus{ outline:none }
+.lxp-errors .lxp-h2{ margin-bottom:var(--ag-sp-8) }
+.lxp-errors ul{ display:flex; flex-direction:column; gap:4px; margin:0; padding:0 0 0 18px; font-size:var(--ag-fs-15) }
+.lxp-errors a{ color:var(--ag-error); font-weight:600; text-underline-offset:3px }
+/* What it takes: each requirement a line with a drawn tick, read before the form starts. */
+.lxp-reqs{ margin:0 0 var(--ag-sp-24) }
+.lxp-reqs ul{ display:flex; flex-direction:column; gap:10px; margin:0; padding:0; list-style:none }
+.lxp-reqs li{ display:grid; grid-template-columns:20px 1fr; gap:10px; align-items:start; font-size:var(--ag-fs-15); line-height:1.5 }
+.lxp-reqs li > svg{ margin-top:3px; color:var(--ag-green-deep) }
+/* Sent: the reference and the one thing that happens next. */
+.lxp-done{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ag-sp-8); padding:24px 22px; border-radius:var(--ag-r-18); background:var(--ag-green-wash) }
+.lxp-done > *{ margin:0 }
+.lxp-done p{ font-size:var(--ag-fs-15); line-height:1.6 }
+.lxp-done__mark{ display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:50%; background:var(--ag-green); color:var(--ag-surface) }
+.lxp-foot--next{ margin-top:var(--ag-sp-8) }
+/* The venue: six short answers, two across even on a phone, rather than a column of six. */
+.lxp .lxf__choices{ grid-template-columns:repeat(auto-fill, minmax(9.5rem, 1fr)) }
+.lxp .lxf__choices{ margin-bottom:var(--ag-sp-10) }
+.lxf__choices > .lxf__check{ -webkit-tap-highlight-color:transparent; transition:border-color 120ms ease, transform var(--ag-dur-press) var(--ag-ease-out) }
+.lxf__choices > .lxf__check:active{ transform:scale(.98) }
+.lxf__choices > .lxf__check:has(input:focus-visible){ outline:2px solid var(--ag-green); outline-offset:2px }
+@media (hover:hover) and (pointer:fine){ .lxf__choices > .lxf__check:not(:has(input:checked)):hover{ border-color:var(--ag-ink-2) } }
+@media (prefers-reduced-motion:reduce){ .lxf__choices > .lxf__check{ transition:none } .lxf__choices > .lxf__check:active{ transform:none } }

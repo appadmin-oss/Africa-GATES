@@ -24,7 +24,7 @@ final class LexExportRoundTripTest extends TestCase
         DB::table('gates_settings')->updateOrInsert(['key_name' => Operations::SETTING], ['value' => '1']);
         $station = (int) DB::table(Tables::STATIONS)->where('slug', 'ayobo')->value('id');
         foreach (['0803 123 4567', '0805 222 3333'] as $i => $phone) {
-            $r = Needs::ask(['station_id' => $station, 'kind' => 'item', 'summary' => 'School uniform for a child ' . ($i + 1),
+            $r = Needs::ask(['station_id' => $station, 'item' => 'uniform', 'summary' => 'School uniform for a child ' . ($i + 1),
                 'name' => 'Person ' . ($i + 1), 'phone' => $phone, 'agree' => '1']);
             $this->assertTrue($r['ok']);
             Needs::check((int) DB::table(Tables::NEEDS)->where('ref', $r['ref'])->value('id'), 7);

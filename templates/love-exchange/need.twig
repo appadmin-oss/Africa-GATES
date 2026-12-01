@@ -26,9 +26,10 @@
     <header class="lxp-head lxp-head--need">
       {{ lxm.kind(need.kind, 24) }}
       <h1 class="lxp-title">{{ need.summary }}</h1>
-      <p class="lxp-sub">{{ kind_label|trans }} · {{ need.station }} {{ 'Love Station'|trans }}, {{ need.area }}{% if need.public_ref %} · <span class="lxf__need-ref">{{ need.public_ref }}</span>{% endif %}</p>
+      <p class="lxp-sub">{{ kind_label|trans }}{% if category_label %} ({{ category_label|trans }}){% endif %} · {{ need.station }} {{ 'Love Station'|trans }}, {{ need.area }}{% if need.public_ref %} · <span class="lxf__need-ref">{{ need.public_ref }}</span>{% endif %}</p>
       <p class="lxp-pills">
         <span class="lxp-pill lxp-pill--ok">{{ lxm.icon('check', 14, 2.6) }}{{ 'Checked in person'|trans }}{% if need.published_at %} · {{ need.published_at|ago }}{% endif %}</span>
+        {% if paid %}<span class="lxp-pill">{{ lxm.icon('shield', 14) }}{{ 'Paid to the provider, never cash'|trans }}</span>{% endif %}
         <span class="lxp-pill">{% if need.offers|default(0) > 0 %}{{ need.offers == 1 ? '1 neighbour has offered'|trans : '%n% neighbours have offered'|trans({'%n%': need.offers}) }}{% else %}{{ 'Be the first to offer'|trans }}{% endif %}</span>
       </p>
       {% if lxf_open and not offered %}<a class="ag-btn ag-btn--primary lxp-jump" href="#give">{{ 'Offer to give'|trans }}</a>{% endif %}

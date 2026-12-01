@@ -53,18 +53,18 @@ final class LoveExchangeAdminTest extends TestCase
         return $this->c->act($req, (new ResponseFactory())->createResponse());
     }
 
-    private function ask(string $summary, string $kind = 'item'): array
+    private function ask(string $summary, string $item = 'uniform'): array
     {
         return Needs::ask(['station_id' => (int) DB::table('lx_stations')->where('slug', 'mosan')->value('id'),
-            'kind' => $kind, 'summary' => $summary, 'name' => 'Funke Adeyemi', 'phone' => '0806 111 2222', 'agree' => '1']);
+            'item' => $item, 'summary' => $summary, 'name' => 'Funke Adeyemi', 'phone' => '0806 111 2222', 'agree' => '1']);
     }
 
     public function test_the_queue_draws_every_tab_empty_and_full(): void
     {
         foreach (array_keys(ConsoleController::TABS) as $tab) $this->page($tab);
 
-        $a = $this->ask('Help painting a classroom wall', 'time');
-        $b = $this->ask('Rent support this month', 'money');
+        $a = $this->ask('Help painting a classroom wall', 'repairs');
+        $b = $this->ask('Rent support this month', 'rent');
         $check = $this->page('check');
         $this->assertStringContainsString('Help painting a classroom wall', $check);
         $this->assertStringContainsString('Funke Adeyemi · 08061112222', $check, 'the station sees who asked');
@@ -101,7 +101,7 @@ final class LoveExchangeAdminTest extends TestCase
 
     public function test_the_first_checker_cannot_give_a_larger_need_its_second_check(): void
     {
-        $r = $this->ask('School fees for one term', 'money');
+        $r = $this->ask('School fees for one term', 'school_fees');
         $id = (int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id');
         $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
         $this->assertStringContainsString('You checked this. A larger need waits for a second coordinator.', $this->page('check'));
@@ -141,7 +141,7 @@ final class LoveExchangeAdminTest extends TestCase
 
     public function test_a_viewer_can_look_but_not_change_anything(): void
     {
-        $r = $this->ask('A ride to the clinic on Tuesday', 'time');
+        $r = $this->ask('A ride to the clinic on Tuesday', 'transport');
         $id = (int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id');
         $_SESSION['admin_role'] = 'viewer';
         $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);

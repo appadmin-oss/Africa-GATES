@@ -75,7 +75,7 @@ final class LexOversightTest extends TestCase
     /** A request at a station, asked by the person. @return object the row */
     private function asked(string $slug = 'ayobo', string $name = 'Adaeze Okafor', string $phone = '0803 123 4567'): object
     {
-        $r = Needs::ask(['station_id' => $this->station($slug), 'kind' => 'item', 'summary' => 'School uniform for a 9-year-old',
+        $r = Needs::ask(['station_id' => $this->station($slug), 'item' => 'uniform', 'summary' => 'School uniform for a 9-year-old',
             'name' => $name, 'phone' => $phone, 'agree' => '1']);
         $this->assertTrue($r['ok']);
         return DB::table(Tables::NEEDS)->where('ref', $r['ref'])->first();
@@ -212,7 +212,7 @@ final class LexOversightTest extends TestCase
     public function test_an_approval_by_someone_without_the_role_at_the_time_is_found(): void
     {
         $n = $this->asked();
-        DB::table(Tables::NEEDS)->where('id', $n->id)->update(['status' => 'first_checked', 'category' => 'learning', 'urgency' => 'high',
+        DB::table(Tables::NEEDS)->where('id', $n->id)->update(['status' => 'first_checked', 'category' => 'developmental', 'urgency' => 'urgent',
             'value_minor' => 500000, 'first_check_subject' => 'gates:user:999', 'first_check_at' => date('Y-m-d H:i:s')]);
         $asst = $this->member('asst@ayobo.example', 'Tola Assistant');
         // The role is granted AFTER the approval was written — a back-dated approval, or a row

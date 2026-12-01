@@ -58,6 +58,7 @@ final class Events
         'export.records'      => 'Downloaded the record register',
         'export.events'       => 'Downloaded the event log',
         'report.generated'    => 'Report generated and sealed',
+        'station.applied'     => 'Somebody applied to open a Love Station',
         'report.sent'         => 'Report sent',
         'report.published'    => 'Report published on the transparency page',
         'export.report'       => 'Downloaded a report',

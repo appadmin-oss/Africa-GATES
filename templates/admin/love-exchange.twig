@@ -50,6 +50,28 @@
 
 {% if not ready %}
   <div class="cn-card vl-sec">{{ kit.empty('The Love Exchange tables are not here yet', 'Apply the latest database update (2027_06_14_love_exchange) and come back.', 'users') }}</div>
+{% elseif tab == 'applications' %}
+  {# Applications to open a Love Station (LoveExchange\StationApplications): a record to call back
+     on. Nothing here opens a station or gives anybody a role — a station is set up, and roles are
+     given, by the programme team after the call and the visit. #}
+  {% if applications is empty %}
+    <div class="cn-card vl-sec">{{ kit.empty('No applications yet', 'They arrive from /love-exchange/open-a-station.', 'users') }}</div>
+  {% else %}
+    {% for a in applications %}
+      <section class="cn-card vl-sec" aria-label="{{ a.ref }}">
+        <h2 class="vl-h">{{ a.community }}, {{ a.lga }} · {{ a.state }}</h2>
+        <dl class="cn-facts">
+          <div><dt>Reference</dt><dd>{{ a.ref }} · {{ a.created_at|when }} · {{ a.status }}</dd></div>
+          <div><dt>Applicant</dt><dd>{{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %}{% if a.organisation %} · {{ a.organisation }}{% endif %}</dd></div>
+          <div><dt>Place</dt><dd>{{ venues[a.venue_type]|default(a.venue_type) }}: {{ a.venue_name }}, {{ a.venue_address }}</dd></div>
+          <div><dt>Open</dt><dd>{{ a.venue_hours }}</dd></div>
+          <div><dt>Second coordinator</dt><dd>{{ a.coordinator2_name }} · {{ a.coordinator2_phone }}</dd></div>
+          <div><dt>Vouched for by</dt><dd>{{ a.reference_name }} · {{ a.reference_phone }}</dd></div>
+          <div><dt>Why here</dt><dd>{{ a.why }}</dd></div>
+        </dl>
+      </section>
+    {% endfor %}
+  {% endif %}
 {% elseif rows is empty %}
   <div class="cn-card vl-sec">{{ kit.empty(
     tab == 'check' ? 'Nothing waiting to be checked' : (tab == 'open' ? 'No open needs' : (tab == 'handed' ? 'Nothing waiting for a thank-you' : 'Nothing closed yet')),
@@ -63,7 +85,7 @@
         <div><dt>Station</dt><dd>{{ n.station }}</dd></div>
         <div><dt>Kind</dt><dd>{{ n.kind_label }}{% if n.larger %} · larger need, two checks{% endif %}</dd></div>
         <div><dt>Status</dt><dd>{{ n.status_words }}</dd></div>
-        {% if n.category_label %}<div><dt>Category</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.value_minor is not null %} · about ₦{{ (n.value_minor // 100)|number_format }}{% endif %}</dd></div>{% endif %}
+        {% if n.category_label %}<div><dt>Classification</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.value_minor is not null %} · about ₦{{ (n.value_minor // 100)|number_format }}{% endif %}</dd></div>{% endif %}
         <div><dt>Asked by</dt><dd>{{ n.name }} · {{ n.phone }}{% if n.email %} · {{ n.email }}{% endif %}</dd></div>
         <div><dt>Asked</dt><dd>{{ n.created_at|when('j M Y, H:i') }}</dd></div>
         {% if n.detail %}<div><dt>Details</dt><dd>{{ n.detail }}</dd></div>{% endif %}
@@ -73,7 +95,7 @@
 
       {% if n.offers %}
         <table class="cn-table">
-          <thead><tr><th scope="col">Offer</th><th scope="col">From</th><th scope="col">What</th><th scope="col">State</th><th scope="col"><span class="ag-sr">Action</span></th></tr></thead>
+          <thead><tr><th scope="col">Offer</th><th scope="col">From</th><th scope="col">What</th><th scope="col">State</th><th scope="col"><span class="sr-only">Action</span></th></tr></thead>
           <tbody>
             {% for o in n.offers %}
               <tr>
@@ -123,24 +145,24 @@
              stored as kobo. #}
           <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="do" value="categorise"><input type="hidden" name="id" value="{{ n.id }}">
-            <label class="ag-sr" for="lxc{{ n.id }}">Category</label>
+            <label class="sr-only" for="lxc{{ n.id }}">Category</label>
             <select class="vl-in" id="lxc{{ n.id }}" name="category" required>
               <option value="">Category</option>
-              {% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l }}</option>{% endfor %}
+              {% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l }} — {{ class_purpose[k]|default('') }}</option>{% endfor %}
             </select>
-            <label class="ag-sr" for="lxu{{ n.id }}">Urgency</label>
+            <label class="sr-only" for="lxu{{ n.id }}">Urgency</label>
             <select class="vl-in" id="lxu{{ n.id }}" name="urgency" required>
               <option value="">Urgency</option>
               {% for k, l in urgencies %}<option value="{{ k }}"{% if n.urgency == k %} selected{% endif %}>{{ l }}</option>{% endfor %}
             </select>
-            <label class="ag-sr" for="lxv{{ n.id }}">Estimated cost in naira</label>
+            <label class="sr-only" for="lxv{{ n.id }}">Estimated cost in naira</label>
             <input class="vl-in" id="lxv{{ n.id }}" name="value_naira" inputmode="numeric" placeholder="₦ estimate (optional)" value="{{ n.value_minor is not null ? n.value_minor // 100 : '' }}">
             <button class="cn-btn" type="submit">Categorise</button></form>
         {% endif %}
         {% if n.status in ['submitted', 'first_checked', 'checked'] %}
           <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
             <input type="hidden" name="do" value="decline"><input type="hidden" name="id" value="{{ n.id }}">
-            <label class="ag-sr" for="lxd{{ n.id }}">Why not</label><input class="vl-in" id="lxd{{ n.id }}" name="reason" placeholder="Why not — they read this" required>
+            <label class="sr-only" for="lxd{{ n.id }}">Why not</label><input class="vl-in" id="lxd{{ n.id }}" name="reason" placeholder="Why not — they read this" required>
             <button class="cn-btn" type="submit">Decline</button></form>
         {% endif %}
       </div>
@@ -157,7 +179,7 @@
   <p class="vl-help">People holding these open <a href="/stations">/stations</a> after signing in with that address. Station Managers, the Programme Director, Finance, Safeguarding and the Auditor sign in with a second step.</p>
   {% if roles %}
     <table class="cn-table">
-      <thead><tr><th scope="col">Address</th><th scope="col">Role</th><th scope="col">Where</th><th scope="col">Given</th><th scope="col"><span class="ag-sr">Take away</span></th></tr></thead>
+      <thead><tr><th scope="col">Address</th><th scope="col">Role</th><th scope="col">Where</th><th scope="col">Given</th><th scope="col"><span class="sr-only">Take away</span></th></tr></thead>
       <tbody>
         {% for r in roles %}
           <tr>
@@ -165,7 +187,7 @@
             <td>
               <form method="post" action="/admin/love-exchange" class="vl-inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
                 <input type="hidden" name="do" value="revoke"><input type="hidden" name="id" value="{{ r.id }}">
-                <label class="ag-sr" for="lxrv{{ r.id }}">Why take it away</label><input id="lxrv{{ r.id }}" name="reason" placeholder="Why" required minlength="3">
+                <label class="sr-only" for="lxrv{{ r.id }}">Why take it away</label><input id="lxrv{{ r.id }}" name="reason" placeholder="Why" required minlength="3">
                 <button class="cn-btn cn-btn--sm" type="submit">Take away</button></form>
             </td>
           </tr>

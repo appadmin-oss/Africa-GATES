@@ -102,7 +102,7 @@ final class StationsController
             'tests' => Rules::TESTS, 'results' => Rules::RESULTS, 'clock_hours' => Rules::CLOCK_HOURS,
             'duplicates' => $tab === 'station' && $can['merge'] ? Receivers::duplicates($sid) : [],
             'operations_open' => Operations::open(),
-            'kinds' => Needs::kinds(), 'categories' => Needs::CATEGORIES, 'urgencies' => Needs::URGENCIES,
+            'items' => Needs::items(), 'item_categories' => Needs::KINDS, 'categories' => Needs::CATEGORIES, 'class_purpose' => Needs::CLASS_PURPOSE, 'urgencies' => Needs::URGENCIES,
             'reg_errors' => is_array($reg) ? (array) ($reg['errors'] ?? []) : [], 'reg_old' => is_array($reg) ? (array) ($reg['old'] ?? []) : [],
             'made' => $this->take('lx_st_made'),
             'flash_ok' => $this->take('lx_st_ok'), 'flash_error' => $this->take('lx_st_error'),

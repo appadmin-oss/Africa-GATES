@@ -9,6 +9,8 @@ use AfricaGates\LoveExchange\Needs;
 use AfricaGates\LoveExchange\Reports;
 use AfricaGates\LoveExchange\Rules;
 use AfricaGates\LoveExchange\Operations;
+use AfricaGates\LoveExchange\Places;
+use AfricaGates\LoveExchange\StationApplications;
 use AfricaGates\LoveExchange\Port\Identity;
 use AfricaGates\LoveExchange\Port\Mailer;
 use AfricaGates\LoveExchange\Port\Throttle;
@@ -117,14 +119,103 @@ final class PublicController
         return $this->askPage($res, [], []);
     }
 
+    /** GET /love-exchange/open-a-station — the requirements, then the application. */
+    public function applyForm(Request $req, Response $res): Response
+    {
+        $sent = $this->take('lx_applied');
+        return $this->applyPage($res, [], [], is_string($sent) ? $sent : null);
+    }
+
+    /** POST /love-exchange/open-a-station. Counted per connection only once it would be stored, as ask(). */
+    public function apply(Request $req, Response $res): Response
+    {
+        $b = (array) $req->getParsedBody();
+        $e = StationApplications::validate($b);
+        if ($e !== []) return $this->applyPage($res->withStatus(422), $e, $b, null);
+        $ip = hash('sha256', ClientIp::from($req));
+        if (!$this->throttle->allow($ip, 'lx_station_apply', 3, 3600)) {
+            return $this->applyPage($res->withStatus(429), ['form' => 'Too many applications from this connection in the last hour. Try again later.'], $b, null);
+        }
+        $r = StationApplications::submit($b, $ip);
+        if (!$r['ok']) return $this->applyPage($res->withStatus(422), $r['errors'], $b, null);
+        $this->mailer->alertStaff('Love Exchange: an application to open a Love Station',
+            "Application {$r['ref']} for " . trim((string) ($b['community'] ?? '')) . ', ' . trim((string) ($b['lga'] ?? '')) . ', ' . trim((string) ($b['state'] ?? '')) . ".\n"
+            . 'Read it: ' . SiteUrl::base($req) . '/admin/love-exchange?tab=applications');
+        $_SESSION['lx_applied'] = $r['ref'];
+        return $res->withHeader('Location', '/love-exchange/open-a-station')->withStatus(303);
+    }
+
+    /** @param array<string,string> $errors @param array<string,mixed> $old */
+    private function applyPage(Response $res, array $errors, array $old, ?string $sent): Response
+    {
+        return $this->render($res, 'love-exchange/open-a-station.twig', [
+            'page_title' => 'Open a Love Station — Love Exchange',
+            'meta_description' => 'Apply to open a Love Station where you live: what it takes, and the form.',
+            'requirements' => StationApplications::REQUIREMENTS, 'venues' => StationApplications::VENUES,
+            'countries' => Places::COUNTRIES, 'states' => array_keys(Places::STATES), 'lgas' => Places::lgas((string) ($old['state'] ?? '')),
+            'errors' => $errors, 'old' => $old, 'sent' => $sent,
+        ]);
+    }
+
+    /**
+     * GET /love-exchange/ask/match — which station serves a place (LoveExchange\Places::match), for
+     * the ask form as its place fields change. The same matcher answers when the form arrives, so
+     * the page and the server cannot name different stations. Public: it says which station serves
+     * a Local Government, which the stations list already says.
+     */
+    public function askMatch(Request $req, Response $res): Response
+    {
+        $q = $req->getQueryParams();
+        $country = is_scalar($q['country'] ?? null) ? (string) $q['country'] : '';
+        $state = is_scalar($q['state'] ?? null) ? (string) $q['state'] : '';
+        $lga = is_scalar($q['lga'] ?? null) ? mb_substr((string) $q['lga'], 0, 80) : '';
+        $m = Places::match($country, $state, $lga);
+        $res->getBody()->write((string) json_encode([
+            'state' => $m['state'], 'why' => $m['why'], 'km' => $m['km'],
+            'chosen' => $m['chosen'] ? (int) $m['chosen']->id : null,
+            'local' => $m['state'] === 'local' ? array_map(static fn (object $s) => (int) $s->id, $m['stations']) : [],
+            'lgas' => Places::lgas($state),
+        ], JSON_UNESCAPED_UNICODE));
+        return $res->withHeader('Content-Type', 'application/json; charset=utf-8')->withHeader('Cache-Control', 'public, max-age=300');
+    }
+
+    /**
+     * The station a request goes to. A station the person chose stands — they know their street.
+     * Left to us, it comes from their place: their own Local Government's only station, or the
+     * nearest when theirs has none; where several serve their Local Government, they are asked to
+     * choose (we cannot know which street is theirs).
+     *
+     * @param array<string,mixed> $b @return array{0:array<string,mixed>, 1:array<string,string>}
+     */
+    private function resolveStation(array $b): array
+    {
+        $e = [];
+        $b['country'] = (string) ($b['country'] ?? 'NG') ?: 'NG';
+        $state = trim((string) ($b['state'] ?? ''));
+        $lga = trim((string) ($b['lga'] ?? ''));
+        if (!isset(Places::COUNTRIES[$b['country']])) $e['country'] = 'Love Exchange runs in Nigeria for now. Choose Nigeria.';
+        if (!isset(Places::STATES[$state])) $e['state'] = 'Choose your state.';
+        if (mb_strlen($lga) < 2) $e['lga'] = 'Enter your Local Government, like Alimosho.';
+        if ((int) ($b['station_id'] ?? 0) > 0 || $e !== []) return [$b, $e];
+        $m = Places::match($b['country'], $state, $lga);
+        if ($m['chosen'] !== null) {
+            $b['station_id'] = (int) $m['chosen']->id;
+        } elseif ($m['state'] === 'local') {
+            $e['station_id'] = sprintf('%d Love Stations serve %s. Choose the one nearest you.', count($m['stations']), $lga);
+        }
+        return [$b, $e];
+    }
+
     public function ask(Request $req, Response $res): Response
     {
         $b = (array) $req->getParsedBody();
         $ip = hash('sha256', ClientIp::from($req));
+        [$b, $placeErrors] = $this->resolveStation($b);
         // Validate FIRST, and count only a request that would be sent: a person correcting a
         // missing field five times must not be locked out of asking for help. A refused form
         // writes nothing, so it costs nothing to let it through uncounted.
-        $r = Needs::validateAsk($b);
+        // A place error replaces the generic "choose a station": it says WHY no station was chosen.
+        $r = array_merge(Needs::validateAsk($b), $placeErrors);
         if ($r !== []) return $this->askPage($res->withStatus(422), $r, $b);
         if (!$this->throttle->allow($ip, 'lx_ask', 5, 3600)) {
             return $this->askPage($res->withStatus(429), ['form' => 'Too many requests from this connection in the last hour. Try again later, or go to your Love Station.'], $b);
@@ -187,7 +278,7 @@ final class PublicController
             'status_words' => Needs::STATUS_WORDS[$n->status] ?? $n->status,
             // How far along the four beats it is: 0 asked … 5 closed; -1 for declined or withdrawn.
             'step' => ($i = array_search($n->status, ['submitted', 'first_checked', 'checked', 'matched', 'handed_over', 'closed'], true)) === false ? -1 : (int) $i,
-            'kind_label' => Needs::KINDS[$n->kind] ?? $n->kind,
+            'kind_label' => Needs::itemLabel($n->item ?? null, $n->kind),
             'can_thank' => in_array($n->status, [Needs::ST_MATCHED, Needs::ST_HANDED], true),
             'can_withdraw' => in_array($n->status, [Needs::ST_SUBMITTED, Needs::ST_FIRST, Needs::ST_CHECKED], true),
             'flash' => $this->take('lx_mine_said'),
@@ -323,7 +414,7 @@ final class PublicController
         return $this->render($res, 'love-exchange/need.twig', [
             'page_title' => $need->summary . ' — Love Exchange',
             'meta_description' => 'A need checked in person by the ' . $need->station . ' Love Station.',
-            'need' => $need, 'kind_label' => Needs::KINDS[$need->kind] ?? $need->kind,
+            'need' => $need, 'kind_label' => Needs::itemLabel($need->item ?? null, $need->kind), 'category_label' => Needs::KINDS[$need->kind] ?? '', 'paid' => Needs::isPaid($need),
             'errors' => $errors, 'old' => $old, 'offered' => is_string($offered) ? $offered : null,
         ]);
     }
@@ -336,7 +427,10 @@ final class PublicController
             'meta_description' => 'Ask privately. A coordinator who lives near you meets you and checks it in person.',
             // kinds(), not KINDS: money is not offered while full operations are off, and a
             // choice the form shows but validateAsk refuses is a trap for somebody asking for help.
-            'stations' => Needs::stations(), 'kinds' => Needs::kinds(),
+            'stations' => Places::stations(), 'items' => Needs::items(), 'categories' => Needs::KINDS,
+            'countries' => Places::COUNTRIES, 'states' => array_keys(Places::STATES),
+            'lgas' => Places::lgas((string) ($old['state'] ?? '')),
+            'match' => ($old['state'] ?? '') !== '' ? Places::match((string) ($old['country'] ?? 'NG'), (string) $old['state'], (string) ($old['lga'] ?? '')) : null,
             'errors' => $errors, 'old' => $old,
         ]);
     }

@@ -2519,3 +2519,52 @@ What was built:
 
 The landing's icon set moved from a `set` inside `landing.twig` into `_marks.twig` (`lxm.icon(name)`),
 so there is one copy of each path.
+
+**The seven categories of need, and classification (owner, 1 Dec 2026).**
+- A person asks for a SPECIFIC need (`Needs::ITEMS`, e.g. "School fees") from one list grouped by the seven
+  categories (`Needs::KINDS`: food, clothing, education, health, shelter, livelihood, services).
+  - The category follows from the need (`kindOf()`), so the two cannot disagree.
+  - `lx_needs.kind` holds the category and `lx_needs.item` the need.
+- **There is no money or cash category.** A need met by paying somebody (`PAID_ITEMS`: fees, scholarships,
+  medical bills, medication, rent, utilities, transport) is paid directly to the provider.
+  - Each is a larger need (two checks) and takes the Safeguarding step.
+  - None is offered while full operations are off (`Needs::items()`).
+- **Classification** (stored in `category`): Survival, Essential, Developmental, Transformational,
+  Desirable. Set by station staff, with each one's purpose beside the choice (`CLASS_PURPOSE`).
+- **Emergency is an urgency** (Emergency, Urgent, Normal), never a category, because an emergency can
+  happen in any of the seven.
+- `2027_06_20_lx_places.php` maps old values once:
+  - kind: time, skill, visit, word and money → services; item → clothing.
+  - category: livelihood → transformational; learning → developmental.
+  - urgency: critical → emergency; high → urgent.
+
+**Where a person is, and which station serves them (`LoveExchange\Places`).** The Ask form asks Country,
+State and Local Government (a typed field with suggestions that follow the state).
+- Stations in the person's own Local Government come first. They choose theirs, or it is chosen for them
+  when there is only one.
+- When their Local Government has none, the NEAREST station is chosen, said with a rounded distance, and
+  can be changed. Nobody asking for help is sent off to open a station (owner's decision).
+- "Nearest" is measured between approximate place centres: Lagos's twenty Local Governments, otherwise
+  the state capital.
+- ONE matcher: the page asks it through `/love-exchange/ask/match` (`love-exchange-ask.js`) and the
+  server asks it again on submit, so a browser without script gets the same station.
+- `LexPlacesTest` was seen to fail when the matcher guessed among several local stations.
+
+**Applying to open a station (`/love-exchange/open-a-station`, `LoveExchange\StationApplications`).**
+- What it takes (`REQUIREMENTS`, one list read by the page and agreed to by the tick) comes BEFORE the
+  form: a public venue, a weekly time, two coordinators from different households, a community
+  reference, the rules, and training.
+- The application is a record to call back on (`lx_station_applications`). It never opens a station or
+  gives a role.
+- It is read in the admin console's "Station applications" tab. The event log carries where and what
+  kind of venue, never who.
+- It is linked from the landing's stations section and the needs page.
+
+**Forms follow GOV.UK's question pattern on one page**: titled groups (fieldset and legend), a line saying
+why each group is asked, "(optional)" in words, and an error summary at the top that links every problem
+to its field (and takes focus). Native controls only; a short set of answers is shown as choices rather
+than a dropdown.
+
+**`.sr-only` in an admin template, `.ag-sr` on a public page**: each surface loads only its own.
+`VisuallyHiddenClassTest` checks both directions. The admin direction was found when an earlier public
+fix swept `admin/love-exchange.twig` along with it and made its labels visible.

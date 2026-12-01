@@ -123,7 +123,7 @@ final class Reports
                 'published' => $m['counts']['published'], 'fulfilled' => $m['counts']['fulfilled'], 'closed' => $m['counts']['closed'],
                 'declined' => $m['counts']['declined'], 'withdrawn' => $m['counts']['withdrawn'],
                 'median_days_to_fulfil' => $m['median_days_to_fulfil'],
-                'by_status' => $m['by_status'], 'by_category' => $m['by_category'], 'by_urgency' => $m['by_urgency'], 'by_channel' => $m['by_channel'],
+                'by_status' => $m['by_status'], 'by_category' => $m['by_category'], 'by_urgency' => $m['by_urgency'], 'by_kind' => $m['by_kind'] ?? [], 'by_channel' => $m['by_channel'],
                 'givers' => $m['givers'], 'target_givers' => $m['target_givers'],
             ],
             'activity' => $activity,
@@ -194,6 +194,7 @@ final class Reports
             'on_time_pct' => $m['on_time_pct'],
             'median_days_to_fulfil' => $m['median_days_to_fulfil'],
             'by_category' => array_diff_key($m['by_category'], ['' => true]),
+            'by_kind' => $m['by_kind'] ?? [],
             'stations' => array_map(static fn ($s) => ['name' => $s['name'], 'registered' => $s['registered'], 'fulfilled' => $s['fulfilled']], $m['per_station']),
         ];
     }

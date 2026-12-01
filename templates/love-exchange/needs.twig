@@ -62,7 +62,7 @@
             {{ lxm.kind(n.kind, 20) }}
             <span class="lxr__main">
               <span class="lxr__t">{{ n.summary }}</span>
-              <span class="lxr__s">{{ n.station }} · {{ (kinds[n.kind] ?? n.kind)|trans }}</span>
+              <span class="lxr__s">{{ n.station }} · {{ n.item_label|trans }}</span>
             </span>
             <span class="lxr__end">
               {% if n.offers|default(0) > 0 %}<span class="lxr__pill">{{ '%n% offered'|trans({'%n%': n.offers}) }}</span>{% elseif n.published_at %}<span class="lxr__ago">{{ n.published_at|ago }}</span>{% endif %}
@@ -78,6 +78,7 @@
     {% endif %}
 
     <a class="lxp-foot" href="/love-exchange/ask"><span><strong>{{ 'Need help yourself?'|trans }}</strong> {{ 'Ask privately. Only your station sees your name.'|trans }}</span>{{ lxm.icon('chevron', 16, 2.2) }}</a>
+    <a class="lxp-foot lxp-foot--next" href="/love-exchange/open-a-station"><span><strong>{{ 'No station near you?'|trans }}</strong> {{ 'See what it takes to open one where you live.'|trans }}</span>{{ lxm.icon('chevron', 16, 2.2) }}</a>
   </div>
 </div>
 {% endblock %}

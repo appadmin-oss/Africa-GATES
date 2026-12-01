@@ -32,16 +32,79 @@ use Illuminate\Database\Capsule\Manager as DB;
  */
 final class Needs
 {
-    /** What can be given. Money is one gift among many, and always a larger need. */
+    /**
+     * The seven categories of human need (owner, 1 Dec 2026), from what keeps somebody alive to
+     * what lets them stand on their own. A person asking chooses a SPECIFIC need ({@see ITEMS});
+     * the category follows from it, so the two can never disagree. The row's `kind` column holds
+     * the category key; `item` holds the specific need.
+     *
+     * There is deliberately no "money" or "cash" category: a financial request is always tied to a
+     * specific, verifiable need and paid directly to whoever provides it ({@see PAID_ITEMS}).
+     */
     public const KINDS = [
-        'time'  => 'An hour of someone’s time',
-        'skill' => 'A skill',
-        'item'  => 'Something to use or keep',
-        'food'  => 'Food or a shared pot',
-        'visit' => 'A visit',
-        'word'  => 'A word of courage',
-        'money' => 'Money',
+        'food'       => 'Food and nutrition',
+        'clothing'   => 'Clothing and personal care',
+        'education'  => 'Education and development',
+        'health'     => 'Health and wellbeing',
+        'shelter'    => 'Shelter and household',
+        'livelihood' => 'Livelihood and empowerment',
+        'services'   => 'Services and human support',
     ];
+
+    /** The specific needs in each category. Keys are unique across categories. */
+    public const ITEMS = [
+        'food' => ['groceries' => 'Foodstuffs and groceries', 'baby_food' => 'Baby food and milk',
+                   'festive_meal' => 'Christmas meals', 'water' => 'Clean drinking water'],
+        'clothing' => ['clothes' => 'Clothes, shoes and sandals', 'toiletries' => 'Toiletries and sanitary pads',
+                       'diapers' => 'Diapers', 'festive_clothing' => 'Christmas clothing'],
+        'education' => ['school_fees' => 'School fees', 'uniform' => 'School uniforms and bags', 'books' => 'Books and stationery',
+                        'scholarship' => 'Scholarships and training', 'device' => 'Laptops and learning devices'],
+        'health' => ['medical_bills' => 'Medical bills', 'medication' => 'Prescribed medication', 'eyeglasses' => 'Eyeglasses',
+                     'mobility' => 'Wheelchairs and assistive devices', 'care' => 'Counselling and healthcare services'],
+        'shelter' => ['rent' => 'Accommodation and rent support', 'furniture' => 'Mattresses and furniture',
+                      'utensils' => 'Cooking utensils', 'appliances' => 'Household appliances',
+                      'utilities' => 'Electricity and basic utilities'],
+        'livelihood' => ['sewing' => 'Sewing machines', 'baking' => 'Baking equipment', 'tools' => 'Artisan tools',
+                         'startup' => 'Business equipment and startup support', 'employment' => 'Employment opportunities'],
+        'services' => ['mentorship' => 'Mentorship', 'professional' => 'Free professional services',
+                       'transport' => 'Transportation assistance', 'elder_care' => 'Care for the elderly',
+                       'repairs' => 'Home repairs', 'companionship' => 'Companionship and emotional support'],
+    ];
+
+    /**
+     * Needs met by PAYING somebody — a school, a hospital, a pharmacy, a landlord, a utility, a
+     * transport operator. Never cash to the person: paid directly to the provider, so each is a
+     * larger need (two checks) and takes the Safeguarding step. While full operations are off they
+     * are not offered, because nothing can be paid yet ({@see Operations}).
+     */
+    public const PAID_ITEMS = ['school_fees', 'scholarship', 'medical_bills', 'medication', 'rent', 'utilities', 'transport'];
+
+    /** The category a specific need belongs to, or null. */
+    public static function kindOf(string $item): ?string
+    {
+        foreach (self::ITEMS as $kind => $items) if (isset($items[$item])) return $kind;
+        return null;
+    }
+
+    /** A specific need's words; a row written before items existed falls back to its category. */
+    public static function itemLabel(?string $item, ?string $kind = null): string
+    {
+        $k = $item !== null && $item !== '' ? self::kindOf($item) : null;
+        if ($k !== null) return self::ITEMS[$k][$item];
+        return self::KINDS[$kind ?? ''] ?? (string) ($kind ?? '');
+    }
+
+    /** @return list<string> the item column, where this database has it */
+    private static function itemCol(): array
+    {
+        return SchemaHas::column(Tables::NEEDS, 'item') ? ['n.item'] : [];
+    }
+
+    public static function isPaid(object|array $need): bool
+    {
+        $item = is_array($need) ? ($need['item'] ?? null) : ($need->item ?? null);
+        return in_array((string) $item, self::PAID_ITEMS, true);
+    }
 
     public const ST_SUBMITTED = 'submitted';
     public const ST_FIRST     = 'first_checked';
@@ -84,15 +147,33 @@ final class Needs
         self::ST_WITHDRAWN => 'Withdrawn by the person',
     ];
 
-    /** The kinds a person may ask for today: money only once full operations are on ({@see Operations}). */
-    public static function kinds(): array
+    /**
+     * The specific needs a person may ask for today, by category: a need that is met by paying a
+     * provider only once full operations are on ({@see PAID_ITEMS}, {@see Operations}). A choice the
+     * form offers but the server refuses is a trap for somebody asking for help.
+     *
+     * @return array<string, array<string,string>> category => item => words
+     */
+    public static function items(): array
     {
-        return Operations::open() ? self::KINDS : array_diff_key(self::KINDS, ['money' => true]);
+        if (Operations::open()) return self::ITEMS;
+        $out = [];
+        foreach (self::ITEMS as $k => $items) $out[$k] = array_diff_key($items, array_flip(self::PAID_ITEMS));
+        return $out;
     }
 
-    /** Categories (stage 2 of the framework) — what the need is FOR. Urgency is separate. */
-    public const CATEGORIES = ['survival' => 'Survival', 'livelihood' => 'Livelihood', 'learning' => 'Learning'];
-    public const URGENCIES  = ['critical' => 'Critical', 'high' => 'High', 'normal' => 'Normal'];
+    /**
+     * The classification of a request by its NATURE (owner, 1 Dec 2026), set by station staff at
+     * the check. Stored in the `category` column. CLASS_PURPOSE says what each one is for, and is
+     * shown beside the choice so two coordinators classify alike.
+     */
+    public const CATEGORIES = ['survival' => 'Survival', 'essential' => 'Essential', 'developmental' => 'Developmental',
+                               'transformational' => 'Transformational', 'desirable' => 'Desirable'];
+    public const CLASS_PURPOSE = ['survival' => 'Sustaining life', 'essential' => 'Restoring human dignity',
+                                  'developmental' => 'Improving human capacity', 'transformational' => 'Creating sustainable independence',
+                                  'desirable' => 'Bringing happiness and comfort'];
+    /** Emergency is an urgency, not a category: an emergency can happen in any of the seven. */
+    public const URGENCIES  = ['emergency' => 'Emergency', 'urgent' => 'Urgent', 'normal' => 'Normal'];
 
     public static function ready(): bool
     {
@@ -116,7 +197,7 @@ final class Needs
     // ── Ask ──────────────────────────────────────────────────────────────────────────
 
     /**
-     * @param array<string,mixed> $in station_id, kind, summary, detail, name, phone, email, agree
+     * @param array<string,mixed> $in station_id, item, summary, detail, name, phone, email, agree
      * @return array{ok:true, ref:string, token:string}|array{ok:false, errors:array<string,string>}
      */
     public static function ask(array $in, ?string $ipHash = null): array
@@ -189,8 +270,8 @@ final class Needs
         $v = self::askValues($in);
         $e = [];
         if (!self::station($v['station_id'])) $e['station_id'] = 'Choose the Love Station nearest you.';
-        if (!isset(self::KINDS[$v['kind']])) $e['kind'] = 'Choose what kind of help you need.';
-        elseif (!isset(self::kinds()[$v['kind']])) $e['kind'] = 'Requests for money open when the Love Stations are ready to receipt them. Choose another kind of help, or talk to your station.';
+        if (self::kindOf($v['item']) === null) $e['item'] = 'Choose what you need.';
+        elseif (!isset(self::items()[$v['kind']][$v['item']])) $e['item'] = 'Needs that are paid for — fees, bills, rent — open when the Love Stations can pay the provider directly. Choose another need, or talk to your station.';
         if (mb_strlen($v['summary']) < 8) $e['summary'] = 'Say in a few words what you need, like “School uniform for a 9-year-old”.';
         elseif (mb_strlen($v['summary']) > 160) $e['summary'] = 'Keep the short description under 160 characters.';
         elseif (self::identifies($v['summary'], $v['name'], $v['phone'])) $e['summary'] = 'Leave your name and number out of the short description — everybody can read it.';
@@ -207,7 +288,13 @@ final class Needs
     {
         return [
             'station_id' => (int) ($in['station_id'] ?? 0),
-            'kind'       => (string) ($in['kind'] ?? ''),
+            'item'       => (string) ($in['item'] ?? ''),
+            'kind'       => self::kindOf((string) ($in['item'] ?? '')) ?? '',
+            // Where the person is (LoveExchange\Places). Optional here: staff registering beside the
+            // person choose the station directly; the public form asks for all three.
+            'country'    => self::line($in['country'] ?? ''),
+            'state'      => self::line($in['state'] ?? ''),
+            'lga'        => self::line($in['lga'] ?? ''),
             'summary'    => self::line($in['summary'] ?? ''),
             'detail'     => trim((string) ($in['detail'] ?? '')),
             'name'       => self::line($in['name'] ?? ''),
@@ -236,18 +323,22 @@ final class Needs
                 DB::table(Tables::RECEIVERS)->where('id', $receiver)->whereNull('nominated_by')->update(['nominated_by' => $nominatedBy]);
             }
             $lex = Ids::next(Ids::NEED);
-            DB::table(Tables::NEEDS)->insert($consent + [
+            $place = SchemaHas::column(Tables::NEEDS, 'item') ? ['item' => $v['item'],
+                'country' => $v['country'] !== '' ? mb_substr($v['country'], 0, 2) : null,
+                'state' => $v['state'] !== '' ? mb_substr($v['state'], 0, 60) : null,
+                'lga' => $v['lga'] !== '' ? mb_substr($v['lga'], 0, 80) : null] : [];
+            DB::table(Tables::NEEDS)->insert($place + $consent + [
                 'ref' => $ref, 'lex_id' => $lex, 'receiver_id' => $receiver, 'channel' => $channel, 'registered_by' => $registeredBy,
                 'station_id' => $v['station_id'], 'kind' => $v['kind'],
                 'summary' => $v['summary'], 'detail' => $v['detail'] !== '' ? $v['detail'] : null,
                 'name' => $v['name'], 'phone' => $v['phone'], 'email' => $v['email'] !== '' ? $v['email'] : null,
-                'larger' => $v['kind'] === 'money' ? 1 : 0, 'status' => self::ST_SUBMITTED,
+                'larger' => self::isPaid($v) ? 1 : 0, 'status' => self::ST_SUBMITTED,
                 'owner_token_hash' => hash('sha256', $token), 'ip_hash' => $ipHash,
                 'created_at' => $now,
             ]);
             Events::record('need', $lex, 'need.registered', null, self::ST_SUBMITTED, $registeredBy ?? 'receiver',
                 (string) ($consentWords ?? ''), array_filter(['channel' => $channel, 'nominated_by' => $nominatedBy]),
-                ['station' => self::stationCode($v['station_id']), 'kind' => $v['kind'], 'channel' => $channel]);
+                ['station' => self::stationCode($v['station_id']), 'kind' => $v['kind'], 'item' => $v['item'], 'channel' => $channel]);
             return $lex;
         });
         return ['ok' => true, 'ref' => $ref, 'token' => $token, 'lex_id' => $lex];
@@ -355,8 +446,9 @@ final class Needs
         if ($stationSlug !== null && $stationSlug !== '') $q->where('s.slug', $stationSlug);
         if ($kind !== null && isset(self::KINDS[$kind])) $q->where('n.kind', $kind);
         return $q->orderByDesc('n.published_at')->orderByDesc('n.id')->limit(200)
-            ->select(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.published_at', 's.name as station', 's.slug as station_slug', 's.area'])
-            ->selectSub(self::offerCount(), 'offers')->get()->all();
+            ->select(array_merge(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.published_at', 's.name as station', 's.slug as station_slug', 's.area'], self::itemCol()))
+            ->selectSub(self::offerCount(), 'offers')->get()
+            ->each(static function (object $r): void { $r->item_label = self::itemLabel($r->item ?? null, $r->kind); })->all();
     }
 
     /**
@@ -375,10 +467,13 @@ final class Needs
     public static function publicNeed(string $ref): ?object
     {
         if (!self::ready() || !Operations::open()) return null;
-        return DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
+        $n = DB::table(Tables::NEEDS . ' as n')->join(Tables::STATIONS . ' as s', 's.id', '=', 'n.station_id')
             ->where('n.ref', $ref)->whereIn('n.status', self::PUBLIC)
-            ->select(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.status', 'n.published_at', 'n.closed_at', 'n.thank_note', 's.name as station', 's.slug as station_slug', 's.area'])
-            ->selectSub(self::offerCount(), 'offers')->first() ?: null;
+            ->select(array_merge(['n.ref', 'n.public_ref', 'n.kind', 'n.category', 'n.summary', 'n.status', 'n.published_at', 'n.closed_at', 'n.thank_note', 's.name as station', 's.slug as station_slug', 's.area'], self::itemCol()))
+            ->selectSub(self::offerCount(), 'offers')->first();
+        if (!$n) return null;
+        $n->item_label = self::itemLabel($n->item ?? null, $n->kind);
+        return $n;
     }
 
     /**
@@ -528,7 +623,7 @@ final class Needs
      */
     public static function categorise(int $needId, string $category, string $urgency, ?int $valueMinor, ?string $actor = null, ?bool $highRisk = null): array
     {
-        if (!isset(self::CATEGORIES[$category])) return [false, 'Choose Survival, Livelihood or Learning.'];
+        if (!isset(self::CATEGORIES[$category])) return [false, 'Choose the classification: Survival, Essential, Developmental, Transformational or Desirable.'];
         if (!isset(self::URGENCIES[$urgency])) return [false, 'Choose how urgent it is.'];
         if ($valueMinor !== null && ($valueMinor < 0 || $valueMinor > 100_000_000_00)) return [false, 'Enter the estimated cost in naira, or leave it empty.'];
         $n = DB::table(Tables::NEEDS)->where('id', $needId)->first();
@@ -622,7 +717,7 @@ final class Needs
         }
         foreach ($rows as $r) {
             $r->offers = $offers[(int) $r->id] ?? [];
-            $r->kind_label = self::KINDS[$r->kind] ?? $r->kind;
+            $r->kind_label = self::itemLabel($r->item ?? null, $r->kind);
             $r->status_words = self::STAGE_WORDS[$r->status] ?? $r->status;   // the queue is read by staff
             $r->category_label = self::CATEGORIES[$r->category ?? ''] ?? null;
             $r->urgency_label = self::URGENCIES[$r->urgency ?? ''] ?? null;
@@ -634,13 +729,13 @@ final class Needs
 
     // ── helpers ──────────────────────────────────────────────────────────────────────
 
-    private static function line(mixed $s): string
+    public static function line(mixed $s): string
     {
         return trim((string) preg_replace('/\s+/u', ' ', (string) $s));
     }
 
     /** A phone number a station can dial: digits with an optional leading +, 7–15 digits. */
-    private static function phone(string $s): string
+    public static function phone(string $s): string
     {
         $p = preg_replace('/[^\d+]/', '', $s) ?? '';
         $p = ($p !== '' && $p[0] === '+') ? '+' . str_replace('+', '', substr($p, 1)) : str_replace('+', '', $p);
@@ -661,7 +756,7 @@ final class Needs
     }
 
     /** A short reference a person can read out on the phone: LX-7K3Q9M (no 0/O, 1/I). */
-    private static function newRef(string $table, string $prefix): string
+    public static function newRef(string $table, string $prefix): string
     {
         $alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
         do {

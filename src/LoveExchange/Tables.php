@@ -27,9 +27,10 @@ final class Tables
     public const VERIFICATIONS = 'lx_verifications';
     public const APPROVALS     = 'lx_approvals';
     public const REPORTS       = 'lx_reports';
+    public const STATION_APPS  = 'lx_station_applications';
 
     /** Export and import order: every parent before its children. */
     public const ALL = [self::PROGRAMMES, self::REGIONS, self::STATIONS, self::RECEIVERS, self::NEEDS, self::OFFERS,
                         self::WAITLIST, self::ROLES, self::SEQUENCES, self::EVENTS, self::OUTBOX,
-                        self::VERIFICATIONS, self::APPROVALS, self::REPORTS];
+                        self::VERIFICATIONS, self::APPROVALS, self::REPORTS, self::STATION_APPS];
 }

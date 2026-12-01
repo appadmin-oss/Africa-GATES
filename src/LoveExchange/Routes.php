@@ -24,6 +24,9 @@ final class Routes
         $g->get('/love-exchange/needs', $c . ':needs');
         $g->get('/love-exchange/needs/{ref:LX-[2-9A-HJ-NP-Z]{6}}', $c . ':need');
         $g->post('/love-exchange/needs/{ref:LX-[2-9A-HJ-NP-Z]{6}}', $c . ':offer');
+        $g->get('/love-exchange/ask/match', $c . ':askMatch');
+        $g->get('/love-exchange/open-a-station', $c . ':applyForm');
+        $g->post('/love-exchange/open-a-station', $c . ':apply');
         $g->get('/love-exchange/ask', $c . ':askForm');
         $g->post('/love-exchange/ask', $c . ':ask');
         $g->get('/love-exchange/mine/{token:[a-f0-9]{48}}', $c . ':mine');

@@ -30,7 +30,7 @@ final class LexPublicNeedTest extends TestCase
     private function published(): array
     {
         $st = (int) DB::table(Tables::STATIONS)->where('slug', 'ayobo')->value('id');
-        $r = Needs::ask(['station_id' => $st, 'kind' => 'time', 'summary' => 'Help painting a classroom wall', 'name' => 'Adaeze Okafor', 'phone' => '0803 111 4567', 'agree' => '1']);
+        $r = Needs::ask(['station_id' => $st, 'item' => 'repairs', 'summary' => 'Help painting a classroom wall', 'name' => 'Adaeze Okafor', 'phone' => '0803 111 4567', 'agree' => '1']);
         $this->assertTrue($r['ok']);
         $id = (int) DB::table(Tables::NEEDS)->where('ref', $r['ref'])->value('id');
         DB::table(Tables::NEEDS)->where('id', $id)->update(['status' => Needs::ST_CHECKED, 'published_at' => date('Y-m-d H:i:s')]);

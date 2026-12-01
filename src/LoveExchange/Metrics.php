@@ -104,6 +104,8 @@ final class Metrics
         $daysToFulfil = [];
         $byCategory = array_fill_keys(array_keys(Needs::CATEGORIES), 0) + ['' => 0];
         $byUrgency = array_fill_keys(array_keys(Needs::URGENCIES), 0) + ['' => 0];
+        // The seven categories of need: what people asked FOR (the classification above is staff's reading of its nature).
+        $byKind = array_fill_keys(array_keys(Needs::KINDS), 0);
         $byChannel = array_fill_keys(array_keys(Needs::CHANNELS), 0);
         $byStatus = array_fill_keys(array_keys(Needs::STAGE_WORDS), 0);
         $perStation = [];
@@ -115,6 +117,7 @@ final class Metrics
             $byStatus[(string) $n->status] = ($byStatus[(string) $n->status] ?? 0) + 1;
             $byCategory[(string) ($n->category ?? '')] = ($byCategory[(string) ($n->category ?? '')] ?? 0) + 1;
             $byUrgency[(string) ($n->urgency ?? '')] = ($byUrgency[(string) ($n->urgency ?? '')] ?? 0) + 1;
+            if (isset($byKind[(string) $n->kind])) $byKind[(string) $n->kind]++;
             $byChannel[(string) ($n->channel ?? 'self')] = ($byChannel[(string) ($n->channel ?? 'self')] ?? 0) + 1;
 
             // ── the 48-hour clock: Rules::clockStart() → the verification decision ────
@@ -183,7 +186,7 @@ final class Metrics
             'backlog' => $backlog,
             'by_status' => $byStatus,
             'by_category' => $byCategory,
-            'by_urgency' => $byUrgency,
+            'by_urgency' => $byUrgency, 'by_kind' => $byKind,
             'by_channel' => $byChannel,
             'per_station' => $stationRows,
             'targets' => $targets,
@@ -198,7 +201,7 @@ final class Metrics
         $q = DB::table(Tables::NEEDS)->whereIn('station_id', $stationIds);
         if ($from !== null) $q->where('created_at', '>=', $from);
         if ($to !== null) $q->where('created_at', '<', $to);
-        return $q->get(['id', 'ref', 'lex_id', 'station_id', 'status', 'category', 'urgency', 'channel', 'created_at', 'first_check_at', 'consent_at',
+        return $q->get(['id', 'ref', 'lex_id', 'station_id', 'status', 'kind', 'category', 'urgency', 'channel', 'created_at', 'first_check_at', 'consent_at',
             'published_at', 'handed_over_at', 'closed_at'])->all();
     }
 

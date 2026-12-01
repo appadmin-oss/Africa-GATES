@@ -69,7 +69,7 @@ final class LoveExchangeRoutesTest extends TestCase
     public function test_asking_through_the_form_shows_the_private_link_once_and_unindexed(): void
     {
         $station = (int) DB::table('lx_stations')->where('slug', 'egbeda')->value('id');
-        $res = $this->post('/love-exchange/ask', ['station_id' => (string) $station, 'kind' => 'food',
+        $res = $this->post('/love-exchange/ask', ['state' => 'Lagos', 'lga' => 'Alimosho', 'station_id' => (string) $station, 'item' => 'groceries',
             'summary' => 'Food for a family of five this week', 'name' => 'Musa Bello', 'phone' => '0809 555 0100', 'agree' => '1']);
         $this->assertSame(303, $res->getStatusCode());
         $this->assertSame('/love-exchange/ask?sent=1', $res->getHeaderLine('Location'));
@@ -105,7 +105,7 @@ final class LoveExchangeRoutesTest extends TestCase
     public function test_giving_through_the_form_and_the_public_page_never_names_anybody(): void
     {
         $r = Needs::ask(['station_id' => (int) DB::table('lx_stations')->where('slug', 'idimu')->value('id'),
-            'kind' => 'item', 'summary' => 'A pair of school shoes, size 34', 'name' => 'Chiamaka Eze',
+            'item' => 'uniform', 'summary' => 'A pair of school shoes, size 34', 'name' => 'Chiamaka Eze',
             'phone' => '0807 444 0101', 'detail' => 'Lives behind the market', 'agree' => '1']);
         $this->assertSame(404, $this->get('/love-exchange/needs/' . $r['ref'])->getStatusCode(), 'unchecked is not public');
         Needs::check((int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id'), 3);
@@ -201,11 +201,11 @@ final class LoveExchangeRoutesTest extends TestCase
         $fixed = fn (string $path, array $body) => $this->app()->handle((new ServerRequestFactory())
             ->createServerRequest('POST', $path, ['REMOTE_ADDR' => '198.51.100.7'])->withParsedBody($body));
         for ($i = 0; $i < 8; $i++) $this->assertSame(422, $fixed('/love-exchange/ask', ['summary' => 'x'])->getStatusCode());
-        $ok = $fixed('/love-exchange/ask', ['station_id' => $station, 'kind' => 'time', 'summary' => 'A hand moving a wardrobe upstairs',
+        $ok = $fixed('/love-exchange/ask', ['state' => 'Lagos', 'lga' => 'Alimosho', 'station_id' => $station, 'item' => 'repairs', 'summary' => 'A hand moving a wardrobe upstairs',
             'name' => 'Tunde Bakare', 'phone' => '0805 222 3333', 'agree' => '1']);
         $this->assertSame(303, $ok->getStatusCode(), 'eight refused presses must not lock out the real request');
 
-        $ref = Needs::ask(['station_id' => (int) $station, 'kind' => 'item', 'summary' => 'A school bag for a nine year old',
+        $ref = Needs::ask(['station_id' => (int) $station, 'item' => 'uniform', 'summary' => 'A school bag for a nine year old',
             'name' => 'Ife', 'phone' => '0805 999 0000', 'agree' => '1'])['ref'];
         Needs::check((int) DB::table('lx_needs')->where('ref', $ref)->value('id'), 3);
         for ($i = 0; $i < 8; $i++) $this->assertSame(422, $fixed('/love-exchange/needs/' . $ref, ['what' => ''])->getStatusCode());

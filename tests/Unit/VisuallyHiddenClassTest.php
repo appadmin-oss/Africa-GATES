@@ -13,13 +13,32 @@ use PHPUnit\Framework\TestCase;
  * choice rather than a missing class, which is why it lasted. The public shell's class is `.ag-sr`.
  *
  * So a template outside the two consoles that says `sr-only` must also say `ag-sr` (a partial shared
- * with a console, like partials/viz.twig, carries both).
+ * with a console, like partials/viz.twig, carries both). And the reverse holds inside the admin
+ * console, which loads console.css and never shell.css: there `ag-sr` hides nothing. Fixing the
+ * public pages once swept the admin Love Exchange screen along with them and made its labels show.
  */
 final class VisuallyHiddenClassTest extends TestCase
 {
     public function test_no_public_template_relies_on_a_class_its_layout_does_not_load(): void
     {
         $this->assertSame([], self::offenders(dirname(__DIR__, 2) . '/templates'));
+    }
+
+    public function test_no_admin_template_relies_on_the_public_class(): void
+    {
+        $root = dirname(__DIR__, 2) . '/templates/admin';
+        $bad = [];
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $f) {
+            if (!str_ends_with((string) $f, '.twig')) continue;
+            preg_match_all('/class="([^"]*)"/', (string) file_get_contents((string) $f), $m);
+            foreach ($m[1] as $cls) {
+                $c = preg_split('/\s+/', trim($cls)) ?: [];
+                if (in_array('ag-sr', $c, true) && !in_array('sr-only', $c, true)) { $bad[] = substr((string) $f, strlen($root) + 1); break; }
+            }
+        }
+        sort($bad);
+        $this->assertSame([], $bad, 'the admin console loads console.css, where only sr-only hides');
     }
 
     /** The detector, run over planted text: it must name the break and pass the repair. */
