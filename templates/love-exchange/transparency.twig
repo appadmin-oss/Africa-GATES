@@ -1,0 +1,85 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /love-exchange/transparency — how Love Exchange is doing, for anybody (plan §3.10).
+
+  Two shapes, one template:
+    · `now`    — counts since the start, worked out at the moment of the visit, and the list of
+                 quarterly reports the Programme Director PUBLISHED;
+    · `report` — one published quarterly report's public section, exactly as it was sealed.
+  Everything comes from LoveExchange\Reports::publicPart(), the one place that decides what the
+  public may see: counts by category and by station, never a name, a description, an amount per
+  request or a decline per station. Money is "not measured yet" until donations exist — a 0 would
+  say "nobody gave", which the platform cannot know.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Transparency'|trans, back: '/love-exchange'} %}
+{% set _x = report ? report.public : now %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/love-exchange">{{ 'Love Exchange'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ report ? report.label : 'How Love Exchange is doing'|trans }}</h1>
+    <p class="lxf__lede">{% if report %}{{ 'A quarterly report, as it was sealed and published. Counts only: nothing here names or describes anybody.'|trans }}{% else %}{{ 'Every request for help is checked in person at a Love Station near the person. These are the counts since the start — nothing here names or describes anybody.'|trans }}{% endif %}</p>
+  </header>
+
+  <section class="lxs-sec" aria-labelledby="lxtHead">
+    <h2 id="lxtHead" class="lxf__h2">{{ report ? 'In the quarter'|trans : 'Since the start'|trans }}</h2>
+    <dl class="lxs-kpis">
+      <div class="lxs-kpi"><dt>{{ 'Requests received'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _x.registered|number_format }}</span></dd></div>
+      <div class="lxs-kpi"><dt>{{ 'Checked in person'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _x.verified|number_format }}</span><span class="lxs-kpi__s">{{ 'at their Love Station'|trans }}</span></dd></div>
+      <div class="lxs-kpi"><dt>{{ 'Checked within %h% hours'|trans({'%h%': clock_hours}) }}</dt><dd><span class="lxs-kpi__n">{{ _x.on_time_pct is null ? '—' : _x.on_time_pct ~ '%' }}</span>{% if _x.on_time_pct is null %}<span class="lxs-kpi__s">{{ 'Not measured yet.'|trans }}</span>{% endif %}</dd></div>
+      <div class="lxs-kpi"><dt>{{ 'Help handed over'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _x.fulfilled|number_format }}</span><span class="lxs-kpi__s">{{ _x.median_days_to_fulfil is null ? 'at the station'|trans : 'typically %d% days after a need was published'|trans({'%d%': _x.median_days_to_fulfil}) }}</span></dd></div>
+      <div class="lxs-kpi"><dt>{{ 'Closed with a thank-you'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _x.closed|number_format }}</span><span class="lxs-kpi__s">{{ 'by the person who asked'|trans }}</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxtCat">
+    <h2 id="lxtCat" class="lxf__h2">{{ 'What people asked for'|trans }}</h2>
+    {% set _tot = 0 %}{% for k, l in categories %}{% set _tot = _tot + _x.by_category[k]|default(0) %}{% endfor %}
+    {% if _tot == 0 %}
+      <p class="lxf__empty">{{ 'No request has been categorised yet.'|trans }}</p>
+    {% else %}
+      <ul class="lxs-meters" role="list">
+        {% for k, l in categories %}
+          {% set _n = _x.by_category[k]|default(0) %}
+          <li class="lxs-meter"><span class="lxs-meter__name">{{ l|trans }}</span>
+            <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': _tot}) }}"><span style="width:{{ (_n / _tot * 100)|round }}%"></span></span>
+            <span class="lxs-meter__fig">{{ _n }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxtSt">
+    <h2 id="lxtSt" class="lxf__h2">{{ 'At each Love Station'|trans }}</h2>
+    <div class="lxs-scroll"><table class="lxs-table lxs-table--stack">
+      <thead><tr><th scope="col">{{ 'Station'|trans }}</th><th scope="col" class="lxs-num">{{ 'Requests received'|trans }}</th><th scope="col" class="lxs-num">{{ 'Help handed over'|trans }}</th></tr></thead>
+      <tbody>{% for s in _x.stations %}<tr><th scope="row" data-label="{{ 'Station'|trans }}">{{ s.name }}</th><td class="lxs-num" data-label="{{ 'Requests received'|trans }}">{{ s.registered }}</td><td class="lxs-num" data-label="{{ 'Help handed over'|trans }}">{{ s.fulfilled }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+
+  <section class="lxf__card" aria-labelledby="lxtMoney">
+    <h2 id="lxtMoney" class="lxf__h2">{{ 'Money received and spent'|trans }}</h2>
+    <p class="lxt-note">{{ 'Not measured yet. Love Exchange does not take money until its stations can receipt every naira, through a dedicated account. When it does, this page will show what was received and spent, by fund.'|trans }}</p>
+    <p class="lxt-note">{{ 'Still to come:'|trans }} {% for what, why in not_measured %}{{ what|trans }}{{ not loop.last ? ' · ' }}{% endfor %}.</p>
+  </section>
+
+  {% if report %}
+    <p class="lxt-note">{{ 'Published %t%. Fingerprint of the sealed figures:'|trans({'%t%': report.published_at|when_zoned}) }} <span class="lxf__need-ref">{{ report.sha256|slice(0, 16) }}</span>. <a href="/love-exchange/transparency">{{ 'See the counts since the start'|trans }}</a></p>
+  {% else %}
+    <section class="lxf__card" aria-labelledby="lxtRep">
+      <h2 id="lxtRep" class="lxf__h2">{{ 'Quarterly reports'|trans }}</h2>
+      {% if published is empty %}
+        <p class="lxt-note">{{ 'The first quarterly report is published after the first full quarter.'|trans }}</p>
+      {% else %}
+        <ul class="lxf__list" role="list">{% for p in published %}<li><a class="lxf__need" href="/love-exchange/transparency/{{ p.id }}"><span class="lxf__need-t">{{ p.label }}</span><span class="lxf__need-m">{{ 'Published %t%'|trans({'%t%': p.published_at|when('j M Y')}) }}</span></a></li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+    <p class="lxt-note">{{ 'Worked out at %t%.'|trans({'%t%': now.computed_at|when_zoned}) }}</p>
+  {% endif %}
+</div>
+{% endblock %}

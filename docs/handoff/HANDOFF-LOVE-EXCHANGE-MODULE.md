@@ -254,8 +254,28 @@ production still publishes needs and takes offers. `/lovex` 301s to `/love-excha
 4. **The admin console's one-press publish is flagged "Broken"** in the duties findings, because it skips the
    approval steps. This is the open question from Phase 2: retire it once stations run.
 
-**Not yet:**
-- The weekly, monthly and quarterly reports, and the public transparency page (§3.10).
+**Reports and the transparency page: done 1 Dec 2026 (below).**
 - The daily rollup. It isn't needed at pilot scale; `Metrics` is the definition it must reproduce.
 - Money, inventory, independent confirmation and complaints figures, which arrive with Phases 3 to 5 (listed on
   the dashboard as "Not measured yet").
+
+---
+
+## Reports and the transparency page, 1 Dec 2026
+
+**Shipped:**
+- `Reports`, `Http\ReportsController`, migration `2027_06_19_lx_reports.php`, and a maintenance task
+  (`love-exchange-reports`).
+- `/stations/reports`, `/stations/reports/{id}` (printable) and `/stations/reports/{id}.csv`.
+- `/love-exchange/transparency` and `/love-exchange/transparency/{id}`, linked from the landing page.
+- Tests: `LexReportsTest` (12). Fourteen deliberate breaks were each named.
+
+**Decided here, worth the owner's eye:**
+1. **Recipients.** Weekly reports go to the station's Manager and Assistant, not its Verifiers. Monthly goes to
+   the Director and Finance. Quarterly also goes to the Auditor.
+2. **Sealing.** A report is sealed and never recomputes. A correction is a new version beside the old one.
+3. **What the public sees:** counts by category and by station, requests checked, help handed over, and
+   thank-yous. It never shows declines by station (at pilot size "one declined at Ijaiye" is a person) or amounts.
+4. **Publishing is the Director's act,** quarter by quarter, and only once the quarter has finished.
+
+**Next:** Phase 3 (money), which gives the transparency page its "received and spent by fund".

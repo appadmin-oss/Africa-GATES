@@ -5,6 +5,7 @@
   <ul class="lxs-nav" role="list">
     <li><a href="/stations"{% if here == 'stations' %} aria-current="page"{% endif %}>{{ 'Stations'|trans }}</a></li>
     <li><a href="/stations/dashboard"{% if here == 'dashboard' %} aria-current="page"{% endif %}>{{ 'Dashboard'|trans }}</a></li>
+    <li><a href="/stations/reports"{% if here == 'reports' %} aria-current="page"{% endif %}>{{ 'Reports'|trans }}</a></li>
     {% if reads_everything %}
       <li><a href="/stations/records"{% if here == 'records' %} aria-current="page"{% endif %}>{{ 'Records'|trans }}</a></li>
       <li><a href="/stations/events"{% if here == 'events' %} aria-current="page"{% endif %}>{{ 'Event log'|trans }}</a></li>

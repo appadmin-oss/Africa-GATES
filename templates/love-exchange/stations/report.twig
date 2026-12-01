@@ -1,0 +1,124 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/reports/{id} — one SEALED report (LoveExchange\Reports). Every figure comes out of the
+  sealed payload; nothing is recomputed, so this page reads the same as the day it was sent. If the
+  stored figures no longer match their SHA-256, the page says so and shows none of them.
+  Prints as a document: the site's chrome and the controls are left off on paper.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Report'|trans, back: '/stations/reports'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide lxs-report">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations/reports">{{ 'Reports'|trans }}</a></p>
+    {% if p %}
+      <h1 class="lxf__h1">{{ p.kind_label|trans }}</h1>
+      <p class="lxf__lede">{{ p.scope_name }} · {{ p.period.label }}</p>
+      <p class="lxf__meta">{{ 'Made %t% by %b%. Version %v%.'|trans({'%t%': r.generated_at|when_zoned, '%b%': by, '%v%': r.version}) }}
+        {% if r.sent_at %}{{ 'Sent to %n% people.'|trans({'%n%': r.recipients}) }}{% endif %}
+        {% if r.published_at %}{{ 'On the public transparency page.'|trans }}{% endif %}</p>
+      <p class="lxf__meta">{{ 'Sealed: the figures below match their fingerprint'|trans }} <span class="lxf__need-ref">{{ r.sha256|slice(0, 16) }}</span>. <a class="lxs-noprint" href="/stations/reports/{{ r.id }}.csv">{{ 'Download as CSV'|trans }}</a></p>
+    {% else %}
+      <h1 class="lxf__h1">{{ 'This report does not match its seal'|trans }}</h1>
+      <p class="lxf__lede">{{ 'Its stored figures were changed after it was made, so none of them are shown. The event log records when it was generated; generate the period again for a sound copy.'|trans }}</p>
+    {% endif %}
+    <div class="lxs-noprint">{% include 'love-exchange/stations/_nav.twig' with {here: 'reports'} %}</div>
+  </header>
+
+  {% if p %}
+    {% set _c = p.cohort %}
+    <section class="lxs-sec" aria-labelledby="lxrRegistered">
+      <h2 id="lxrRegistered" class="lxf__h2">{{ 'Registered in the period'|trans }}</h2>
+      <dl class="lxs-kpis">
+        <div class="lxs-kpi"><dt>{{ 'Requests registered'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.registered }}</span><span class="lxs-kpi__s">{{ 'Target %t%'|trans({'%t%': _c.target}) }}</span></dd></div>
+        <div class="lxs-kpi"><dt>{{ 'Verified within 48 hours'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.on_time_pct is null ? '—' : _c.on_time_pct ~ '%' }}</span><span class="lxs-kpi__s">{{ _c.on_time_pct is null ? 'No clock had run yet.'|trans : '%a% of %b% whose clock had run'|trans({'%a%': _c.verified_on_time, '%b%': _c.clock_ended}) }}</span></dd></div>
+        <div class="lxs-kpi"><dt>{{ 'Typical time to verify'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.median_hours_to_verify is null ? '—' : _c.median_hours_to_verify ~ ' h' }}</span></dd></div>
+        <div class="lxs-kpi"><dt>{{ 'Published'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.published }}</span></dd></div>
+        <div class="lxs-kpi"><dt>{{ 'Fulfilled'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.fulfilled }}</span><span class="lxs-kpi__s">{{ _c.median_days_to_fulfil is null ? '' : 'Typically %d% days from publication'|trans({'%d%': _c.median_days_to_fulfil}) }}</span></dd></div>
+        <div class="lxs-kpi"><dt>{{ 'Givers (counted from offers)'|trans }}</dt><dd><span class="lxs-kpi__n">{{ _c.givers }}</span><span class="lxs-kpi__s">{{ 'Target %t%'|trans({'%t%': _c.target_givers}) }}</span></dd></div>
+      </dl>
+    </section>
+
+    <section class="lxf__card" aria-labelledby="lxrDone">
+      <h2 id="lxrDone" class="lxf__h2">{{ 'Done in the period'|trans }}</h2>
+      <p class="lxf__meta">{{ 'Steps recorded during the period, for requests registered at any time.'|trans }}</p>
+      <div class="lxs-scroll"><table class="lxs-table">
+        <tbody>{% for k, label in activity_words %}<tr><th scope="row">{{ label|trans }}</th><td class="lxs-num">{{ p.activity[k]|default(0) }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    </section>
+
+    <section class="lxf__card" aria-labelledby="lxrWhere">
+      <h2 id="lxrWhere" class="lxf__h2">{{ 'Where they were when the report was made'|trans }}</h2>
+      <ul class="lxs-meters" role="list">
+        {% for k, label in stage_words %}
+          {% set _n = _c.by_status[k]|default(0) %}
+          {% set _w = _c.registered > 0 ? (_n / _c.registered * 100)|round : 0 %}
+          <li class="lxs-meter"><span class="lxs-meter__name">{{ label|trans }}</span>
+            <span class="lxs-meter__bar" role="img" aria-label="{{ '%n% of %t%'|trans({'%n%': _n, '%t%': _c.registered}) }}"><span style="width:{{ _w }}%"></span></span>
+            <span class="lxs-meter__fig">{{ _n }}</span></li>
+        {% endfor %}
+      </ul>
+      <p class="lxf__meta">{{ 'Waiting at that moment: %o% overdue for verification, %a% for approval, %c% for the person’s consent.'|trans({'%o%': p.backlog.overdue, '%a%': p.backlog.awaiting_approval, '%c%': p.backlog.awaiting_consent}) }}</p>
+    </section>
+
+    <section class="lxf__card" aria-labelledby="lxrFor">
+      <h2 id="lxrFor" class="lxf__h2">{{ 'What they were for'|trans }}</h2>
+      <div class="lxs-scroll"><table class="lxs-table">
+        <thead><tr><th scope="col">{{ 'Category'|trans }}</th><th scope="col" class="lxs-num">{{ 'Requests'|trans }}</th><th scope="col">{{ 'Urgency'|trans }}</th><th scope="col" class="lxs-num">{{ 'Requests'|trans }}</th><th scope="col">{{ 'How it came in'|trans }}</th><th scope="col" class="lxs-num">{{ 'Requests'|trans }}</th></tr></thead>
+        <tbody>
+          {% set _cats = categories|keys %}{% set _urgs = urgencies|keys %}{% set _chs = channels|keys %}
+          {% for i in 0..2 %}
+            <tr>
+              <th scope="row">{{ categories[_cats[i]]|default('')|trans }}</th><td class="lxs-num">{{ _c.by_category[_cats[i]]|default(0) }}</td>
+              <td>{{ urgencies[_urgs[i]]|default('')|trans }}</td><td class="lxs-num">{{ _c.by_urgency[_urgs[i]]|default(0) }}</td>
+              <td>{{ channels[_chs[i]]|default('')|trans }}</td><td class="lxs-num">{{ _c.by_channel[_chs[i]]|default(0) }}</td>
+            </tr>
+          {% endfor %}
+          {% if _c.by_category['']|default(0) > 0 %}<tr><th scope="row">{{ 'Not categorised'|trans }}</th><td class="lxs-num">{{ _c.by_category[''] }}</td><td colspan="4"></td></tr>{% endif %}
+        </tbody>
+      </table></div>
+    </section>
+
+    {% if p.per_station|length > 1 %}
+      <section class="lxf__card" aria-labelledby="lxrStations">
+        <h2 id="lxrStations" class="lxf__h2">{{ 'Each station'|trans }}</h2>
+        <div class="lxs-scroll"><table class="lxs-table lxs-table--stack">
+          <thead><tr><th scope="col">{{ 'Station'|trans }}</th><th scope="col" class="lxs-num">{{ 'Registered'|trans }}</th><th scope="col" class="lxs-num">{{ 'Verified in 48h'|trans }}</th><th scope="col" class="lxs-num">{{ 'Published'|trans }}</th><th scope="col" class="lxs-num">{{ 'Fulfilled'|trans }}</th><th scope="col" class="lxs-num">{{ 'Givers'|trans }}</th></tr></thead>
+          <tbody>
+            {% for s in p.per_station %}
+              <tr><th scope="row" data-label="{{ 'Station'|trans }}">{{ s.name }}</th>
+                <td class="lxs-num" data-label="{{ 'Registered'|trans }}">{{ s.registered }} / {{ s.target }}</td>
+                <td class="lxs-num" data-label="{{ 'Verified in 48h'|trans }}">{{ s.on_time_pct is null ? '—' : s.on_time_pct ~ '%' }}</td>
+                <td class="lxs-num" data-label="{{ 'Published'|trans }}">{{ s.published }}</td>
+                <td class="lxs-num" data-label="{{ 'Fulfilled'|trans }}">{{ s.fulfilled }}</td>
+                <td class="lxs-num" data-label="{{ 'Givers'|trans }}">{{ s.givers }} / {{ s.givers_target }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table></div>
+      </section>
+    {% endif %}
+
+    <section class="lxf__card" aria-labelledby="lxrNot">
+      <h2 id="lxrNot" class="lxf__h2">{{ 'Not measured yet'|trans }}</h2>
+      <ul class="lxf__list" role="list">{% for what, why in p.not_measured %}<li class="lxf__p">{{ what|trans }} — {{ why|trans }}</li>{% endfor %}</ul>
+    </section>
+
+    <section class="lxf__card" aria-labelledby="lxrDef">
+      <h2 id="lxrDef" class="lxf__h2">{{ 'How these figures are worked out'|trans }}</h2>
+      <ul class="lxf__list" role="list">{% for d in p.definitions %}<li class="lxf__meta">{{ d|trans }}</li>{% endfor %}</ul>
+      <p class="lxf__meta">{{ 'Times in %z%. Period %s% to %e% UTC.'|trans({'%z%': p.zone, '%s%': p.period.start, '%e%': p.period.end}) }}</p>
+    </section>
+  {% endif %}
+
+  {% if versions|length > 1 %}
+    <section class="lxf__card lxs-noprint" aria-labelledby="lxrVer">
+      <h2 id="lxrVer" class="lxf__h2">{{ 'Every version of this period'|trans }}</h2>
+      <ul class="lxf__list" role="list">{% for v in versions %}<li class="lxf__meta">{% if v.id == r.id %}{{ 'Version %v% (this one)'|trans({'%v%': v.version}) }}{% else %}<a href="/stations/reports/{{ v.id }}">{{ 'Version %v%'|trans({'%v%': v.version}) }}</a>{% endif %} · {{ v.generated_at|when }}{% if v.published_at %} · {{ 'public'|trans }}{% endif %}</li>{% endfor %}</ul>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

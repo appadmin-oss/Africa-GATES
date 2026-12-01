@@ -299,7 +299,7 @@ final class LexOversightTest extends TestCase
         foreach ($it as $f) {
             if ($f->getExtension() !== 'php') continue;
             $php = (string) file_get_contents($f->getPathname());
-            preg_match_all("/(?:Events::record\\([^;]*?|self::event\\([^;]*?)'((?:need|receiver|role|station|operations|launch|targets|export|record)\\.[a-z_]+)'/s", $php, $m);
+            preg_match_all("/(?:Events::record\\([^;]*?|self::event\\([^;]*?)'((?:need|receiver|role|station|operations|launch|targets|export|record|report)\\.[a-z_]+)'/s", $php, $m);
             foreach ($m[1] as $a) $found[$a] = true;
         }
         $this->assertGreaterThan(15, count($found), 'the sweep found the actions it is meant to find');

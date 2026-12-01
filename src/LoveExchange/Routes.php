@@ -34,6 +34,10 @@ final class Routes
         // The two links in the waiting-list mails: GET shows a button, POST acts (mail scanners).
         $g->map(['GET', 'POST'], '/love-exchange/exchange/{token:[a-f0-9]{32}}/{action:confirm|stop}', $c . ':exchangeAnswer');
         $g->get('/love-exchange/exchange/opening.ics', $c . ':exchangeIcs');
+        // The public transparency page: counts that name nobody, and the quarterly reports the
+        // Programme Director published (Reports::publicPart is the only thing either shows).
+        $g->get('/love-exchange/transparency', $c . ':transparency');
+        $g->get('/love-exchange/transparency/{id:[0-9]+}', $c . ':transparencyReport');
     }
 
     /**
@@ -55,6 +59,11 @@ final class Routes
         $g->get('/stations/records/{ref:[A-Za-z0-9-]{6,32}}', $o . ':record');
         $g->get('/stations/events', $o . ':events');
         $g->get('/stations/events.csv', $o . ':eventsCsv');
+        $r = \AfricaGates\LoveExchange\Http\ReportsController::class;
+        $g->get('/stations/reports', $r . ':index');
+        $g->post('/stations/reports', $r . ':act');
+        $g->get('/stations/reports/{id:[0-9]+}', $r . ':show');
+        $g->get('/stations/reports/{id:[0-9]+}.csv', $r . ':csv');
         $c = \AfricaGates\LoveExchange\Http\StationsController::class;
         $g->get('/stations', $c . ':index');
         $g->get('/stations/{code:[A-Za-z]{3,5}}', $c . ':station');

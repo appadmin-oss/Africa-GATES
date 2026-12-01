@@ -2416,6 +2416,34 @@ these pass the one gate in `Http\StationPages`, shared with the queue so a new p
   view of every chart, and register tables that stack into labelled cards below 720px. Rendered and checked at
   1280 and 390 wide.
 
+**Reports and the transparency page (1 Dec 2026).** `Reports`, migration `2027_06_19_lx_reports.php`.
+- **Three kinds:** weekly per station (sent to its Manager and Assistant), monthly for the programme (Director,
+  Finance), and quarterly (Director, Finance, Auditor).
+- **Periods** are read in the display zone, and only a FINISHED one is reported. The unfinished one is the
+  dashboard's.
+- **A report is SEALED** in `lx_reports.payload_json` with its SHA-256.
+  - It never recomputes. A stored payload that no longer matches its seal shows nothing and says so.
+  - Generating a period again writes version 2 beside version 1.
+- **What a report holds:**
+  - the period's COHORT, by `Metrics`' own definitions
+  - the ACTIVITY in it (event-log steps inside the window, for requests registered at any time)
+  - the backlog at generation
+  - what isn't measured yet
+  - a separate PUBLIC section (`publicPart()`), the only thing the public ever sees
+- **The schedule:** `Reports::sweep()`, every maintenance tick.
+  - The last complete week, month and quarter each get their report once.
+  - Each is sent once, CLAIMED before any mail goes; `LexReportsTest` replays two ticks holding the same unsent
+    row.
+  - Nothing is reported before the programme existed.
+  - With no transport, reports are made but left unclaimed.
+- **Report mail** carries counts and a link, never a name.
+- **`/stations/reports`:** reads follow `Reports::mayRead`. The Director generates a finished period again and
+  publishes a finished quarter, never a running one.
+- **`/love-exchange/transparency`** shows counts since the start, plus the published quarterly reports as sealed.
+  - "Checked in person" counts `first_check_at` by ANY path, so admin-console checks aren't missing from it.
+  - Money is "not measured yet", never 0.
+  - No declines by station and no amounts per request.
+
 **Rehearsed moves.** `LexExportRoundTripTest` exports, empties, imports and compares every
 table's SHA-256. `LexModuleMigrationTest` runs the migration over the old `gates_lx_*` names with
 rows in them, which the harness (an empty database) otherwise never does. The ref-width repair

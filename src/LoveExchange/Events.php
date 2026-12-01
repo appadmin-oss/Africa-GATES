@@ -57,6 +57,10 @@ final class Events
         'record.viewed'       => 'Opened the record',
         'export.records'      => 'Downloaded the record register',
         'export.events'       => 'Downloaded the event log',
+        'report.generated'    => 'Report generated and sealed',
+        'report.sent'         => 'Report sent',
+        'report.published'    => 'Report published on the transparency page',
+        'export.report'       => 'Downloaded a report',
     ];
 
     /** What the host may hear about. */

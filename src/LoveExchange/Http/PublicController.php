@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace AfricaGates\LoveExchange\Http;
 
 use AfricaGates\LoveExchange\Launch;
+use AfricaGates\LoveExchange\Metrics;
 use AfricaGates\LoveExchange\Needs;
+use AfricaGates\LoveExchange\Reports;
+use AfricaGates\LoveExchange\Rules;
 use AfricaGates\LoveExchange\Operations;
 use AfricaGates\LoveExchange\Port\Identity;
 use AfricaGates\LoveExchange\Port\Mailer;
@@ -270,6 +273,46 @@ final class PublicController
         $res->getBody()->write($ics);
         return $res->withHeader('Content-Type', 'text/calendar; charset=utf-8')
             ->withHeader('Content-Disposition', 'attachment; filename="love-exchange-opens.ics"');
+    }
+
+    // ── the transparency page ────────────────────────────────────────────────────────
+
+    /**
+     * /love-exchange/transparency — how Love Exchange is doing, for anybody: counts since the
+     * start, worked out now, and the quarterly reports the Programme Director PUBLISHED, each as
+     * it was sealed. Everything shown is Reports::publicPart(), decided once and naming nobody.
+     * Money appears as "not measured yet" until donations exist (Phase 3): a 0 there would be
+     * read as "nobody gave", which is a claim the platform cannot make.
+     */
+    public function transparency(Request $req, Response $res): Response
+    {
+        $published = [];
+        foreach (Reports::published() as $r) {
+            $p = Reports::payload($r);
+            if ($p !== null) $published[] = ['id' => (int) $r->id, 'label' => (string) $p['period']['label'], 'published_at' => (string) $r->published_at];
+        }
+        return $this->render($res, 'love-exchange/transparency.twig', [
+            'page_title' => 'How Love Exchange is doing — transparency',
+            'meta_description' => 'Love Exchange in numbers: requests received, checked and met, by category and by Love Station. Counts only — nothing here names anybody.',
+            'now' => Reports::publicNow(), 'published' => $published, 'report' => null,
+            'categories' => Needs::CATEGORIES, 'not_measured' => Metrics::NOT_YET, 'clock_hours' => Rules::CLOCK_HOURS,
+        ]);
+    }
+
+    /** /love-exchange/transparency/{id} — one PUBLISHED quarterly report's public section, as sealed. */
+    public function transparencyReport(Request $req, Response $res, array $args): Response
+    {
+        $r = null;
+        foreach (Reports::published() as $row) if ((int) $row->id === (int) ($args['id'] ?? 0)) $r = $row;
+        $p = $r !== null ? Reports::payload($r) : null;
+        if ($p === null) return $this->gone($res);
+        return $this->render($res, 'love-exchange/transparency.twig', [
+            'page_title' => $p['period']['label'] . ' — Love Exchange transparency',
+            'meta_description' => 'Love Exchange, ' . $p['period']['label'] . ': requests received, checked and met. Counts only.',
+            'now' => null, 'published' => [], 'report' => ['label' => $p['period']['label'], 'public' => $p['public'],
+                'published_at' => (string) $r->published_at, 'sha256' => (string) $r->sha256],
+            'categories' => Needs::CATEGORIES, 'not_measured' => Metrics::NOT_YET, 'clock_hours' => Rules::CLOCK_HOURS,
+        ]);
     }
 
     // ── pages ────────────────────────────────────────────────────────────────────────

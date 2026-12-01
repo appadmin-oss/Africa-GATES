@@ -209,6 +209,11 @@ final class Maintenance
                 // wrapping nothing: sweep() claims each row before sending, so a port that sends
                 // nothing would mark the whole waiting list told and tell nobody.
                 fn() => \AfricaGates\LoveExchange\Launch::sweep(($m = $this->mailer()) !== null ? new \AfricaGates\LoveExchange\Host\GatesMailer($m) : null))];
+            // Love Exchange's reports: the last COMPLETE week, month and quarter each get their
+            // report once (sealed), and it is sent once — claimed before any mail goes. With no
+            // transport the report is still made, and left unclaimed for the first tick that can send.
+            $ran[] = ['love-exchange-reports', $this->task('love-exchange-reports',
+                fn() => \AfricaGates\LoveExchange\Reports::sweep(($m = $this->mailer()) !== null ? new \AfricaGates\LoveExchange\Host\GatesMailer($m) : null))];
             // The Supporter Spotlight's messages (SpotlightMail): yesterday's Champion of the Day
             // once DailyChampion has announced it, last week's Mobiliser on Monday, and a first place in
             // the top supporters. Every tick, cheap when nothing is new; each is CLAIMED first.

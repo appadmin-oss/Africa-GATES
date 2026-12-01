@@ -1,0 +1,65 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  /stations/reports — the sealed reports this person may read (LoveExchange\Reports::visibleTo):
+  their station's weekly reports, and — for the Director, Finance and the Auditor — the monthly
+  and quarterly programme reports. Generated on schedule when each period finishes; the Director
+  can generate a finished period again (a new version beside the old) and publish a quarterly
+  report to the public transparency page.
+#}
+{% set colour_tier = '1' %}
+{% set app_bar = {variant: 'child', title: 'Reports'|trans, back: '/stations'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
+
+{% block content %}
+<div class="lxf lxf--wide">
+  <header class="lxf__head">
+    <p class="lxf__kicker"><a href="/stations">{{ 'Love Stations'|trans }}</a></p>
+    <h1 class="lxf__h1">{{ 'Reports'|trans }}</h1>
+    <p class="lxf__lede">{{ 'Each report is made when its week, month or quarter finishes, sent to the people it is for, and sealed: it reads the same every time you open it.'|trans }}</p>
+    {% include 'love-exchange/stations/_nav.twig' with {here: 'reports'} %}
+  </header>
+
+  {% if flash_ok %}<p class="lxf__ok" role="status">{{ flash_ok }}</p>{% endif %}
+  {% if flash_error %}<p class="ag-err" role="alert">{{ flash_error }}</p>{% endif %}
+
+  {% if rows is empty %}
+    <p class="lxf__empty">{{ 'No report you can read has been made yet. The first weekly report is made when the first full week finishes.'|trans }}</p>
+  {% else %}
+    <div class="lxs-scroll">
+      <table class="lxs-table lxs-table--stack">
+        <thead><tr><th scope="col">{{ 'Report'|trans }}</th><th scope="col">{{ 'Period'|trans }}</th><th scope="col">{{ 'Made'|trans }}</th><th scope="col">{{ 'Sent'|trans }}</th><th scope="col"><span class="ag-sr">{{ 'Public page'|trans }}</span></th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr>
+              <th scope="row" data-label="{{ 'Report'|trans }}"><a href="/stations/reports/{{ r.id }}">{{ kinds[r.kind]|trans }}</a><br><span class="lxf__meta">{{ r.scope_name }}{% if r.version > 1 %} · {{ 'version %v%'|trans({'%v%': r.version}) }}{% endif %}</span></th>
+              <td data-label="{{ 'Period'|trans }}">{{ r.label }}</td>
+              <td data-label="{{ 'Made'|trans }}">{{ r.generated_at|when }}<br><span class="lxf__meta">{{ r.by }}</span></td>
+              <td data-label="{{ 'Sent'|trans }}">{{ r.sent_at ? '%n% people'|trans({'%n%': r.recipients}) : 'Not sent yet'|trans }}</td>
+              <td data-label="{{ 'Public page'|trans }}">{% if r.published_at %}{{ 'On the transparency page'|trans }}{% elseif directs and r.kind == 'quarterly' %}
+                <form method="post" action="/stations/reports"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="do" value="publish"><input type="hidden" name="id" value="{{ r.id }}"><button class="ag-btn" type="submit">{{ 'Publish'|trans }}</button></form>
+              {% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  {% if directs %}
+    <section class="lxf__card" aria-labelledby="lxrpGen">
+      <h2 id="lxrpGen" class="lxf__h2">{{ 'Generate a report'|trans }}</h2>
+      <p class="lxf__meta">{{ 'For a finished period only. If it already has a report, this makes a new version beside it; nothing already sent changes.'|trans }}</p>
+      <form class="lxs-filters" method="post" action="/stations/reports">
+        <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="do" value="generate">
+        <label for="lxrpKind">{{ 'Report'|trans }}<span class="ag-field"><select id="lxrpKind" name="kind" required>{% for k, l in kinds %}<option value="{{ k }}">{{ l|trans }}</option>{% endfor %}</select></span></label>
+        <label for="lxrpStation">{{ 'Station (weekly only)'|trans }}<span class="ag-field"><select id="lxrpStation" name="station">{% for s in stations %}<option value="{{ s.id }}">{{ s.display_name ?: s.name }}</option>{% endfor %}</select></span></label>
+        <label for="lxrpDay">{{ 'Any day in the period'|trans }}<span class="ag-field"><input id="lxrpDay" type="date" name="day" required value="{{ last.weekly.start|when('Y-m-d') }}"></span></label>
+        <p><button class="ag-btn ag-btn--primary" type="submit">{{ 'Generate and seal'|trans }}</button></p>
+      </form>
+      <p class="lxf__meta">{{ 'Last finished:'|trans }} {{ last.weekly.label }} · {{ last.monthly.label }} · {{ last.quarterly.label }}</p>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
