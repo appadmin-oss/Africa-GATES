@@ -353,148 +353,140 @@
   .lxs-meter[data-zero] .lxs-meter__bar{ display:none }
 }
 
-/* ── The landing's world on the public pages it leads to (.lxp) ──────────────────────────────
-   Owner, 1 Dec 2026: the pages a visitor reaches from /love-exchange carry its design. What is
-   carried is the landing's own vocabulary, not an imitation of it: the cream ground
-   (gold-wash-2), a colour band whose curved edge the next block rises over, the shapes as
-   masks from love-exchange-marks.css, Playfair display type, the pill buttons with their
-   coloured shadow. Each band takes the colour of that page's card on the landing (give = gold,
-   need help = mint, volunteer and your own request = leaf, exchange = green, the public
-   counts = the deep green of "checked by people who live there"), so a visitor who pressed a
-   gold card lands on a gold page. What is NOT carried: the scroll-driven motion and the big
-   drop-in type. These pages are where somebody fills in a form or reads a count; the
-   landing's spectacle there would be a delay, and Impeccable's Operate floor applies once
-   the task starts. Red stays on hearts only. */
-.lxp{ position:relative; overflow-x:clip; background:var(--ag-gold-wash-2); color:var(--ag-ink) }
-.ag-main:has(.lxp) > .ag-foot{ margin-top:0 }
-.lxp-hero{ position:relative; padding:36px 0 72px; overflow:clip }
-.lxp-hero__in{ position:relative; z-index:1; box-sizing:content-box; max-width:680px; margin:0 auto; padding:0 var(--ag-sp-16) }
-.lxp-hero__in--wide{ max-width:1080px }
-.lxp-body{ position:relative; z-index:1; margin-top:-36px; padding-bottom:var(--ag-sp-28); background:var(--ag-gold-wash-2); border-radius:50% 50% 0 0 / 36px 36px 0 0 }
-.lxp .lxf{ padding-top:36px }
+/* ── The public pages /love-exchange leads to (.lxp) ──────────────────────────────────────────
+   Owner, 1 Dec 2026: "sleek, styled", white like every page, modelled on Nomba. Read as Nomba's
+   APP rather than its marketing site, which is what these pages are — places a person does one
+   thing. So: a compact left-aligned title (the app bar already says where you are, so a centred
+   poster headline repeating it is noise); one grey line of context, not a paragraph; records as
+   dense ROWS on hairlines — badge, title, one grey line, a value at the end — never a gallery of
+   cards with an empty picture area; trust carried by two small pills, said once, not on every
+   row; panels that are a soft near-white fill or a hairline, never both a fill and a shadow; one
+   green action per screen, full width on a phone. Style comes from the few things that carry
+   meaning: the coloured kind badges, the type, the figures. Earlier passes (landing colour bands,
+   then a centred white poster with a card grid) were rejected and are gone. */
+.lxp{ background:var(--ag-surface); color:var(--ag-ink); padding-bottom:var(--ag-sp-40) }
+.lxp-in{ box-sizing:content-box; max-width:720px; margin:0 auto; padding:0 var(--ag-sp-16) }
+.lxp-in--wide{ max-width:1040px }
 
-.lxp--gold .lxp-hero{ background:var(--ag-gold) }
-.lxp--mint .lxp-hero{ background:var(--ag-green-wash) }
-.lxp--leaf .lxp-hero{ background:var(--ag-green-light) }
-.lxp--green .lxp-hero{ background:var(--ag-green); color:var(--ag-surface) }
-.lxp--deep .lxp-hero{ background:var(--ag-green-deep); color:var(--ag-surface) }
+/* The title block. Every .lxp page uses it, either as .lxp-head or (the simpler pages) through
+   their existing .lxp-hero markup, which is styled identically below. */
+.lxp-head, .lxp-hero__in{ display:flex; flex-direction:column; align-items:flex-start; gap:var(--ag-sp-8); padding:28px 0 20px; text-align:left }
+.lxp-hero__in{ box-sizing:content-box; max-width:720px; margin:0 auto; padding-inline:var(--ag-sp-16) }
+.lxp-hero__in--wide{ max-width:1040px }
+.lxp-title, .lxp .lxp-hero .lxf__h1{ margin:0; font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-32); line-height:1.08; letter-spacing:-.02em; max-width:22ch; text-wrap:balance }
+.lxp-sub, .lxp-hero .lxf__lede{ margin:0; max-width:52ch; font-size:var(--ag-fs-15); line-height:1.55; color:var(--ag-ink-2) }
+.lxp-hero .lxf__meta{ color:var(--ag-ink-2) }
+.lxp-body > .lxf{ padding-top:8px }
+.lxp-head--need .lxk{ width:56px; height:56px; margin-bottom:4px }
 
-/* Display type as the landing sets it: tight, heavy, fixed per breakpoint. */
-.lxp .lxp-hero .lxf__h1{ font-size:var(--ag-fs-40); line-height:1.02; letter-spacing:-.025em; max-width:16ch }
-.lxp-hero .lxf__lede, .lxp-hero .lxf__meta{ color:inherit }
-.lxp-hero .lxf__lede{ max-width:40ch }
-.lxp-hero a{ color:inherit }
-.lxp-hero .lxf__state{ border-color:currentColor }
-.lxp--green .lxp-hero .lxf__link-ref, .lxp--deep .lxp-hero .lxf__link-ref{ color:var(--ag-ink) }
+/* Pills: the small trust facts, said once. */
+.lxp-pills{ display:flex; flex-wrap:wrap; gap:var(--ag-sp-8); margin:4px 0 0 }
+.lxp-pill{ display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 12px; border-radius:var(--ag-r-pill); background:var(--ag-ground); box-shadow:inset 0 0 0 1px var(--ag-line); font-size:var(--ag-fs-13-5); color:var(--ag-ink) }
+.lxp-pill--ok{ color:var(--ag-green-deep); font-weight:600 }
+.lxp-jump{ margin-top:var(--ag-sp-8) }
 
-/* The shapes: two per band, painted in the landing's pairs, turning slowly as they do there. */
-.lxp-shape{ position:absolute; z-index:0; display:block; width:88px; height:88px; pointer-events:none; animation:lxp-spin 24s linear infinite }
-.lxp-shape--a{ top:22px; right:max(16px, calc(50% - 400px)) }
-.lxp-shape--b{ bottom:30px; left:-30px; width:120px; height:120px; animation-direction:reverse; animation-duration:30s }
-.lxp--gold .lxp-shape--a{ background:var(--ag-green-light) } .lxp--gold .lxp-shape--b{ background:var(--ag-gold-wash-2) }
-.lxp--mint .lxp-shape--a{ background:var(--ag-gold) }        .lxp--mint .lxp-shape--b{ background:var(--ag-green-light) }
-.lxp--leaf .lxp-shape--a{ background:var(--ag-gold) }        .lxp--leaf .lxp-shape--b{ background:var(--ag-green-wash) }
-.lxp--green .lxp-shape--a{ background:var(--ag-gold) }       .lxp--green .lxp-shape--b{ background:var(--ag-green-light) }
-.lxp--deep .lxp-shape--a{ background:var(--ag-gold) }        .lxp--deep .lxp-shape--b{ background:var(--ag-green) }
-@keyframes lxp-spin{ to{ transform:rotate(360deg) } }
+/* The tools row: the station as a menu, the kinds as one scrolling row of chips beside it. */
+.lxp-tools{ display:flex; align-items:center; gap:var(--ag-sp-8); margin:0 0 var(--ag-sp-16) }
+.lxp-menu{ position:relative; flex:none }
+.lxp-menu > summary{ display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:0 12px 0 12px; border-radius:var(--ag-r-pill); box-shadow:inset 0 0 0 1px var(--ag-line-2); font-size:var(--ag-fs-14); font-weight:600; cursor:pointer; list-style:none; white-space:nowrap;
+  transition:transform var(--ag-dur-press) var(--ag-ease-out); -webkit-tap-highlight-color:transparent }
+.lxp-menu > summary::-webkit-details-marker{ display:none }
+.lxp-menu > summary::after{ content:""; width:6px; height:6px; margin:0 2px 0 4px; border:solid currentColor; border-width:0 1.75px 1.75px 0; transform:translateY(-2px) rotate(45deg) }
+.lxp-menu > summary:active{ transform:scale(.97) }
+.lxp-menu > summary:focus-visible{ outline:2px solid var(--ag-green); outline-offset:2px }
+/* The menu opens from its trigger, as a popover should — a short scale from the top-left. */
+.lxp-menu__list{ position:absolute; z-index:var(--ag-z-sticky); top:calc(100% + 6px); left:0; min-width:200px; margin:0; padding:6px; list-style:none; background:var(--ag-surface); border-radius:var(--ag-r-14); box-shadow:inset 0 0 0 1px var(--ag-line), var(--ag-sh-pop);
+  transform-origin:top left; transition:opacity 150ms var(--ag-ease-out), transform 150ms var(--ag-ease-out) }
+@starting-style{ .lxp-menu[open] .lxp-menu__list{ opacity:0; transform:scale(.97) } }
+.lxp-menu__list a{ display:flex; align-items:center; min-height:40px; padding:0 12px; border-radius:var(--ag-r-10); color:var(--ag-ink); text-decoration:none; font-size:var(--ag-fs-15) }
+.lxp-menu__list a[aria-current="true"]{ background:var(--ag-ground); font-weight:600 }
+.lxp-chips{ flex:1; min-width:0 }
+.lxp-chips ul{ display:flex; gap:6px; margin:0; padding:2px; list-style:none; overflow-x:auto; scrollbar-width:none; mask-image:linear-gradient(to right, black calc(100% - 24px), transparent) }
+.lxp-chips ul::-webkit-scrollbar{ display:none }
+.lxp-chips a{ display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border-radius:var(--ag-r-pill); color:var(--ag-ink-2); text-decoration:none; font-size:var(--ag-fs-14); white-space:nowrap;
+  box-shadow:inset 0 0 0 1px var(--ag-line);
+  transition:background-color 150ms ease, color 150ms ease, transform var(--ag-dur-press) var(--ag-ease-out); -webkit-tap-highlight-color:transparent }
+.lxp-chips a[aria-current="true"]{ background:var(--ag-ink); color:var(--ag-surface); font-weight:600; box-shadow:none }
+.lxp-chips a:active{ transform:scale(.97) }
 
-/* Surfaces on the cream: the landing's cards — white, rounder, lifted by its shadow, no rule. */
-.lxp .lxf__card, .lxp .lxf__need{ border:0; border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega) }
-.lxp .lxs-kpis{ border:0; border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega) }
-.lxp .lxf__empty{ border-radius:var(--ag-r-24); background:var(--ag-surface) }
-.lxp .lxf__filters a{ border-color:transparent; box-shadow:var(--ag-sh-float) }
-.lxp .lxf__filters a[aria-current="true"]{ border:2px solid var(--ag-ink); box-shadow:none }
-/* The landing's pill, on the house button. */
-.lxp .ag-btn{ border-radius:var(--ag-r-pill) }
-.lxp .ag-btn--primary{ min-height:52px; padding-inline:26px; box-shadow:0 14px 28px -12px color-mix(in srgb, var(--ag-green) 80%, transparent) }
-
-@media (min-width:600px){
-  .lxp-hero{ padding:56px 0 100px }
-  .lxp-body{ margin-top:-56px; border-radius:50% 50% 0 0 / 56px 56px 0 0 }
-  .lxp .lxf{ padding-top:48px }
-  .lxp .lxp-hero .lxf__h1{ font-size:var(--ag-fs-52) }
-  .lxp-shape--a{ width:120px; height:120px; top:34px }
-  .lxp-shape--b{ width:150px; height:150px; left:-86px; bottom:14px }
+/* The list: one hairline panel of rows, the way an app lists activity. */
+.lxp-tally{ margin:0 0 var(--ag-sp-8); font-size:var(--ag-fs-13-5); color:var(--ag-ink-2) }
+.lxp-tally strong{ color:var(--ag-ink) }
+.lxr{ margin:0; padding:0; list-style:none; border-radius:var(--ag-r-18); box-shadow:inset 0 0 0 1px var(--ag-line); overflow:hidden }
+.lxr li + li .lxr__row{ box-shadow:inset 0 1px 0 var(--ag-line-3) }
+.lxr__row{ display:flex; align-items:center; gap:var(--ag-sp-14); min-height:72px; padding:12px 14px 12px 16px; color:var(--ag-ink); text-decoration:none; transition:background-color 150ms ease; -webkit-tap-highlight-color:transparent }
+.lxr__row .lxk{ width:44px; height:44px }
+.lxr__main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px }
+/* Two lines, never an ellipsis: the title is the person's own words, and cutting it at "a family o…"
+   loses the one thing the row is for. */
+.lxr__t{ font-size:var(--ag-fs-16); font-weight:600; line-height:1.35; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.lxr__s{ font-size:var(--ag-fs-13-5); color:var(--ag-ink-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.lxr__end{ flex:none; display:inline-flex; align-items:center; gap:6px; color:var(--ag-ink-2); font-size:var(--ag-fs-13); font-variant-numeric:tabular-nums }
+.lxr__pill{ padding:3px 9px; border-radius:var(--ag-r-pill); background:var(--ag-green-wash); color:var(--ag-green-deep); font-weight:600 }
+.lxr__row:active{ background:var(--ag-ground) }
+.lxr__row:focus-visible{ outline:2px solid var(--ag-green); outline-offset:-2px; border-radius:var(--ag-r-14) }
+.lxp-empty{ margin:0; padding:28px 20px; border-radius:var(--ag-r-18); background:var(--ag-ground); font-size:var(--ag-fs-15); line-height:1.6; color:var(--ag-ink-2); text-align:center }
+/* The way out, as a row: the other thing somebody on this page might have come for. */
+.lxp-foot{ display:flex; align-items:center; justify-content:space-between; gap:var(--ag-sp-12); margin-top:var(--ag-sp-24); padding:16px; border-radius:var(--ag-r-18); background:var(--ag-ground); color:var(--ag-ink-2); text-decoration:none; font-size:var(--ag-fs-14) }
+.lxp-foot strong{ color:var(--ag-ink) }
+@media (hover:hover) and (pointer:fine){
+  .lxr__row:hover{ background:var(--ag-ground) }
+  .lxp-chips a:not([aria-current="true"]):hover{ color:var(--ag-ink); background:var(--ag-ground) }
+  .lxp-menu__list a:hover{ background:var(--ag-ground) }
+  .lxp-foot:hover{ color:var(--ag-ink) }
 }
-@media (max-width:599px){
-  /* On a phone the words run the full width, so the one shape kept is a corner showing past the
-     edge: present as colour, never behind a letter. */
-  .lxp-shape--a{ top:-34px; right:-34px; width:96px; height:96px }
-  .lxp .lxs-kpis{ grid-template-columns:repeat(2, 1fr) }
-  .lxp .lxs-kpi:last-child:nth-child(odd){ grid-column:1 / -1 }
-  .lxp-shape--b{ display:none }
-}
-@media (prefers-reduced-motion:reduce){ .lxp-shape{ animation:none } }
 
-/* ── A need's kind, as the landing draws a gift (love-exchange/_marks.twig) ─────────────────── */
+/* ── A need's kind badge (love-exchange/_marks.twig): the one colour on these pages ─────────── */
 .lxk{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:52px; height:52px }
 .lxk--gold{ background:var(--ag-gold); color:var(--ag-ink) }
 .lxk--green{ background:var(--ag-green); color:var(--ag-surface) }
 .lxk--leaf{ background:var(--ag-green-light); color:var(--ag-ink) }
 
-/* The count a giving page leads with, under the band's lede. */
-.lxp-count{ margin:6px 0 0; font-size:var(--ag-fs-15) }
-.lxp-count strong{ font-family:var(--ag-font-display); font-size:var(--ag-fs-24); font-weight:700; font-variant-numeric:lining-nums tabular-nums }
-
-/* ── Need cards (/love-exchange/needs): the giving-page card, without a photograph of anybody ─ */
-.lxc-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); gap:var(--ag-sp-16); margin:0; padding:0; list-style:none }
-.lxc{ display:flex; flex-direction:column; height:100%; overflow:hidden; background:var(--ag-surface); border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega); color:var(--ag-ink); text-decoration:none;
-  transition:transform var(--ag-dur-press) var(--ag-ease-out), box-shadow 200ms ease; -webkit-tap-highlight-color:transparent }
-.lxc:active{ transform:scale(.985) }
-.lxc:focus-visible{ outline:2px solid var(--ag-green); outline-offset:3px }
-/* The picture: the kind's badge on a field of its own family's wash, the way a card leads with an image. */
-.lxc__pic{ display:flex; align-items:center; justify-content:center; height:96px; background:var(--ag-gold-wash) }
-.lxc__pic--skill, .lxc__pic--food{ background:var(--ag-green-wash) }
-.lxc__pic--visit, .lxc__pic--word{ background:var(--ag-green-wash) }
-.lxc__pic .lxk{ width:60px; height:60px }
-.lxc__body{ flex:1; display:flex; flex-direction:column; gap:4px; padding:16px 18px 6px }
-.lxc__kind{ font-size:var(--ag-fs-13); color:var(--ag-ink-2) }
-.lxc__t{ font-size:var(--ag-fs-17); font-weight:700; line-height:1.35; text-wrap:pretty }
-.lxc__where{ font-size:var(--ag-fs-14); color:var(--ag-ink-2) }
-.lxc__check{ display:inline-flex; align-items:center; gap:6px; margin-top:6px; font-size:var(--ag-fs-13); font-weight:600; color:var(--ag-green-deep) }
-.lxc__foot{ display:flex; align-items:center; justify-content:space-between; gap:var(--ag-sp-12); margin:12px 18px 0; padding:12px 0 16px; border-top:1px solid var(--ag-line-3); font-size:var(--ag-fs-14) }
-.lxc__offers{ color:var(--ag-ink-2) }
-.lxc__offers strong{ color:var(--ag-ink) }
-.lxc__go{ display:inline-flex; align-items:center; gap:4px; font-weight:700; color:var(--ag-green-deep) }
-.lxc__go svg{ transition:transform 160ms var(--ag-ease-out) }
-@media (hover:hover) and (pointer:fine){
-  .lxc:hover{ box-shadow:var(--ag-sh-pop) }
-  .lxc:hover .lxc__go svg{ transform:translateX(3px) }
-}
-
-/* ── One need (/love-exchange/needs/{ref}): the story, and the action that stays in view ─────── */
-.lxn{ display:grid; grid-template-columns:1fr; gap:var(--ag-sp-24); align-items:start }
-.lxn > .lxf__ok, .lxn > .lxf__alt{ grid-column:1 / -1 }
+/* ── One need: the story beside the action ─────────────────────────────────────────────────── */
+.lxn{ display:grid; grid-template-columns:1fr; gap:var(--ag-sp-16); align-items:start }
+.lxn > .lxf__ok, .lxn > .lxp-back{ grid-column:1 / -1 }
 .lxn__main, .lxn__side{ display:flex; flex-direction:column; gap:var(--ag-sp-16); min-width:0 }
-.lxn__top{ display:flex; align-items:center; gap:var(--ag-sp-14) }
-.lxn__top > div{ display:flex; flex-direction:column; gap:4px }
-.lxn__checked{ display:inline-flex; align-items:center; gap:6px; margin:0; font-size:var(--ag-fs-14); font-weight:600; color:var(--ag-green-deep) }
-.lxn__checked svg{ flex:none }
-.lxn__offers{ margin:0; font-size:var(--ag-fs-15); line-height:1.55 }
-.lxn__h3{ margin:var(--ag-sp-8) 0 0; font-size:var(--ag-fs-15); font-weight:700 }
-/* How it works: an icon in a soft circle, a bold first clause, the rest plain. */
-.lxn__how{ display:flex; flex-direction:column; gap:var(--ag-sp-12); margin:0; padding:0; list-style:none }
-.lxn__how li{ display:grid; grid-template-columns:36px 1fr; gap:var(--ag-sp-12); align-items:start; font-size:var(--ag-fs-15); line-height:1.5 }
-.lxn__how li > svg{ box-sizing:border-box; width:36px; height:36px; padding:8px; border-radius:50%; background:var(--ag-green-wash); color:var(--ag-green-deep) }
-.lxn__how strong{ font-weight:700 }
-.lxn__how--row{ padding:18px 20px; background:var(--ag-surface); border-radius:var(--ag-r-24); box-shadow:var(--ag-sh-mega) }
-@media (min-width:720px){
-  .lxn__how--row{ display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--ag-sp-24) }
-  .lxn__how--row li{ grid-template-columns:1fr; gap:var(--ag-sp-8) }
+.lxp-panel{ padding:18px 18px 16px; border-radius:var(--ag-r-18); background:var(--ag-ground) }
+.lxp-h2{ margin:0 0 var(--ag-sp-12); font-size:var(--ag-fs-15); font-weight:700 }
+.lxp-steps{ display:flex; flex-direction:column; gap:10px; margin:0; padding:0; list-style:none }
+.lxp-steps li{ display:flex; align-items:center; gap:var(--ag-sp-12); font-size:var(--ag-fs-15) }
+.lxp-steps li > svg{ flex:none; box-sizing:border-box; width:34px; height:34px; padding:8px; border-radius:50%; background:var(--ag-surface); box-shadow:inset 0 0 0 1px var(--ag-line) }
+.lxp-share__links{ display:flex; flex-wrap:wrap; gap:var(--ag-sp-8); margin:0 }
+.lxp-share .lxp-h2{ margin-bottom:var(--ag-sp-10) }
+.lxp-promise{ display:flex; gap:8px; align-items:flex-start; margin:0; padding:0 4px; font-size:var(--ag-fs-13-5); line-height:1.5; color:var(--ag-ink-2) }
+.lxp-promise svg{ flex:none; margin-top:1px; color:var(--ag-green-deep) }
+.lxp-back{ display:inline-flex; align-items:center; gap:6px; justify-self:start; color:var(--ag-ink); font-weight:600; font-size:var(--ag-fs-15); text-decoration:none }
+.lxp-back svg{ transition:transform 160ms var(--ag-ease-out) }
+@media (hover:hover) and (pointer:fine){ .lxp-back:hover svg{ transform:translateX(3px) } }
+
+/* Cards on these pages: a hairline and a radius, no lift. */
+.lxp .lxf__card, .lxp .lxs-kpis{ border:1px solid var(--ag-line); border-radius:var(--ag-r-18); box-shadow:none }
+.lxp .lxf__card{ padding:20px }
+.lxp .ag-btn--primary{ min-height:48px }
+
+/* The two places that still say what happens next (Ask, Your request) — quiet fills, not boxes. */
+.lxn__how{ display:flex; flex-direction:column; gap:10px; margin:0; padding:16px 18px; list-style:none; border-radius:var(--ag-r-18); background:var(--ag-ground) }
+.lxn__how li{ display:flex; align-items:center; gap:var(--ag-sp-12); font-size:var(--ag-fs-15); line-height:1.45 }
+.lxn__how li > svg{ flex:none; box-sizing:border-box; width:34px; height:34px; padding:8px; border-radius:50%; background:var(--ag-surface); box-shadow:inset 0 0 0 1px var(--ag-line) }
+.lxn__next{ margin:var(--ag-sp-8) 0 0; padding:12px 14px; border-radius:var(--ag-r-14); background:var(--ag-ground); font-size:var(--ag-fs-15); line-height:1.55 }
+.lxt-plain{ margin:0; font-size:var(--ag-fs-15); line-height:1.6; color:var(--ag-ink-2) }
+
+@media (max-width:599px){
+  .lxp-jump, .lxp .lxf__go{ align-self:stretch; width:100% }
+  .lxp .lxs-kpis{ grid-template-columns:repeat(2, 1fr) }
+  .lxp .lxs-kpi:last-child:nth-child(odd){ grid-column:1 / -1 }
 }
-.lxn__share{ display:flex; flex-direction:column; gap:var(--ag-sp-8); padding:4px 4px 0 }
-.lxn__share .lxn__h3{ margin:0 }
-.lxn__share-links{ display:flex; flex-wrap:wrap; gap:var(--ag-sp-8); margin:0 }
-/* The promise: the guarantee a giving page puts beside its button, in this product's terms. */
-.lxn__promise{ padding:16px 18px; border-radius:var(--ag-r-18); background:var(--ag-green-wash) }
-.lxn__promise-t{ display:flex; align-items:center; gap:8px; margin:0 0 8px; font-size:var(--ag-fs-15); font-weight:700; color:var(--ag-green-deep) }
-.lxn__promise ul{ display:flex; flex-direction:column; gap:6px; margin:0; padding:0 0 0 18px; font-size:var(--ag-fs-14); line-height:1.5 }
-.lxn__next{ margin:var(--ag-sp-8) 0 0; padding:12px 14px; border-radius:var(--ag-r-14); background:var(--ag-gold-wash); font-size:var(--ag-fs-15); line-height:1.55 }
-/* The band's jump to the form: only where the form is below the fold, i.e. one column. */
-.lxp-hero__cta{ align-self:flex-start; margin-top:var(--ag-sp-8) }
+@media (min-width:600px){
+  .lxp-head, .lxp-hero__in{ padding-top:44px; padding-bottom:24px }
+  .lxp-title, .lxp .lxp-hero .lxf__h1{ font-size:var(--ag-fs-40) }
+}
 @media (min-width:900px){
-  .lxn{ grid-template-columns:minmax(0, 1fr) 380px; gap:var(--ag-sp-28) }
-  .lxn__side{ position:sticky; top:var(--ag-sp-24) }
-  .lxp-hero__cta{ display:none }
+  .lxn{ grid-template-columns:minmax(0, 1fr) 380px; gap:var(--ag-sp-24) }
+  .lxn__side{ position:sticky; top:var(--ag-sp-24); grid-row:1 / span 2; grid-column:2 }
+  .lxn__main{ grid-column:1 }
+  .lxp-jump{ display:none }
 }
-.lxt-plain{ margin:0; font-size:var(--ag-fs-16); line-height:1.6 }
+@media (prefers-reduced-motion:reduce){
+  .lxp-menu__list, .lxp-chips a, .lxp-menu > summary, .lxp-back svg{ transition:none }
+  .lxp-chips a:active, .lxp-menu > summary:active{ transform:none }
+}

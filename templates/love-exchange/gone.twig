@@ -9,12 +9,9 @@
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-marks.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/love-exchange-flows.css') }}">{% endblock %}
 
 {% block content %}
-{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
-   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
-<div class="lxp lxp--mint">
+{# White, as every page is, in the Love Exchange public layout (.lxp, love-exchange-flows.css). #}
+<div class="lxp">
   <header class="lxp-hero">
-    <span class="lxp-shape lxp-shape--a lx-m-cookie" aria-hidden="true"></span>
-    <span class="lxp-shape lxp-shape--b lx-m-clover" aria-hidden="true"></span>
     <div class="lxf__head lxp-hero__in">
     {% if closed_words|default(null) %}
       <h1 class="lxf__h1">{{ 'Needs are not public yet'|trans }}</h1>

@@ -14,15 +14,12 @@
 
 {% block content %}
 {% import 'love-exchange/_marks.twig' as lxm %}
-{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
-   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
-<div class="lxp lxp--mint">
+{# White, as every page is, in the Love Exchange public layout (.lxp, love-exchange-flows.css). #}
+<div class="lxp">
   <header class="lxp-hero">
-    <span class="lxp-shape lxp-shape--a lx-m-sunny" aria-hidden="true"></span>
-    <span class="lxp-shape lxp-shape--b lx-m-clover" aria-hidden="true"></span>
     <div class="lxf__head lxp-hero__in">
     <h1 class="lxf__h1">{{ 'Ask for help, privately'|trans }}</h1>
-    <p class="lxf__lede">{{ 'Only your Love Station sees your name and number.'|trans }}</p>
+    <p class="lxf__lede">{{ 'Tell your Love Station what you need.'|trans }}</p>
     </div>
   </header>
   <div class="lxp-body">
@@ -30,10 +27,10 @@
 
   {# What happens after pressing the button, before the form asks for anything: somebody asking for
      help decides whether to continue on exactly this, and uncertainty is what stops them. #}
-  <ol class="lxn__how lxn__how--row" role="list" aria-label="{{ 'What happens'|trans }}">
-    <li>{{ lxm.icon('lock', 18) }}<span><strong>{{ 'You ask, privately.'|trans }}</strong> {{ 'Only your station sees your name and number.'|trans }}</span></li>
-    <li>{{ lxm.icon('people', 18) }}<span><strong>{{ 'A coordinator meets you.'|trans }}</strong> {{ 'Somebody who lives near you calls, meets you and checks it in person.'|trans }}</span></li>
-    <li>{{ lxm.icon('home', 18) }}<span><strong>{{ 'Neighbours offer.'|trans }}</strong> {{ 'Your need is shown without your name, and you collect at the station.'|trans }}</span></li>
+  <ol class="lxn__how" role="list" aria-label="{{ 'What happens'|trans }}">
+    <li>{{ lxm.icon('lock', 18) }}<span>{{ 'Only your station sees your name and number'|trans }}</span></li>
+    <li>{{ lxm.icon('people', 18) }}<span>{{ 'A coordinator who lives near you meets you'|trans }}</span></li>
+    <li>{{ lxm.icon('home', 18) }}<span>{{ 'Neighbours offer, and you collect at the station'|trans }}</span></li>
   </ol>
 
   <section class="lxf__card" aria-labelledby="lxfAsk">

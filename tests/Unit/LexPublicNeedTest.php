@@ -67,9 +67,9 @@ final class LexPublicNeedTest extends TestCase
         $this->assertSame(2, (int) $list[0]->offers, 'a released offer is no longer coming');
         $this->assertSame(2, (int) Needs::publicNeed($ref)->offers);
 
-        foreach (['/love-exchange/needs', '/love-exchange/needs/' . $ref] as $path) {
+        foreach (['/love-exchange/needs' => '2 offered', '/love-exchange/needs/' . $ref => '2 neighbours have offered'] as $path => $said) {
             $page = (string) $this->get($path)->getBody();
-            $this->assertStringContainsString('neighbours have offered', $page, $path);
+            $this->assertStringContainsString($said, $page, $path);
             foreach (['Tunde', 'Chioma', 'Musa', 'Adaeze', '0809', '0803'] as $private) $this->assertStringNotContainsString($private, $page, $path . ': ' . $private);
         }
     }
@@ -77,7 +77,7 @@ final class LexPublicNeedTest extends TestCase
     public function test_nobody_yet_is_an_invitation_not_a_zero(): void
     {
         [, $ref] = $this->published();
-        $this->assertStringContainsString('Be the first to offer', (string) $this->get('/love-exchange/needs')->getBody());
-        $this->assertStringContainsString('Yours would be the first', (string) $this->get('/love-exchange/needs/' . $ref)->getBody());
+        $this->assertStringNotContainsString('offered', (string) $this->get('/love-exchange/needs')->getBody(), 'the row says nothing rather than "0 offered"');
+        $this->assertStringContainsString('Be the first to offer', (string) $this->get('/love-exchange/needs/' . $ref)->getBody());
     }
 }

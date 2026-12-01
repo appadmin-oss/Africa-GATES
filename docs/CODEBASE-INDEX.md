@@ -2479,20 +2479,23 @@ it:
 - **The visually-hidden class on the public shell is `.ag-sr`.** `.sr-only` lives only in the judge
   console's `a11y.css`, so on these pages it hid nothing: the queue's "Note" labels had been showing.
 
-**The public pages carry the landing's world (owner, 1 Dec 2026).** What is needed, a need, Ask,
-Request sent, Your request, Exchange (and its email answers), Transparency and the not-found page
-wrap their content in `.lxp lxp--{tone}`:
-- a colour band whose curved edge the cream body rises over, in the tone of that page's card on
-  `/love-exchange`: gold (give), mint (need help), leaf (your request), green (exchange), and deep
-  green (transparency, matching "Checked by people who live there");
-- the landing's shapes, as masks from **`love-exchange-marks.css`**. The masks were moved out of
-  `love-exchange.css` into that shared sheet, so the landing and these pages draw one copy of each
-  path;
-- display type, the pill buttons and the white lifted cards on cream.
-
-The landing's scroll-driven motion and drop-in type are deliberately NOT carried: these pages are
-where somebody fills in a form or reads a count. The pages are colour tier 2, as the landing is.
-The `/stations` console keeps the plain document style: it is a staff tool, not part of this world.
+**The public pages are white, sleek and styled, modelled on Nomba's APP (owner, 1 Dec 2026).** What is
+needed, a need, Ask, Request sent, Your request, Exchange, Transparency and the not-found page sit in
+`.lxp`.
+- A compact, left-aligned title and one grey line of context. The app bar already names the page, so a
+  centred poster headline repeating it was noise.
+- The needs list is ONE hairline panel of rows, like an app's activity list: kind badge, the person's own
+  words (two lines, never an ellipsis), "station · kind", then at the end the freshness ("2d") or
+  "2 offered".
+- The station filter is a `<details>` menu; the kinds are one row of chips. Two scrolling rows of chips
+  read as clutter.
+- "Checked in person" is said ONCE, as a pill on the need page. It was on every card, eleven times, about
+  a list where every item is checked by definition.
+- Soft panels use the near-white `ground`, never the beige `tint`. Cards are a hairline with no lift.
+  There is one green action per screen, full width on a phone.
+- Style comes from what carries meaning: the coloured kind badges, the type and the figures.
+- Two earlier passes were rejected and removed: the landing's colour bands with turning shapes, then a
+  centred white poster over a grid of picture cards.
 
 **Smarter, on the model of a giving page (owner, 1 Dec 2026: "like GoFundMe").** Research behind it:
 - people in a hard moment stop where they can't see what happens next;

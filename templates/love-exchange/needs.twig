@@ -13,76 +13,71 @@
 
 {% block content %}
 {% import 'love-exchange/_marks.twig' as lxm %}
-{# The landing's visual world carried onto the page it leads to: a colour band in the tone of
-   this page's card on /love-exchange, the landing's own shapes, the cream ground below. #}
-<div class="lxp lxp--gold">
-  <header class="lxp-hero">
-    <span class="lxp-shape lxp-shape--a lx-m-clover" aria-hidden="true"></span>
-    <span class="lxp-shape lxp-shape--b lx-m-cookie" aria-hidden="true"></span>
-    <div class="lxf__head lxp-hero__in lxp-hero__in--wide">
-    <h1 class="lxf__h1">{{ 'What is needed'|trans }}</h1>
-    <p class="lxf__lede">{{ 'Every need here was checked in person by a Love Station near the person. Offer what fits; the hand-over happens at the station.'|trans }}</p>
-    {% if needs %}
-      {# The count a giving page leads with, in words: how much is waiting and how widely. #}
-      {% set _st = [] %}{% for n in needs %}{% if n.station not in _st %}{% set _st = _st|merge([n.station]) %}{% endif %}{% endfor %}
-      <p class="lxp-count"><strong>{{ needs|length }}</strong> {{ needs|length == 1 ? 'need waiting'|trans : 'needs waiting'|trans }} · {{ _st|length == 1 ? 'at 1 Love Station'|trans : 'across %n% Love Stations'|trans({'%n%': _st|length}) }}</p>
-    {% endif %}
+{#
+  Read the way a banking app reads its activity (owner, 1 Dec 2026: "sleek, styled", modelled on
+  Nomba): a compact title, one line of context, the filters as one quiet row, then a single list of
+  rows — badge, title, one grey line, a value at the end. Every need here was checked in person,
+  so that is said once at the top rather than on every row; the row's end carries the one thing
+  that differs between needs: how fresh it is, and whether anybody has offered.
+#}
+{% set _here = null %}{% for s in stations %}{% if s.slug == station %}{% set _here = s %}{% endif %}{% endfor %}
+{% set _st = [] %}{% for n in needs %}{% if n.station not in _st %}{% set _st = _st|merge([n.station]) %}{% endif %}{% endfor %}
+<div class="lxp">
+  <div class="lxp-in">
+    <header class="lxp-head">
+      <h1 class="lxp-title">{{ 'What is needed'|trans }}</h1>
+      <p class="lxp-sub">{{ 'Each need was checked in person by a Love Station. You hand over at the station, never at a door.'|trans }}</p>
+    </header>
+
+    <div class="lxp-tools">
+      {# The station is a menu (eight names would be a second scrolling row); the kind stays a row
+         of chips because it is the filter people actually reach for. #}
+      <details class="lxp-menu">
+        <summary>{{ lxm.icon('home', 16) }}<span>{{ _here ? _here.name : 'All stations'|trans }}</span></summary>
+        <ul class="lxp-menu__list" role="list">
+          <li><a href="{{ lxf_base }}{% if kind %}?kind={{ kind|url_encode }}{% endif %}"{% if not station %} aria-current="true"{% endif %}>{{ 'All stations'|trans }}</a></li>
+          {% for s in stations %}
+            <li><a href="{{ lxf_base }}?station={{ s.slug|url_encode }}{% if kind %}&amp;kind={{ kind|url_encode }}{% endif %}"{% if station == s.slug %} aria-current="true"{% endif %}>{{ s.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </details>
+      <nav class="lxp-chips" aria-label="{{ 'Filter by kind of help'|trans }}">
+        <ul role="list">
+          <li><a href="{{ lxf_base }}{% if station %}?station={{ station|url_encode }}{% endif %}"{% if not kind %} aria-current="true"{% endif %}>{{ 'All'|trans }}</a></li>
+          {% for k, label in kinds %}
+            <li><a href="{{ lxf_base }}?kind={{ k|url_encode }}{% if station %}&amp;station={{ station|url_encode }}{% endif %}"{% if kind == k %} aria-current="true"{% endif %}>{{ label|trans }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
     </div>
-  </header>
-  <div class="lxp-body">
-<div class="lxf lxf--wide">
 
-  <nav aria-label="{{ 'Filter by station'|trans }}">
-    <ul class="lxf__filters" role="list">
-      <li><a href="{{ lxf_base }}{% if kind %}?kind={{ kind|url_encode }}{% endif %}"{% if not station %} aria-current="true"{% endif %}>{{ 'All stations'|trans }}</a></li>
-      {% for s in stations %}
-        <li><a href="{{ lxf_base }}?station={{ s.slug|url_encode }}{% if kind %}&amp;kind={{ kind|url_encode }}{% endif %}"{% if station == s.slug %} aria-current="true"{% endif %}>{{ s.name }}</a></li>
-      {% endfor %}
-    </ul>
-  </nav>
-  <nav aria-label="{{ 'Filter by kind of help'|trans }}">
-    <ul class="lxf__filters" role="list">
-      <li><a href="{{ lxf_base }}{% if station %}?station={{ station|url_encode }}{% endif %}"{% if not kind %} aria-current="true"{% endif %}>{{ 'Any help'|trans }}</a></li>
-      {% for k, label in kinds %}
-        <li><a href="{{ lxf_base }}?kind={{ k|url_encode }}{% if station %}&amp;station={{ station|url_encode }}{% endif %}"{% if kind == k %} aria-current="true"{% endif %}>{{ label|trans }}</a></li>
-      {% endfor %}
-    </ul>
-  </nav>
+    {% if closed_words|default(null) %}
+      {# Phase 0: requests are received and checked, nothing is published. Said, never an empty list. #}
+      <p class="lxp-empty">{{ closed_words }}</p>
+    {% elseif needs %}
+      <p class="lxp-tally"><strong>{{ needs|length }}</strong> {{ needs|length == 1 ? 'need waiting'|trans : 'needs waiting'|trans }}{% if not _here %} · {{ _st|length == 1 ? '1 station'|trans : '%n% stations'|trans({'%n%': _st|length}) }}{% endif %}</p>
+      <ul class="lxr" role="list">
+        {% for n in needs %}
+          <li><a class="lxr__row" href="/love-exchange/needs/{{ n.ref|url_encode }}">
+            {{ lxm.kind(n.kind, 20) }}
+            <span class="lxr__main">
+              <span class="lxr__t">{{ n.summary }}</span>
+              <span class="lxr__s">{{ n.station }} · {{ (kinds[n.kind] ?? n.kind)|trans }}</span>
+            </span>
+            <span class="lxr__end">
+              {% if n.offers|default(0) > 0 %}<span class="lxr__pill">{{ '%n% offered'|trans({'%n%': n.offers}) }}</span>{% elseif n.published_at %}<span class="lxr__ago">{{ n.published_at|ago }}</span>{% endif %}
+              {{ lxm.icon('chevron', 16, 2.2) }}
+            </span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="lxp-empty">
+        {% if station or kind %}{{ 'Nothing checked matches that yet.'|trans }} <a href="{{ lxf_base }}">{{ 'See every need'|trans }}</a>{% else %}{{ 'No needs are waiting right now. Every one here has been checked in person first, so this list grows as the stations meet people.'|trans }}{% endif %}
+      </p>
+    {% endif %}
 
-  {% if closed_words|default(null) %}
-    {# Phase 0: requests are received and checked, nothing is published. Said, never an empty list. #}
-    <p class="lxf__empty">{{ closed_words }}</p>
-  {% elseif needs %}
-    {#
-      A card per need, read the way a giving page's card is read: the picture (here the kind, as
-      the landing draws a gift), the title in the person's own words, where, how fresh the check
-      is, and whether anybody has stepped forward yet. The count is a number of offers, never who.
-    #}
-    <ul class="lxc-grid" role="list">
-      {% for n in needs %}
-        <li><a class="lxc" href="/love-exchange/needs/{{ n.ref|url_encode }}">
-          <span class="lxc__pic lxc__pic--{{ n.kind }}">{{ lxm.kind(n.kind, 26) }}</span>
-          <span class="lxc__body">
-            <span class="lxc__kind">{{ (kinds[n.kind] ?? n.kind)|trans }}</span>
-            <span class="lxc__t">{{ n.summary }}</span>
-            <span class="lxc__where">{{ n.station }}, {{ n.area }}</span>
-            <span class="lxc__check">{{ lxm.icon('check', 14, 2.6) }}{{ n.published_at ? 'Checked in person · %ago%'|trans({'%ago%': n.published_at|ago}) : 'Checked in person'|trans }}</span>
-          </span>
-          <span class="lxc__foot">
-            <span class="lxc__offers">{% if n.offers|default(0) > 0 %}<strong>{{ n.offers }}</strong> {{ n.offers == 1 ? 'neighbour has offered'|trans : 'neighbours have offered'|trans }}{% else %}{{ 'Be the first to offer'|trans }}{% endif %}</span>
-            <span class="lxc__go">{{ 'Offer'|trans }}{{ lxm.icon('arrow', 14, 2.4) }}</span>
-          </span>
-        </a></li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="lxf__empty">
-      {% if station or kind %}{{ 'Nothing checked matches that yet.'|trans }} <a href="{{ lxf_base }}">{{ 'See every need'|trans }}</a>{% else %}{{ 'No needs are waiting right now. Every one here has been checked in person first, so this list grows as the stations meet people.'|trans }}{% endif %}
-    </p>
-  {% endif %}
-
-  <p class="lxf__meta">{{ 'Need help yourself?'|trans }} <a href="/love-exchange/ask">{{ 'Ask privately'|trans }}</a></p>
-</div>
+    <a class="lxp-foot" href="/love-exchange/ask"><span><strong>{{ 'Need help yourself?'|trans }}</strong> {{ 'Ask privately. Only your station sees your name.'|trans }}</span>{{ lxm.icon('chevron', 16, 2.2) }}</a>
   </div>
 </div>
 {% endblock %}
