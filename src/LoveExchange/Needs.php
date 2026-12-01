@@ -298,6 +298,23 @@ final class Needs
         return [false, 'Only a request waiting for its check can be checked.'];
     }
 
+    /**
+     * Every step Rules::stepsFor() asked for is approved: publish. Called by Rules::approve()
+     * inside its transaction and nowhere else — "who may publish: the system, and only once
+     * every required step is approved" (plan §3.4). False when the need moved meanwhile.
+     */
+    public static function publishApproved(int $needId, string $actor): bool
+    {
+        $n = DB::table(Tables::NEEDS)->where('id', $needId)->first();
+        if (!$n || $n->status !== self::ST_FIRST) return false;
+        $now = Carbon::now()->toDateTimeString();
+        $pub = self::publication($n, $now);
+        $done = DB::table(Tables::NEEDS)->where('id', $needId)->where('status', self::ST_FIRST)
+            ->update(['status' => self::ST_CHECKED, 'second_check_subject' => $actor, 'second_check_at' => $now, 'updated_at' => $now] + $pub) > 0;
+        if ($done) self::event($n, 'need.published', self::ST_FIRST, self::ST_CHECKED, $actor, '', ['public_ref' => $pub['public_ref'] ?? null]);
+        return $done;
+    }
+
     /** @return array{0:bool,1:string} */
     public static function decline(int $needId, string $reason, ?string $actor = null): array
     {
@@ -385,8 +402,9 @@ final class Needs
     }
 
         /** The station accepts one offer: the need is matched and stops taking offers. @return array{0:bool,1:string} */
-    public static function accept(int $offerId, int $adminId): array
+    public static function accept(int $offerId, int|string $who): array
     {
+        [$actor, $adminId] = is_int($who) ? [self::staff($who), $who] : [$who, null];
         $o = DB::table(Tables::OFFERS)->where('id', $offerId)->first();
         if (!$o || $o->status !== 'offered') return [false, 'Only a new offer can be accepted.'];
         if (!Operations::open()) return [false, 'Offers are accepted once full operations are on.'];
@@ -394,22 +412,25 @@ final class Needs
         $claimed = DB::table(Tables::NEEDS)->where('id', $o->need_id)->where('status', self::ST_CHECKED)
             ->update(['status' => self::ST_MATCHED, 'updated_at' => $now]) > 0;
         if (!$claimed) return [false, 'This need is not open any more — another offer may have been accepted.'];
-        DB::table(Tables::OFFERS)->where('id', $offerId)->update(['status' => 'accepted', 'accepted_at' => $now, 'decided_by' => $adminId]);
-        self::event((object) ['id' => (int) $o->need_id], 'need.matched', self::ST_CHECKED, self::ST_MATCHED, self::staff($adminId), '', ['offer' => (string) $o->ref]);
+        DB::table(Tables::OFFERS)->where('id', $offerId)->update(['status' => 'accepted', 'accepted_at' => $now, 'decided_by' => $adminId]
+            + (SchemaHas::column(Tables::OFFERS, 'decided_subject') ? ['decided_subject' => $actor] : []));
+        self::event((object) ['id' => (int) $o->need_id], 'need.matched', self::ST_CHECKED, self::ST_MATCHED, $actor, '', ['offer' => (string) $o->ref]);
         return [true, 'Accepted. Call the giver and the person who asked to arrange the hand-over at the station.'];
     }
 
     /** An accepted offer fell through: back to the queue, and the need opens again. @return array{0:bool,1:string} */
-    public static function release(int $offerId, int $adminId): array
+    public static function release(int $offerId, int|string $who): array
     {
+        [$actor, $adminId] = is_int($who) ? [self::staff($who), $who] : [$who, null];
         $o = DB::table(Tables::OFFERS)->where('id', $offerId)->first();
         if (!$o || $o->status !== 'accepted') return [false, 'Only an accepted offer can be released.'];
         $now = Carbon::now()->toDateTimeString();
         $reopened = DB::table(Tables::NEEDS)->where('id', $o->need_id)->where('status', self::ST_MATCHED)
             ->update(['status' => self::ST_CHECKED, 'updated_at' => $now]) > 0;
         if (!$reopened) return [false, 'The need has moved on — it is no longer waiting for this gift.'];
-        DB::table(Tables::OFFERS)->where('id', $offerId)->update(['status' => 'released', 'decided_by' => $adminId]);
-        self::event((object) ['id' => (int) $o->need_id], 'need.reopened', self::ST_MATCHED, self::ST_CHECKED, self::staff($adminId), '', ['offer' => (string) $o->ref]);
+        DB::table(Tables::OFFERS)->where('id', $offerId)->update(['status' => 'released', 'decided_by' => $adminId]
+            + (SchemaHas::column(Tables::OFFERS, 'decided_subject') ? ['decided_subject' => $actor] : []));
+        self::event((object) ['id' => (int) $o->need_id], 'need.reopened', self::ST_MATCHED, self::ST_CHECKED, $actor, '', ['offer' => (string) $o->ref]);
         return [true, 'Released. The need is open to offers again.'];
     }
 
@@ -474,7 +495,7 @@ final class Needs
      *
      * @return array{0:bool,1:string}
      */
-    public static function categorise(int $needId, string $category, string $urgency, ?int $valueMinor, ?string $actor = null): array
+    public static function categorise(int $needId, string $category, string $urgency, ?int $valueMinor, ?string $actor = null, ?bool $highRisk = null): array
     {
         if (!isset(self::CATEGORIES[$category])) return [false, 'Choose Survival, Livelihood or Learning.'];
         if (!isset(self::URGENCIES[$urgency])) return [false, 'Choose how urgent it is.'];
@@ -484,11 +505,18 @@ final class Needs
         if (in_array($n->status, [self::ST_CLOSED, self::ST_DECLINED, self::ST_WITHDRAWN], true)) return [false, 'A finished request is not re-categorised.'];
         $currency = (string) (DB::table(Tables::STATIONS . ' as s')->join(Tables::REGIONS . ' as r', 'r.id', '=', 's.region_id')
             ->where('s.id', (int) $n->station_id)->value('r.currency') ?: 'NGN');
+        // Once any step is approved, the value and risk that decided WHO approves are fixed —
+        // during approval and after it: raising them would leave a need approved below its threshold.
+        if (SchemaHas::table(Tables::APPROVALS) && DB::table(Tables::APPROVALS)->where('need_id', $needId)->exists()
+            && ((int) ($n->value_minor ?? 0) !== (int) ($valueMinor ?? 0) || ($highRisk !== null && (bool) ($n->high_risk ?? 0) !== $highRisk))) {
+            return [false, 'Approval has started, so the estimate and the risk are fixed. Decline it and register it again if they were wrong.'];
+        }
         DB::table(Tables::NEEDS)->where('id', $needId)->update(['category' => $category, 'urgency' => $urgency,
             'value_minor' => $valueMinor, 'currency' => $valueMinor === null ? null : $currency,
-            'updated_at' => Carbon::now()->toDateTimeString()]);
+            'updated_at' => Carbon::now()->toDateTimeString()]
+            + ($highRisk !== null && SchemaHas::column(Tables::NEEDS, 'high_risk') ? ['high_risk' => $highRisk ? 1 : 0] : []));
         self::event($n, 'need.categorised', (string) $n->status, (string) $n->status, $actor, '',
-            ['category' => $category, 'urgency' => $urgency, 'value_minor' => $valueMinor]);
+            ['category' => $category, 'urgency' => $urgency, 'value_minor' => $valueMinor, 'high_risk' => $highRisk === null ? null : (int) $highRisk]);
         return [true, 'Categorised.'];
     }
 

@@ -45,7 +45,11 @@ final class Receivers
     {
         $key = self::phoneKey($phone);
         $now = Carbon::now()->toDateTimeString();
-        $row = DB::table(Tables::RECEIVERS)->where('phone_key', $key)->orderBy('id')->first(['id', 'email']);
+        $row = DB::table(Tables::RECEIVERS)->where('phone_key', $key)->orderBy('id')->first();
+        // A receiver staff merged into another is found as the one it became.
+        for ($hop = 0; $row && ($row->merged_into ?? null) !== null && $hop < 5; $hop++) {
+            $row = DB::table(Tables::RECEIVERS)->where('id', (int) $row->merged_into)->first();
+        }
         if ($row) {
             if ($email !== '' && ($row->email === null || $row->email === '')) {
                 DB::table(Tables::RECEIVERS)->where('id', (int) $row->id)->update(['email' => $email, 'updated_at' => $now]);
@@ -63,5 +67,56 @@ final class Receivers
         ]);
         Events::record('receiver', $lex, 'receiver.registered', null, 'known', $registeredBy ?? 'receiver', '', ['channel' => $channel]);
         return $id;
+    }
+
+    /** A name as a match key: letters and digits only, words sorted, so "Okafor Adaeze" meets "Adaeze  Okafor". */
+    public static function nameKey(string $name): string
+    {
+        $words = preg_split('/\s+/u', trim(mb_strtolower((string) preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $name)))) ?: [];
+        $words = array_values(array_filter($words, static fn ($w) => $w !== ''));
+        sort($words);
+        return implode(' ', $words);
+    }
+
+    /**
+     * Receivers at this station who may be one person: the same name, different records (the same
+     * phone is already one receiver). Staff decide — the system never joins two people silently.
+     *
+     * @return list<list<object>> groups of two or more, oldest first
+     */
+    public static function duplicates(int $stationId): array
+    {
+        $by = [];
+        foreach (DB::table(Tables::RECEIVERS)->where('station_id', $stationId)->whereNull('merged_into')->orderBy('id')->get() as $r) {
+            $k = self::nameKey((string) $r->name);
+            if ($k !== '') $by[$k][] = $r;
+        }
+        return array_values(array_filter($by, static fn ($g) => count($g) > 1));
+    }
+
+    /**
+     * Merge $dropId into $keepId: every need moves to the kept receiver, and the dropped row is
+     * KEPT, marked merged_into, so its LEX-RCV id still resolves and the history still reads.
+     *
+     * @return array{0:bool,1:string}
+     */
+    public static function merge(int $keepId, int $dropId, int $stationId, string $actor): array
+    {
+        if ($keepId === $dropId) return [false, 'Choose two different records.'];
+        $keep = DB::table(Tables::RECEIVERS)->where('id', $keepId)->first();
+        $drop = DB::table(Tables::RECEIVERS)->where('id', $dropId)->first();
+        if (!$keep || !$drop || $keep->merged_into !== null || $drop->merged_into !== null) return [false, 'One of those records has already been merged.'];
+        if ((int) $keep->station_id !== $stationId || (int) $drop->station_id !== $stationId) return [false, 'Both records must belong to this station.'];
+        $now = Carbon::now()->toDateTimeString();
+        $moved = DB::transaction(static function () use ($keep, $drop, $now, $actor): int {
+            $n = DB::table(Tables::NEEDS)->where('receiver_id', (int) $drop->id)->update(['receiver_id' => (int) $keep->id]);
+            DB::table(Tables::RECEIVERS)->where('id', (int) $drop->id)->update(['merged_into' => (int) $keep->id, 'merged_at' => $now, 'merged_by' => $actor]);
+            if (($keep->email ?? null) === null && ($drop->email ?? null) !== null) {
+                DB::table(Tables::RECEIVERS)->where('id', (int) $keep->id)->update(['email' => $drop->email, 'updated_at' => $now]);
+            }
+            Events::record('receiver', (string) $drop->lex_id, 'receiver.merged', 'known', 'merged', $actor, '', ['into' => (string) $keep->lex_id, 'needs' => $n]);
+            return $n;
+        });
+        return [true, $drop->lex_id . ' merged into ' . $keep->lex_id . ($moved > 0 ? ' (' . $moved . ' request' . ($moved === 1 ? '' : 's') . ' moved).' : '.')];
     }
 }

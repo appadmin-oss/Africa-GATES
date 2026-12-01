@@ -2369,6 +2369,20 @@ people; the person who registered a need never approves it alone. Staff register
 (consent in the person's words) and NOMINATIONS (the nominator recorded, `consent_at` NULL, no check
 until `Needs::consent()`). `LexStationsTest` is the done-means; each rule was broken and named.
 
+**Rules and verification (Phase 2, 1 Dec 2026).** `Rules` is the one resolver. `stepsFor()`: up to ₦10,000,
+an Assistant Station Manager; up to ₦100,000, a Station Manager; above that, Manager → Director → Finance; and a
+Safeguarding step for anything high-risk or any money. `verify()` records the 5-test form in `lx_verifications`;
+any fail declines the need, with the note as the reason. `approve()` writes one `lx_approvals` row per step, with
+UNIQUE (need, step), and the last step publishes the need (`Needs::publishApproved`). Duties are checked in
+`mayApprove()`: a person never approves what they registered or verified, and never two steps of one need.
+Approval waits for categorisation. The estimate and the risk are fixed once any step is approved. The Director
+never hands over what they approved. `hoursLeft()` is the 48-hour clock, and overdue needs list first. Offers are
+accepted and released from /stations, recorded as `decided_subject`. Stations have hours, a staff-only
+collection point, and a collection message the receiver reads on their link. Duplicate receivers (same name,
+different phone) are merged by a manager: the merged record is kept and its phone finds the kept one. The
+admin console's `check` is the host's own path and does not go through `Rules`. Migration
+`2027_06_18_lx_rules.php`.
+
 **Rehearsed moves.** `LexExportRoundTripTest` exports, empties, imports and compares every
 table's SHA-256. `LexModuleMigrationTest` runs the migration over the old `gates_lx_*` names with
 rows in them, which the harness (an empty database) otherwise never does. The ref-width repair

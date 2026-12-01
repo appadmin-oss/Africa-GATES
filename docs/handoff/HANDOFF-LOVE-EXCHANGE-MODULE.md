@@ -218,9 +218,18 @@ production still publishes needs and takes offers. `/lovex` 301s to `/love-excha
 - Tests: `LexStationsTest` (10). Every rule was broken on purpose and named its break; the read-only rule needed
   an auditor who also manages a station to be caught. Plus a roles case in `LoveExchangeAdminTest`.
 
-**Not in it yet (plan §7, Phase 2 onwards):**
-- The 5-test verification form, the approvals table with the full threshold resolver, and the 48-hour clock.
-- Accepting offers from `/stations` (still `/admin/love-exchange`, and only with full operations on).
-- Station hours and the collection point, and the read-only Auditor's whole-programme view (they see station by
-  station today).
-- Duplicate receivers are matched by phone only; the merge screen is still to come.
+**Phase 2, also 1 Dec 2026:**
+- **Done:**
+  - The 5-test verification form.
+  - `Rules`: the threshold resolver and `lx_approvals`.
+  - The 48-hour clock.
+  - Accepting and releasing offers from /stations.
+  - Station hours, the collection point and the collection message.
+  - Merging duplicate receivers.
+- **Tests:** `LexStationsTest` (17); each rule was broken and named its break.
+- **Open:**
+  - Verification evidence photos, which wait for a storage port.
+  - The admin console's `check` still publishes without `Rules`. Decide whether to retire it once stations run.
+  - The Auditor's whole-programme view.
+  - The dashboard (§3.10).
+  - Money (Phase 3).

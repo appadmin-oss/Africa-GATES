@@ -168,10 +168,19 @@ final class PublicController
         $n = Needs::mine((string) ($args['token'] ?? ''));
         if (!$n) return $this->gone($res);
         $station = '';
-        foreach (Needs::stations() as $s) if ((int) $s->id === (int) $n->station_id) $station = (string) $s->name;
+        $visit = null;
+        foreach (Needs::stations() as $s) {
+            if ((int) $s->id !== (int) $n->station_id) continue;
+            $station = (string) $s->name;
+            // What the Station Manager wrote for the people it serves (never the staff-only
+            // collection point): when it is open, and how collecting works.
+            $hours = trim((string) ($s->opening_hours ?? ''));
+            $msg = trim((string) ($s->collection_message ?? ''));
+            if ($hours !== '' || $msg !== '') $visit = ['hours' => $hours, 'message' => $msg];
+        }
         return $this->render($res, 'love-exchange/mine.twig', [
             'page_title' => 'Your request — Love Exchange',
-            'need' => $n, 'station' => $station, 'token' => (string) $args['token'],
+            'need' => $n, 'station' => $station, 'visit' => $visit, 'token' => (string) $args['token'],
             'status_words' => Needs::STATUS_WORDS[$n->status] ?? $n->status,
             // How far along the four beats it is: 0 asked … 5 closed; -1 for declined or withdrawn.
             'step' => ($i = array_search($n->status, ['submitted', 'first_checked', 'checked', 'matched', 'handed_over', 'closed'], true)) === false ? -1 : (int) $i,

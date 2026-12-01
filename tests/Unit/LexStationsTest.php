@@ -5,6 +5,7 @@ namespace Tests\Unit;
 
 use AfricaGates\LoveExchange\Needs;
 use AfricaGates\LoveExchange\Roles;
+use AfricaGates\LoveExchange\Rules;
 use AfricaGates\LoveExchange\Tables;
 use DI\ContainerBuilder;
 use Illuminate\Database\Capsule\Manager as DB;
@@ -98,32 +99,67 @@ final class LexStationsTest extends TestCase
         return (string) ($_SESSION['lx_st_error'] ?? $_SESSION['lx_st_ok'] ?? '');
     }
 
+    /** @return array<string,string> the 5-test form, every test passed (or one failed with a note) */
+    private function tests(?string $fail = null): array
+    {
+        $b = [];
+        foreach (array_keys(Rules::TESTS) as $k) {
+            $b["t[$k][result]"] = $k === $fail ? 'fail' : 'pass';
+            $b["t[$k][note]"] = $k === $fail ? 'Already met by the church last week' : '';
+        }
+        // The router's parsed body is an array; turn the bracketed names into nesting as PHP would.
+        parse_str(http_build_query($b), $out);
+        return $out;
+    }
+
+    private function verify(string $code, int $id, ?string $fail = null): void
+    {
+        $this->post("/stations/$code", ['do' => 'verify', 'id' => (string) $id] + $this->tests($fail));
+    }
+
+    private function categorise(string $code, int $id, int $naira, bool $risk = false): void
+    {
+        $this->post("/stations/$code", ['do' => 'categorise', 'id' => (string) $id, 'category' => 'learning', 'urgency' => 'high',
+            'value_naira' => (string) $naira] + ($risk ? ['high_risk' => '1'] : []));
+    }
+
     // ── the done-means ──────────────────────────────────────────────────────────────
 
-    public function test_a_station_manager_verifies_and_approves_a_small_need_at_their_station_in_one_step(): void
+    public function test_a_small_need_is_verified_by_one_person_and_approved_by_another_at_their_station(): void
     {
         $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
         $id = $this->asked();
         $this->as($mgr);
 
         $home = $this->get('/stations');
         $this->assertSame(303, $home->getStatusCode(), 'one station: straight in');
         $this->assertSame('/stations/ayb', $home->getHeaderLine('Location'));
-
         $page = (string) $this->get('/stations/ayb')->getBody();
         $this->assertStringContainsString('School uniform for a 9-year-old', $page);
         $this->assertStringContainsString('Adaeze Okafor', $page, 'the station sees who asked');
+        $this->assertStringContainsString('hours left to verify', $page, 'the 48-hour clock is on the queue');
 
-        $this->post('/stations/ayb', ['do' => 'categorise', 'id' => (string) $id, 'category' => 'learning', 'urgency' => 'high', 'value_naira' => '8,500']);
+        $this->categorise('ayb', $id, 8500);
         $this->assertSame(850000, (int) DB::table(Tables::NEEDS)->where('id', $id)->value('value_minor'));
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
+        $this->verify('ayb', $id);
+        $this->assertSame(Needs::ST_FIRST, $this->statusOf($id), $this->said());
+        $this->assertSame('pass', DB::table(Tables::VERIFICATIONS)->where('need_id', $id)->value('outcome'));
+
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->assertStringContainsString('You verified this request', $this->said(), 'the verifier never approves');
+
+        $this->as($asst);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
         $this->assertSame(Needs::ST_CHECKED, $this->statusOf($id), $this->said());
-        $this->assertSame('gates:user:' . $mgr, DB::table(Tables::NEEDS)->where('id', $id)->value('first_check_subject'));
+        $this->assertSame(['assistant' => 'gates:user:' . $asst], Rules::approved($id));
+        $this->assertNotNull(DB::table(Tables::NEEDS)->where('id', $id)->value('public_ref'));
     }
 
-    public function test_a_need_the_manager_registered_needs_somebody_else_to_approve_it(): void
+    public function test_a_need_the_manager_registered_is_approved_by_somebody_else(): void
     {
         $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
         $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
         $this->as($mgr);
         $this->post('/stations/ayb', ['do' => 'register', 'channel' => 'assisted', 'kind' => 'food', 'summary' => 'Food for a family of five this week',
@@ -135,12 +171,15 @@ final class LexStationsTest extends TestCase
         $this->assertSame('assisted', $n->channel);
         $this->assertSame('gates:user:' . $mgr, $n->registered_by);
         $this->assertNotNull($n->consent_at);
+        $this->categorise('ayb', (int) $n->id, 5000);
 
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $n->id]);
-        $this->assertSame(Needs::ST_FIRST, $this->statusOf((int) $n->id), 'registering and approving alone is one person twice');
-
+        $this->as($ver, false);
+        $this->verify('ayb', (int) $n->id);
+        $this->as($mgr);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $n->id]);
+        $this->assertStringContainsString('You registered this request', $this->said());
         $this->as($asst);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $n->id]);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $n->id]);
         $this->assertSame(Needs::ST_CHECKED, $this->statusOf((int) $n->id), $this->said());
     }
 
@@ -153,47 +192,143 @@ final class LexStationsTest extends TestCase
 
         $this->assertSame('/stations/egb', $this->get('/stations')->getHeaderLine('Location'));
         $this->assertSame(404, $this->get('/stations/ayb')->getStatusCode(), 'a station you hold no role at is not there');
-        $this->assertSame(404, $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id])->getStatusCode());
+        $this->assertSame(404, $this->post('/stations/ayb', ['do' => 'verify', 'id' => (string) $id] + $this->tests())->getStatusCode());
         $this->assertStringNotContainsString('School uniform', (string) $this->get('/stations/egb')->getBody());
         // Through their OWN station's address, naming Ayobo's need by id.
-        $this->post('/stations/egb', ['do' => 'check', 'id' => (string) $id]);
+        $this->verify('egb', $id);
         $this->assertSame('That request is not at this station.', $this->said());
         $this->assertSame(Needs::ST_SUBMITTED, $this->statusOf($id));
     }
 
-    // ── ceilings and separation ─────────────────────────────────────────────────────
+    // ── the threshold resolver ──────────────────────────────────────────────────────
 
-    public function test_a_verifier_verifies_and_never_approves_and_ceilings_hold(): void
+    public function test_the_steps_follow_the_value_and_the_risk(): void
+    {
+        $n = static fn (int $naira, int $risk = 0, string $kind = 'item') => (object) ['value_minor' => $naira * 100, 'high_risk' => $risk, 'kind' => $kind];
+        $this->assertSame(['assistant'], Rules::stepsFor($n(10000)));
+        $this->assertSame(['manager'], Rules::stepsFor($n(10001)));
+        $this->assertSame(['manager'], Rules::stepsFor($n(100000)));
+        $this->assertSame(['manager', 'director', 'finance'], Rules::stepsFor($n(100001)));
+        $this->assertSame(['assistant', 'safeguarding'], Rules::stepsFor($n(500, 1)));
+        $this->assertSame(['assistant', 'safeguarding'], Rules::stepsFor($n(500, 0, 'money')), 'every money request is high-risk');
+    }
+
+    public function test_a_large_high_risk_need_takes_every_step_by_different_people_in_order(): void
     {
         $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
         $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
         $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $dir = $this->staff('dir@example.org', Roles::DIRECTOR);
+        $fin = $this->staff('fin@example.org');
+        Roles::grant('fin@example.org', Roles::FINANCE, 'region', (int) DB::table(Tables::REGIONS)->value('id'), 'gates:admin:1');
+        $safe = $this->staff('safe@example.org');
+        Roles::grant('safe@example.org', Roles::SAFEGUARDING, 'region', (int) DB::table(Tables::REGIONS)->value('id'), 'gates:admin:1');
         $id = $this->asked();
-        $this->as($ver, false);   // not privileged: a password sign-in is enough
-        $this->post('/stations/ayb', ['do' => 'categorise', 'id' => (string) $id, 'category' => 'survival', 'urgency' => 'critical', 'value_naira' => '50000']);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
-        $this->assertSame(Needs::ST_FIRST, $this->statusOf($id), 'a verifier\'s check always waits for approval');
+        $this->as($ver, false);
+        $this->categorise('ayb', $id, 150000, true);
+        $this->verify('ayb', $id);
+        $this->assertSame(Needs::ST_FIRST, $this->statusOf($id), $this->said());
 
         $this->as($asst);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
-        $this->assertStringContainsString('above what you can approve (₦10,000)', $this->said());
-        $this->assertSame(Needs::ST_FIRST, $this->statusOf($id));
-
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->assertStringContainsString('Station Manager approves', $this->said(), 'an assistant cannot take the manager\'s step');
+        $this->as($dir);
+        // The director could take the manager step, but then not their own as well.
         $this->as($mgr);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->as($mgr);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->assertStringContainsString('Your role here does not take it', $this->said(), 'next is the director\'s');
+        $this->as($dir);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->as($fin);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->assertSame(Needs::ST_FIRST, $this->statusOf($id), 'safeguarding has not approved yet');
+        $this->as($safe);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
         $this->assertSame(Needs::ST_CHECKED, $this->statusOf($id), $this->said());
+        $this->assertSame(['manager', 'director', 'finance', 'safeguarding'], array_keys(Rules::approved($id)));
+
+        // Raising the estimate after approvals started would leave it approved below its threshold.
+        $this->as($mgr);
+        $this->categorise('ayb', $id, 900000);
+        $this->assertStringContainsString('the estimate and the risk are fixed', $this->said());
+
+        // The Programme Director never fulfils what they approved.
+        DB::table('gates_settings')->updateOrInsert(['key_name' => \AfricaGates\LoveExchange\Operations::SETTING], ['value' => '1']);
+        $o = Needs::offer((string) DB::table(Tables::NEEDS)->where('id', $id)->value('ref'), ['name' => 'Tunde', 'phone' => '0802 000 1111', 'what' => 'Rent paid to the landlord', 'agree' => '1']);
+        $this->assertTrue($o['ok']);
+        $this->post('/stations/ayb', ['do' => 'accept', 'id' => (string) $id, 'offer' => (string) DB::table(Tables::OFFERS)->value('id')]);
+        $this->as($dir);
+        $this->post('/stations/ayb', ['do' => 'handover', 'id' => (string) $id]);
+        $this->assertStringContainsString('approved this as Programme Director', $this->said());
+        $this->as($mgr);
+        $this->post('/stations/ayb', ['do' => 'handover', 'id' => (string) $id]);
+        $this->assertSame(Needs::ST_HANDED, $this->statusOf($id), $this->said());
     }
 
-    public function test_the_same_member_cannot_check_twice(): void
+    public function test_one_person_never_takes_two_steps_of_the_same_need(): void
     {
-        $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
+        $dir = $this->staff('dir@example.org', Roles::DIRECTOR);
         $id = $this->asked();
-        DB::table(Tables::NEEDS)->where('id', $id)->update(['larger' => 1]);
-        $this->as($mgr);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
-        $this->assertSame(Needs::ST_FIRST, $this->statusOf($id));
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
-        $this->assertStringContainsString('not the one who checked it first', $this->said());
+        $this->as($ver, false);
+        $this->categorise('ayb', $id, 150000);
+        $this->verify('ayb', $id);
+        $this->as($dir);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);   // the manager step
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);   // the director step
+        $this->assertStringContainsString('You already approved a step', $this->said());
+        $this->assertSame(['manager'], array_keys(Rules::approved($id)));
+    }
+
+    public function test_approval_waits_for_categorisation(): void
+    {
+        $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
+        $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
+        $id = $this->asked();
+        $this->as($ver, false);
+        $this->verify('ayb', $id);
+        $this->as($asst);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $this->assertStringContainsString('Categorise it first', $this->said());
+    }
+
+    public function test_a_failed_test_declines_it_with_the_note_as_the_reason(): void
+    {
+        $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
+        $id = $this->asked();
+        $this->as($ver, false);
+        $this->post('/stations/ayb', ['do' => 'verify', 'id' => (string) $id] + $this->tests('not_met') );
+        $this->assertSame(Needs::ST_DECLINED, $this->statusOf($id), $this->said());
+        $this->assertStringContainsString('Already met by the church last week', (string) DB::table(Tables::NEEDS)->where('id', $id)->value('decline_reason'));
+        $this->assertSame('fail', DB::table(Tables::VERIFICATIONS)->where('need_id', $id)->value('outcome'));
+
+        $id2 = $this->asked();
+        $partial = $this->tests();
+        unset($partial['t']['area']);
+        $this->post('/stations/ayb', ['do' => 'verify', 'id' => (string) $id2] + $partial);
+        $this->assertStringContainsString('Answer every test', $this->said());
+        $fail = $this->tests('genuine');
+        $fail['t']['genuine']['note'] = '';
+        $this->post('/stations/ayb', ['do' => 'verify', 'id' => (string) $id2] + $fail);
+        $this->assertStringContainsString('Say why it failed', $this->said());
+        $this->assertSame(Needs::ST_SUBMITTED, $this->statusOf($id2));
+    }
+
+    public function test_the_clock_counts_down_and_overdue_goes_first(): void
+    {
+        $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $fresh = $this->asked();
+        $old = $this->asked();
+        DB::table(Tables::NEEDS)->where('id', $old)->update(['created_at' => date('Y-m-d H:i:s', time() - 60 * 3600), 'summary' => 'An old request from three days ago']);
+        $this->assertSame(-12, Rules::hoursLeft(DB::table(Tables::NEEDS)->where('id', $old)->first()));
+        $this->as((int) DB::table('gates_users')->where('email', 'mgr@ayobo.example')->value('id'));
+        $page = (string) $this->get('/stations/ayb')->getBody();
+        $this->assertStringContainsString('Verification is overdue by 12 hours', $page);
+        $this->assertLessThan(strpos($page, 'School uniform'), strpos($page, 'An old request'), 'overdue first');
+        $this->assertNull(Rules::hoursLeft((object) ['status' => Needs::ST_FIRST, 'created_at' => date('Y-m-d H:i:s')]), 'the clock stops at the decision');
+        unset($fresh);
     }
 
     public function test_admin_seven_and_member_seven_are_different_people(): void
@@ -205,6 +340,78 @@ final class LexStationsTest extends TestCase
         [$ok] = Needs::check($id, 'gates:user:7');
         $this->assertTrue($ok);
         $this->assertSame(Needs::ST_CHECKED, $this->statusOf($id));
+    }
+
+    // ── offers, station details, merging ────────────────────────────────────────────
+
+    public function test_the_station_accepts_and_releases_an_offer_for_its_own_need(): void
+    {
+        DB::table('gates_settings')->updateOrInsert(['key_name' => \AfricaGates\LoveExchange\Operations::SETTING], ['value' => '1']);
+        $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
+        $asst = $this->staff('asst@ayobo.example', Roles::ASSISTANT);
+        $id = $this->asked();
+        $this->as($ver, false);
+        $this->categorise('ayb', $id, 6000);
+        $this->verify('ayb', $id);
+        $this->as($asst);
+        $this->post('/stations/ayb', ['do' => 'approve', 'id' => (string) $id]);
+        $ref = (string) DB::table(Tables::NEEDS)->where('id', $id)->value('ref');
+        $o = Needs::offer($ref, ['name' => 'Tunde', 'phone' => '0802 000 1111', 'what' => 'Two uniforms', 'agree' => '1']);
+        $this->assertTrue($o['ok']);
+        $offer = (int) DB::table(Tables::OFFERS)->value('id');
+
+        $this->post('/stations/ayb', ['do' => 'accept', 'id' => (string) $id, 'offer' => '999999']);
+        $this->assertSame('That offer is not for this request.', $this->said());
+        $this->post('/stations/ayb', ['do' => 'accept', 'id' => (string) $id, 'offer' => (string) $offer]);
+        $this->assertSame(Needs::ST_MATCHED, $this->statusOf($id), $this->said());
+        $this->assertSame('gates:user:' . $asst, DB::table(Tables::OFFERS)->where('id', $offer)->value('decided_subject'));
+        $this->post('/stations/ayb', ['do' => 'release', 'id' => (string) $id, 'offer' => (string) $offer]);
+        $this->assertSame(Needs::ST_CHECKED, $this->statusOf($id), $this->said());
+    }
+
+    public function test_the_manager_sets_the_hours_and_the_person_sees_them_but_not_the_staff_point(): void
+    {
+        $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $ver = $this->staff('ver@ayobo.example', Roles::VERIFIER);
+        $this->as($ver, false);
+        $this->post('/stations/ayb', ['do' => 'settings', 'opening_hours' => 'Every day']);
+        $this->assertSame('Your role at this station does not allow that.', $this->said());
+        $this->as($mgr);
+        $this->post('/stations/ayb', ['do' => 'settings', 'opening_hours' => 'Saturdays 10:00–14:00',
+            'collection_point' => 'Back room, key with Mrs A', 'collection_message' => 'Bring your reference and come to the front desk.']);
+        $st = DB::table(Tables::STATIONS)->where('slug', 'ayobo')->first();
+        $this->assertSame('Saturdays 10:00–14:00', $st->opening_hours);
+
+        $r = Needs::ask(['station_id' => (int) $st->id, 'kind' => 'item', 'summary' => 'School uniform for a 9-year-old',
+            'name' => 'Adaeze Okafor', 'phone' => '0803 123 4567', 'agree' => '1']);
+        $_SESSION = [];
+        $mine = (string) $this->get('/love-exchange/mine/' . $r['token'])->getBody();
+        $this->assertStringContainsString('Saturdays 10:00–14:00', $mine);
+        $this->assertStringContainsString('Bring your reference and come to the front desk.', $mine);
+        $this->assertStringNotContainsString('Back room', $mine, 'the collection point is for staff');
+    }
+
+    public function test_duplicates_are_merged_by_staff_and_never_silently(): void
+    {
+        $mgr = $this->staff('mgr@ayobo.example', Roles::MANAGER);
+        $station = $this->station('ayobo');
+        $a = \AfricaGates\LoveExchange\Receivers::findOrCreate($station, 'Adaeze Okafor', '0803 123 4567', '', 'self', null);
+        $b = \AfricaGates\LoveExchange\Receivers::findOrCreate($station, 'okafor,  adaeze', '0809 999 8888', 'ada@example.org', 'self', null);
+        $this->assertNotSame($a, $b, 'a different phone is a different record until staff say otherwise');
+        DB::table(Tables::NEEDS)->insert(['ref' => 'LX-MERGE2', 'station_id' => $station, 'kind' => 'item', 'summary' => 'Shoes for school please',
+            'name' => 'Adaeze', 'phone' => '0809 999 8888', 'larger' => 0, 'status' => 'submitted', 'receiver_id' => $b,
+            'owner_token_hash' => hash('sha256', 'x'), 'created_at' => date('Y-m-d H:i:s')]);
+
+        $this->as($mgr);
+        $this->assertStringContainsString('Possibly the same person', (string) $this->get('/stations/ayb?tab=station')->getBody());
+        $this->post('/stations/ayb', ['do' => 'merge', 'keep' => (string) $a, 'drop' => (string) $b]);
+        $this->assertStringContainsString('merged into', $this->said());
+        $this->assertSame($a, (int) DB::table(Tables::NEEDS)->where('ref', 'LX-MERGE2')->value('receiver_id'));
+        $this->assertSame($a, (int) DB::table(Tables::RECEIVERS)->where('id', $b)->value('merged_into'), 'the merged record is kept');
+        $this->assertSame('ada@example.org', DB::table(Tables::RECEIVERS)->where('id', $a)->value('email'));
+        $this->assertSame($a, \AfricaGates\LoveExchange\Receivers::findOrCreate($station, 'A', '0809 999 8888', '', 'self', null),
+            'the merged phone now finds the kept record');
+        $this->assertSame([], \AfricaGates\LoveExchange\Receivers::duplicates($station));
     }
 
     // ── consent, read-only, the gate ────────────────────────────────────────────────
@@ -222,11 +429,11 @@ final class LexStationsTest extends TestCase
         $this->assertSame('Kemi, 0802 111 2222', DB::table(Tables::RECEIVERS)->where('id', (int) $n->receiver_id)->value('nominated_by'));
 
         $this->as($mgr);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $n->id]);
+        $this->verify('ayb', (int) $n->id);
         $this->assertStringContainsString('has not agreed to it yet', $this->said());
         $this->post('/stations/ayb', ['do' => 'consent', 'id' => (string) $n->id, 'words' => 'Yes, please visit me on Saturdays.']);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $n->id]);
-        $this->assertSame(Needs::ST_CHECKED, $this->statusOf((int) $n->id), $this->said());
+        $this->verify('ayb', (int) $n->id);
+        $this->assertSame(Needs::ST_FIRST, $this->statusOf((int) $n->id), $this->said());
     }
 
     public function test_the_auditor_reads_everything_and_writes_nothing(): void
@@ -235,7 +442,7 @@ final class LexStationsTest extends TestCase
         $id = $this->asked('egbeda');
         $this->as($aud);
         $this->assertStringContainsString('School uniform', (string) $this->get('/stations/egb')->getBody());
-        $this->post('/stations/egb', ['do' => 'check', 'id' => (string) $id]);
+        $this->verify('egb', $id);
         $this->assertSame('Your role at this station does not allow that.', $this->said());
         $this->assertSame(Needs::ST_SUBMITTED, $this->statusOf($id));
     }
@@ -248,7 +455,7 @@ final class LexStationsTest extends TestCase
         Roles::grant('both@example.org', Roles::AUDITOR, 'programme', (int) DB::table(Tables::PROGRAMMES)->value('id'), 'gates:admin:1');
         $id = $this->asked();
         $this->as($both);
-        $this->post('/stations/ayb', ['do' => 'check', 'id' => (string) $id]);
+        $this->verify('ayb', $id);
         $this->assertSame('Your role at this station does not allow that.', $this->said());
         $this->assertSame(Needs::ST_SUBMITTED, $this->statusOf($id));
     }

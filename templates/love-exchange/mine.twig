@@ -38,6 +38,15 @@
     {% endif %}
   </section>
 
+  {% if visit %}
+    {# What the Station Manager wrote at /stations for the people the station serves. #}
+    <section class="lxf__card" aria-labelledby="lxfVisit">
+      <h2 id="lxfVisit" class="lxf__h2">{{ 'Your station'|trans }}</h2>
+      {% if visit.hours %}<p class="lxf__p">{{ 'Open:'|trans }} {{ visit.hours }}</p>{% endif %}
+      {% if visit.message %}<p class="lxf__p">{{ visit.message }}</p>{% endif %}
+    </section>
+  {% endif %}
+
   {% if can_thank %}
     <section class="lxf__card" aria-labelledby="lxfThank">
       <h2 id="lxfThank" class="lxf__h2">{{ 'Did it arrive?'|trans }}</h2>

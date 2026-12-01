@@ -6,7 +6,9 @@ namespace AfricaGates\LoveExchange\Http;
 use AfricaGates\LoveExchange\Needs;
 use AfricaGates\LoveExchange\Operations;
 use AfricaGates\LoveExchange\Port\Identity;
+use AfricaGates\LoveExchange\Receivers;
 use AfricaGates\LoveExchange\Roles;
+use AfricaGates\LoveExchange\Rules;
 use AfricaGates\LoveExchange\Stations;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -28,7 +30,7 @@ use Slim\Views\Twig;
 final class StationsController
 {
     public const TABS = ['check' => 'To check', 'open' => 'Open and matched', 'handed' => 'Waiting for a thank-you',
-                         'done' => 'Closed and declined', 'register' => 'Register a request'];
+                         'done' => 'Closed and declined', 'register' => 'Register a request', 'station' => 'Station details'];
 
     private const TAB_STATUSES = [
         'check'  => [Needs::ST_SUBMITTED, Needs::ST_FIRST],
@@ -72,16 +74,30 @@ final class StationsController
         foreach (self::TAB_STATUSES as $k => $sts) $counts[$k] = array_sum(array_map(static fn ($s) => $c[$s] ?? 0, $sts));
         $can = [];
         foreach (array_keys(Stations::ACTIONS) as $a) $can[$a] = Stations::may($m['email'], $a, $sid);
-        $ceiling = Stations::ceiling($m['email'], $sid);
+        $rows = isset(self::TAB_STATUSES[$tab]) ? Needs::queue(self::TAB_STATUSES[$tab], [$sid]) : [];
+        foreach ($rows as $n) {
+            // The 48-hour clock, the steps this need takes and who took them, and whether THIS
+            // person may take the next one — all from Rules, so the buttons are the rules.
+            $n->hours_left = Rules::hoursLeft($n);
+            $done = Rules::approved((int) $n->id);
+            $n->steps = array_map(static fn ($st) => ['label' => Rules::STEPS[$st]['label'], 'done' => isset($done[$st])], Rules::stepsFor($n));
+            [$n->may_approve, $n->approve_why] = Rules::mayApprove($n, $m['subject'], $m['email']);
+            $n->verification = $n->status === Needs::ST_SUBMITTED ? null : Rules::verification((int) $n->id);
+        }
+        if ($tab === 'check') {
+            // Overdue first: the clock is the order a station works in.
+            usort($rows, static fn ($a, $b) => ($a->hours_left ?? PHP_INT_MAX) <=> ($b->hours_left ?? PHP_INT_MAX));
+        }
         $reg = $this->take('lx_st_reg');
         return $this->page($res, 'love-exchange/stations/station.twig', [
             'page_title' => $st->name . ' station — Love Exchange',
             'station' => $st, 'tab' => $tab, 'tabs' => self::TABS, 'counts' => $counts,
-            'rows' => isset(self::TAB_STATUSES[$tab]) ? Needs::queue(self::TAB_STATUSES[$tab], [$sid]) : [],
+            'rows' => $rows,
             'can' => $can, 'me' => $m['subject'],
             'my_roles' => array_values(array_unique(array_map(static fn ($r) => Roles::LABELS[$r->role] ?? $r->role,
                 array_filter(Roles::held($m['email']), static fn ($r) => Roles::covers($r, $sid))))),
-            'ceiling_words' => $ceiling === null ? 'any amount' : ($ceiling === 0 ? 'none — you verify, somebody else approves' : 'up to ' . Stations::naira($ceiling)),
+            'tests' => Rules::TESTS, 'results' => Rules::RESULTS, 'clock_hours' => Rules::CLOCK_HOURS,
+            'duplicates' => $tab === 'station' && $can['merge'] ? Receivers::duplicates($sid) : [],
             'operations_open' => Operations::open(),
             'kinds' => Needs::kinds(), 'categories' => Needs::CATEGORIES, 'urgencies' => Needs::URGENCIES,
             'reg_errors' => is_array($reg) ? (array) ($reg['errors'] ?? []) : [], 'reg_old' => is_array($reg) ? (array) ($reg['old'] ?? []) : [],
@@ -120,6 +136,16 @@ final class StationsController
             return $this->back($res, $back, 'check', true, 'Registered as ' . $r['lex_id'] . '.');
         }
 
+        if ($do === 'settings') {
+            [$ok, $msg] = Stations::updateDetails($sid, (string) ($b['opening_hours'] ?? ''), (string) ($b['collection_point'] ?? ''),
+                (string) ($b['collection_message'] ?? ''), $m['subject']);
+            return $this->back($res, $back, 'station', $ok, $msg);
+        }
+        if ($do === 'merge') {
+            [$ok, $msg] = Receivers::merge((int) ($b['keep'] ?? 0), (int) ($b['drop'] ?? 0), $sid, $m['subject']);
+            return $this->back($res, $back, 'station', $ok, $msg);
+        }
+
         // Every other action is on one need, and only a need AT THIS STATION.
         $need = null;
         foreach (Needs::queue(array_merge(...array_values(self::TAB_STATUSES)), [$sid]) as $n) {
@@ -127,37 +153,32 @@ final class StationsController
         }
         if ($need === null) return $this->back($res, $back, $tab, false, 'That request is not at this station.');
         $id = (int) $need->id;
+        $offer = null;
+        if (in_array($do, ['accept', 'release'], true)) {
+            foreach ($need->offers as $o) if ((int) $o->id === (int) ($b['offer'] ?? 0)) $offer = $o;
+            if ($offer === null) return $this->back($res, $back, $tab, false, 'That offer is not for this request.');
+        }
         [$ok, $msg] = match ($do) {
             'consent'    => Needs::consent($id, (string) ($b['words'] ?? ''), $m['subject']),
             'categorise' => ($kobo = self::kobo((string) ($b['value_naira'] ?? ''))) === false
                 ? [false, 'Enter the estimated cost in whole naira, like 15000, or leave it empty.']
-                : Needs::categorise($id, (string) ($b['category'] ?? ''), (string) ($b['urgency'] ?? ''), $kobo, $m['subject']),
-            'check'      => $this->check($need, $m),
+                : Needs::categorise($id, (string) ($b['category'] ?? ''), (string) ($b['urgency'] ?? ''), $kobo, $m['subject'], !empty($b['high_risk'])),
+            'verify'     => Rules::verify($id, $m['subject'], (array) ($b['t'] ?? [])),
+            'approve'    => Rules::approve($id, $m['subject'], $m['email']),
             'decline'    => Needs::decline($id, (string) ($b['reason'] ?? ''), $m['subject']),
-            'handover'   => Needs::handOver($id, $m['subject']),
+            'accept'     => Needs::accept((int) $offer->id, $m['subject']),
+            'release'    => Needs::release((int) $offer->id, $m['subject']),
+            // The Programme Director never fulfils a need they approved (plan §2.2).
+            'handover'   => self::approvedAsDirector($id, $m) ? [false, 'You approved this as Programme Director, so somebody else hands it over.']
+                : Needs::handOver($id, $m['subject']),
         };
         return $this->back($res, $back, $tab, $ok, $msg);
     }
 
-    /**
-     * Verify, or approve. The ceiling decides which a press is (Stations::ceiling): below it, the
-     * first press on a small need publishes it; above it — or for somebody who only verifies —
-     * the need waits for a second person whose ceiling covers it. Needs::check then holds the
-     * separation (never the same person twice, never the person who registered it).
-     *
-     * @param array{subject:string, email:string} $m
-     * @return array{0:bool,1:string}
-     */
-    private function check(object $need, array $m): array
+    /** @param array{subject:string} $m */
+    private static function approvedAsDirector(int $needId, array $m): bool
     {
-        $ceiling = Stations::ceiling($m['email'], (int) $need->station_id);
-        $value = (int) ($need->value_minor ?? 0);
-        $over = $ceiling !== null && ($ceiling === 0 || $value > $ceiling);
-        if ($need->status === Needs::ST_FIRST && $over) {
-            return [false, $ceiling === 0 ? 'A verifier verifies; a Station Manager or their assistant approves.'
-                : 'This is above what you can approve (' . Stations::naira($ceiling) . '). A Station Manager or the Programme Director approves it.'];
-        }
-        return Needs::check((int) $need->id, $m['subject'], $over);
+        return (Rules::approved($needId)['director'] ?? null) === $m['subject'];
     }
 
     /**

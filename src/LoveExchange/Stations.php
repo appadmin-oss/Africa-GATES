@@ -14,17 +14,11 @@ use Illuminate\Database\Capsule\Manager as DB;
  * Every rule is asked by the SERVER on every request; the screen only hides what it would
  * refuse. A station a person holds no role over is not shown, not even as "forbidden".
  *
- * Approval CEILINGS are Phase 1's share of the thresholds (plan §3.3): an Assistant Station
- * Manager approves up to ₦10,000, a Station Manager up to ₦100,000, the Programme Director
- * anything; a Verifier verifies and never approves. The full resolver (and its approvals
- * table) is Phase 2; until then a need above someone's ceiling waits for somebody above it.
+ * WHICH approval step somebody may take is not decided here: Rules::stepsFor() and
+ * Rules::mayApprove() are the one resolver (plan §3.3). This class only says who may press.
  */
 final class Stations
 {
-    /** Kobo. */
-    public const ASSISTANT_LIMIT = 10_000_00;
-    public const MANAGER_LIMIT   = 100_000_00;
-
     /** What each action needs. Read-only roles never write, whatever else they hold (Roles::READ_ONLY). */
     public const ACTIONS = [
         'view'       => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT, Roles::VERIFIER, Roles::FINANCE,
@@ -32,12 +26,19 @@ final class Stations
         'register'   => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT],
         'consent'    => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT, Roles::VERIFIER],
         'categorise' => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT, Roles::VERIFIER],
-        'check'      => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT, Roles::VERIFIER],
+        'verify'     => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT, Roles::VERIFIER],
+        // Who may PRESS approve; which step they may take is Rules::mayApprove's.
+        'approve'    => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT, Roles::FINANCE, Roles::SAFEGUARDING],
         'decline'    => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT],
+        'accept'     => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT],
+        'release'    => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT],
         'handover'   => [Roles::DIRECTOR, Roles::MANAGER, Roles::ASSISTANT],
+        'settings'   => [Roles::DIRECTOR, Roles::MANAGER],
+        'merge'      => [Roles::DIRECTOR, Roles::MANAGER],
     ];
 
-    public const WRITES = ['register', 'consent', 'categorise', 'check', 'decline', 'handover'];
+    public const WRITES = ['register', 'consent', 'categorise', 'verify', 'approve', 'decline', 'accept', 'release',
+                           'handover', 'settings', 'merge'];
 
     /** @return list<object> the active stations this address holds any role over, in the page's order */
     public static function of(string $email): array
@@ -70,27 +71,29 @@ final class Stations
         return false;
     }
 
-    /**
-     * The most this address may APPROVE at this station, in kobo: null for no limit, 0 for none
-     * at all (a Verifier, or no checking role). The highest of the roles held there.
-     */
-    public static function ceiling(string $email, int $stationId): ?int
-    {
-        $best = 0;
-        foreach (Roles::held($email) as $r) {
-            if (!Roles::covers($r, $stationId)) continue;
-            if ($r->role === Roles::DIRECTOR) return null;
-            if ($r->role === Roles::MANAGER) $best = max($best, self::MANAGER_LIMIT);
-            if ($r->role === Roles::ASSISTANT) $best = max($best, self::ASSISTANT_LIMIT);
-        }
-        return $best;
-    }
-
     /** Does this address hold a role that must sign in with a second factor (Roles::PRIVILEGED)? */
     public static function privileged(string $email): bool
     {
         foreach (Roles::held($email) as $r) if (in_array($r->role, Roles::PRIVILEGED, true)) return true;
         return false;
+    }
+
+    /**
+     * The station's hours, collection point and the message a receiver reads about collecting
+     * (plan §2.1). Staff names and addresses are data typed here, never in code.
+     *
+     * @return array{0:bool,1:string}
+     */
+    public static function updateDetails(int $stationId, string $hours, string $point, string $message, string $actor): array
+    {
+        $clean = static fn (string $v, int $max): ?string => ($t = mb_substr(trim((string) preg_replace('/\s+/u', ' ', $v)), 0, $max)) === '' ? null : $t;
+        $set = ['opening_hours' => $clean($hours, 200), 'collection_point' => $clean($point, 300), 'collection_message' => $clean($message, 300)];
+        $st = DB::table(Tables::STATIONS)->where('id', $stationId)->first();
+        if (!$st) return [false, 'That station no longer exists.'];
+        DB::table(Tables::STATIONS)->where('id', $stationId)->update($set);
+        Events::record('station', (string) ($st->code ?? $stationId), 'station.details', null, null, $actor, '',
+            array_map(static fn ($v) => $v ?? '', $set));
+        return [true, 'Station details saved.'];
     }
 
     /** Whole naira, for a sentence. */
