@@ -2320,3 +2320,44 @@ once each, and only where CookiePrefs allows Analytics. Staff preview is the pub
 Note: the test connection has no query event dispatcher, so `DB::connection()->listen()` counts
 nothing; count queries with `enableQueryLog()` (NomineeBusinessTest's insights check was vacuous
 until this pass).
+
+## Love Exchange is a module, and it must be able to leave (1 Dec 2026)
+
+Plan: `docs/handoff/PLAN-LOVE-EXCHANGE-OPERATIONS.md` (v1.2, §0, §1A, §1B, §7). The owner's
+decision: built with Africa GATES, but modular, with a new domain (same legal entity) as the
+first detachment target.
+
+**Where it lives.** `src/LoveExchange/`, namespace `AfricaGates\LoveExchange`; templates in
+`templates/love-exchange/` plus `templates/admin/love-exchange.twig` (kept under `admin/` so the
+console's type and colour guards read it). Tables are `lx_*`, renamed from `gates_lx_*` by
+`2027_06_16_lx_module.php`, and named once in `Tables` (export order in `Tables::ALL`).
+
+| Class | Job |
+|---|---|
+| `Needs` | ask → check (a larger need needs a second, different checker) → offer → accept → hand over → the asker's thank-you closes it; `categorise()` |
+| `Receivers` | the person behind requests, found by `phoneKey()` (last ten digits, hashed) — the migration's backfill calls the same function |
+| `Ids` | LEX ids (`LEX-ND-2026-00001`, `LEX-RCV-00001`, public `LEX-2026-AYB-001`), claimed from `lx_sequences` |
+| `Operations` | Phase 0: full operations OFF by default; switching on is the owner's written exception |
+| `Events` | append-only `lx_events`; selected events also go on `lx_outbox`, the only way the host hears about the module |
+| `Roles` | roles given to an address, scoped station / region / programme (not yet wired to access) |
+| `Export` | every table and `lx_` setting as one checksummed bundle; import into an empty module only |
+| `Launch` | the "I exchange" opening date (a setting) and its confirmed waiting list |
+| `Routes` | every route; `src/routes.php` mounts each group with one line |
+
+**The boundary is ports.** Outside `Host/`, the module names no `AfricaGates\` class but a
+short allowlist of host-neutral helpers. Mail, settings, who is signed in, audit and throttle
+are interfaces in `Port/`, given their Africa GATES adapters (`Host/Gates*`) in
+`config/container.php`. Static domain classes find the mailer and settings through `Module`.
+`LexBoundaryTest` holds it (host classes, table literals inside the module, `lx_` tables queried
+from the host, foreign templates) and each sweep was seen to fail on a planted break.
+
+**Phase 0, closed.** While `lx_operations_open` is not `1`: requests are received, checked and
+categorised; nothing is listed or shown publicly (the pages say `Operations::CLOSED_WORDS`, never
+an empty list or a 404); offers and accepts are refused; money is not offered on the form and
+refused by validation. `LexOperationsTest` is the "done means".
+
+**Rehearsed moves.** `LexExportRoundTripTest` exports, empties, imports and compares every
+table's SHA-256. `LexModuleMigrationTest` runs the migration over the old `gates_lx_*` names with
+rows in them, which the harness (an empty database) otherwise never does. The ref-width repair
+and the `insertOrIgnore` sequences prove themselves only on MySQL: run
+`scripts/mysql-parity.sh --filter 'Lex|LoveExchange'`.

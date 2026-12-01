@@ -1020,6 +1020,19 @@ Twenty-four round trips per page, invisibly — the page draws and the figures a
 dropped connection recorded as "no such column" makes a merge skip a table, journal nothing
 for it, and report success.
 
+## Love Exchange is a module: reach the host through a port, never directly
+
+`src/LoveExchange/` must be able to move to its own domain or deployment (owner, 30 Nov 2026;
+`docs/handoff/PLAN-LOVE-EXCHANGE-OPERATIONS.md` §1B). So, outside `src/LoveExchange/Host/`, it
+names no `AfricaGates\` class but the allowlist in `LexBoundaryTest` (with a reason each);
+mail, settings, identity, audit and throttle are `Port/` interfaces with `Host/Gates*`
+adapters wired in `config/container.php`. Its tables are `lx_*`, named only in
+`LoveExchange\Tables`; the host never queries them and hears about the module through
+`lx_outbox`. A new need here is a new port, not a `use` of a host service.
+**Full operations are off until the owner switches them on in writing** (`Operations`): while
+off, nothing is public, nobody can offer, and money cannot be asked for. Docs:
+`docs/CODEBASE-INDEX.md`, the Love Exchange section.
+
 ## Minified twins: run `php scripts/build-min.php` after editing a script
 
 `Assets::url()` serves `public/assets/min/<js|css>/<path>.<hash>.<ext>` in place of a source

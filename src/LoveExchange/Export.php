@@ -27,7 +27,9 @@ final class Export
         $tables = [];
         foreach (Tables::ALL as $t) {
             if (!SchemaHas::table($t)) continue;
-            $rows = array_map(static fn ($r) => (array) $r, DB::table($t)->orderBy(self::order($t))->get()->all());
+            $q = DB::table($t);
+            foreach (self::order($t) as $col) $q->orderBy($col);
+            $rows = array_map(static fn ($r) => (array) $r, $q->get()->all());
             $tables[$t] = ['sha256' => self::digest($rows), 'rows' => $rows];
         }
         return ['format' => self::FORMAT, 'made_at' => Carbon::now()->toIso8601String(), 'tables' => $tables,
@@ -68,8 +70,15 @@ final class Export
         return hash('sha256', (string) json_encode($norm, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     }
 
-    private static function order(string $table): string
+    /**
+     * A stable order, or the checksum describes the driver's mood. lx_sequences has no `id`:
+     * its key is (scope, year), and ordering by scope alone leaves one scope's years in
+     * whatever order the engine returns them — two exports of the same data, two digests.
+     *
+     * @return list<string>
+     */
+    private static function order(string $table): array
     {
-        return $table === Tables::SEQUENCES ? 'scope' : 'id';
+        return $table === Tables::SEQUENCES ? ['scope', 'year'] : ['id'];
     }
 }

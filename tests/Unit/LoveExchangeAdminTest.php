@@ -30,8 +30,12 @@ final class LoveExchangeAdminTest extends TestCase
         $builder = new ContainerBuilder();
         $builder->addDefinitions(dirname(__DIR__, 2) . '/config/container.php');
         $container = $builder->build();
-        $this->c = new ConsoleController($container->get(Twig::class), $container->get(AuditService::class));
+        $this->c = new ConsoleController($container->get(Twig::class), new \AfricaGates\LoveExchange\Host\GatesAudit($container->get(AuditService::class)),
+            new \AfricaGates\LoveExchange\Host\GatesIdentity());
         $_SESSION = ['admin_id' => 7, 'admin_role' => 'superadmin', 'admin_name' => 'Coordinator'];
+        // These walk the full flow (offer, accept, hand over), which is OPEN operations.
+        // LexOperationsTest holds what is refused while they are off.
+        DB::table('gates_settings')->updateOrInsert(['key_name' => \AfricaGates\LoveExchange\Operations::SETTING], ['value' => '1']);
     }
 
     private function page(string $tab): string
@@ -51,7 +55,7 @@ final class LoveExchangeAdminTest extends TestCase
 
     private function ask(string $summary, string $kind = 'item'): array
     {
-        return Needs::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'mosan')->value('id'),
+        return Needs::ask(['station_id' => (int) DB::table('lx_stations')->where('slug', 'mosan')->value('id'),
             'kind' => $kind, 'summary' => $summary, 'name' => 'Funke Adeyemi', 'phone' => '0806 111 2222', 'agree' => '1']);
     }
 
@@ -71,15 +75,15 @@ final class LoveExchangeAdminTest extends TestCase
     public function test_coordinators_check_accept_and_hand_over_and_each_write_is_audited(): void
     {
         $r = $this->ask('A wheelchair ramp for the front step');
-        $id = (int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id');
+        $id = (int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id');
 
         $res = $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
         $this->assertSame(303, $res->getStatusCode());
         $this->assertSame('/admin/love-exchange?tab=check', $res->getHeaderLine('Location'));
-        $this->assertSame('checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+        $this->assertSame('checked', DB::table('lx_needs')->where('id', $id)->value('status'));
 
         $o = Needs::offer($r['ref'], ['name' => 'Emeka', 'phone' => '0802 333 4444', 'what' => 'Timber and an afternoon', 'agree' => '1']);
-        $offerId = (int) DB::table('gates_lx_offers')->where('ref', $o['ref'])->value('id');
+        $offerId = (int) DB::table('lx_offers')->where('ref', $o['ref'])->value('id');
         $open = $this->page('open');
         $this->assertStringContainsString('Accept this offer', $open);
         $this->assertStringContainsString('Emeka · 08023334444', $open);
@@ -98,26 +102,26 @@ final class LoveExchangeAdminTest extends TestCase
     public function test_the_first_checker_cannot_give_a_larger_need_its_second_check(): void
     {
         $r = $this->ask('School fees for one term', 'money');
-        $id = (int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id');
+        $id = (int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id');
         $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
         $this->assertStringContainsString('You checked this. A larger need waits for a second coordinator.', $this->page('check'));
 
         $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
-        $this->assertSame('first_checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+        $this->assertSame('first_checked', DB::table('lx_needs')->where('id', $id)->value('status'));
 
         $_SESSION['admin_id'] = 9;
         $this->assertStringContainsString('Second check — publish it', $this->page('check'));
         $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
-        $this->assertSame('checked', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+        $this->assertSame('checked', DB::table('lx_needs')->where('id', $id)->value('status'));
     }
 
     public function test_a_viewer_can_look_but_not_change_anything(): void
     {
         $r = $this->ask('A ride to the clinic on Tuesday', 'time');
-        $id = (int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id');
+        $id = (int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id');
         $_SESSION['admin_role'] = 'viewer';
         $this->act(['do' => 'check', 'id' => (string) $id, 'tab' => 'check']);
-        $this->assertSame('submitted', DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+        $this->assertSame('submitted', DB::table('lx_needs')->where('id', $id)->value('status'));
         $this->assertStringContainsString('Your role can look here but not change anything.', $this->page('check'));
     }
 }

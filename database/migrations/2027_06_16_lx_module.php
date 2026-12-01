@@ -177,8 +177,9 @@ $claim = static function (string $scope, int $year): int {
 $filled = 0;
 foreach (DB::table('lx_needs')->whereNull('lex_id')->orderBy('id')->get() as $n) {
     DB::transaction(static function () use ($n, $claim, $now, &$filled): void {
-        $digits = preg_replace('/\D/', '', (string) $n->phone) ?? '';
-        $key = hash('sha256', 'lx-phone|' . substr($digits, -10));
+        // The module's one spelling of the key, not a copy of it: a need registered after this
+        // migration must find the receiver made here (Receivers::findOrCreate reads the same).
+        $key = \AfricaGates\LoveExchange\Receivers::phoneKey((string) $n->phone);
         $rid = DB::table('lx_receivers')->where('phone_key', $key)->value('id');
         if (!$rid) {
             $rid = DB::table('lx_receivers')->insertGetId(['lex_id' => sprintf('LEX-RCV-%05d', $claim('RCV', 0)),

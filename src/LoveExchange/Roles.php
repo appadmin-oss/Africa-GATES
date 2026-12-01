@@ -121,7 +121,8 @@ final class Roles
         $ids = [];
         $held = self::held($email);
         if ($held === []) return [];
-        foreach (DB::table(Tables::STATIONS)->get(['id']) as $s) {
+        // In id order: a screen listing someone's stations must not reshuffle between loads.
+        foreach (DB::table(Tables::STATIONS)->orderBy('id')->get(['id']) as $s) {
             foreach ($held as $r) {
                 if (self::covers($r, (int) $s->id)) { $ids[] = (int) $s->id; break; }
             }

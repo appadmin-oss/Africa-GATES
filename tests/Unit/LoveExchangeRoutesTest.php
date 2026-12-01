@@ -23,6 +23,9 @@ final class LoveExchangeRoutesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The full flow (publish, offer, accept) is OPEN operations; LexOperationsTest holds
+        // what is refused while they are off.
+        DB::table('gates_settings')->updateOrInsert(['key_name' => \AfricaGates\LoveExchange\Operations::SETTING], ['value' => '1']);
         $_SESSION = [];
     }
 
@@ -65,7 +68,7 @@ final class LoveExchangeRoutesTest extends TestCase
 
     public function test_asking_through_the_form_shows_the_private_link_once_and_unindexed(): void
     {
-        $station = (int) DB::table('gates_lx_stations')->where('slug', 'egbeda')->value('id');
+        $station = (int) DB::table('lx_stations')->where('slug', 'egbeda')->value('id');
         $res = $this->post('/love-exchange/ask', ['station_id' => (string) $station, 'kind' => 'food',
             'summary' => 'Food for a family of five this week', 'name' => 'Musa Bello', 'phone' => '0809 555 0100', 'agree' => '1']);
         $this->assertSame(303, $res->getStatusCode());
@@ -101,11 +104,11 @@ final class LoveExchangeRoutesTest extends TestCase
 
     public function test_giving_through_the_form_and_the_public_page_never_names_anybody(): void
     {
-        $r = Needs::ask(['station_id' => (int) DB::table('gates_lx_stations')->where('slug', 'idimu')->value('id'),
+        $r = Needs::ask(['station_id' => (int) DB::table('lx_stations')->where('slug', 'idimu')->value('id'),
             'kind' => 'item', 'summary' => 'A pair of school shoes, size 34', 'name' => 'Chiamaka Eze',
             'phone' => '0807 444 0101', 'detail' => 'Lives behind the market', 'agree' => '1']);
         $this->assertSame(404, $this->get('/love-exchange/needs/' . $r['ref'])->getStatusCode(), 'unchecked is not public');
-        Needs::check((int) DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('id'), 3);
+        Needs::check((int) DB::table('lx_needs')->where('ref', $r['ref'])->value('id'), 3);
 
         $list = (string) $this->get('/love-exchange/needs')->getBody();
         $page = (string) $this->get('/love-exchange/needs/' . $r['ref'])->getBody();
@@ -118,7 +121,7 @@ final class LoveExchangeRoutesTest extends TestCase
         $this->assertSame(303, $res->getStatusCode());
         $after = (string) $this->get('/love-exchange/needs/' . $r['ref'])->getBody();
         $this->assertMatchesRegularExpression('/Your offer LG-[2-9A-HJ-NP-Z]{6} reached the Idimu Love Station/', $after);
-        $this->assertSame(1, DB::table('gates_lx_offers')->count());
+        $this->assertSame(1, DB::table('lx_offers')->count());
     }
 
     public function test_a_guest_joins_the_exchange_list_only_through_the_link_in_the_mail(): void
@@ -129,7 +132,7 @@ final class LoveExchangeRoutesTest extends TestCase
         $this->assertStringContainsString('press the link we sent', $page);
         $this->assertSame(422, $this->post('/love-exchange/exchange', ['email' => 'nope'])->getStatusCode());
 
-        $token = (string) DB::table('gates_lx_waitlist')->value('token');
+        $token = (string) DB::table('lx_waitlist')->value('token');
         $this->assertSame(0, Launch::waiting());
         $show = $this->get('/love-exchange/exchange/' . $token . '/confirm');
         $this->assertSame(200, $show->getStatusCode());
@@ -194,7 +197,7 @@ final class LoveExchangeRoutesTest extends TestCase
 
     public function test_refused_presses_do_not_use_up_the_hourly_limit(): void
     {
-        $station = (string) DB::table('gates_lx_stations')->where('slug', 'ayobo')->value('id');
+        $station = (string) DB::table('lx_stations')->where('slug', 'ayobo')->value('id');
         $fixed = fn (string $path, array $body) => $this->app()->handle((new ServerRequestFactory())
             ->createServerRequest('POST', $path, ['REMOTE_ADDR' => '198.51.100.7'])->withParsedBody($body));
         for ($i = 0; $i < 8; $i++) $this->assertSame(422, $fixed('/love-exchange/ask', ['summary' => 'x'])->getStatusCode());
@@ -204,7 +207,7 @@ final class LoveExchangeRoutesTest extends TestCase
 
         $ref = Needs::ask(['station_id' => (int) $station, 'kind' => 'item', 'summary' => 'A school bag for a nine year old',
             'name' => 'Ife', 'phone' => '0805 999 0000', 'agree' => '1'])['ref'];
-        Needs::check((int) DB::table('gates_lx_needs')->where('ref', $ref)->value('id'), 3);
+        Needs::check((int) DB::table('lx_needs')->where('ref', $ref)->value('id'), 3);
         for ($i = 0; $i < 8; $i++) $this->assertSame(422, $fixed('/love-exchange/needs/' . $ref, ['what' => ''])->getStatusCode());
         $this->assertSame(303, $fixed('/love-exchange/needs/' . $ref, ['name' => 'Kemi', 'phone' => '0803 111 2222',
             'what' => 'A blue school bag', 'agree' => '1'])->getStatusCode());

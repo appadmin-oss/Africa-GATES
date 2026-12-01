@@ -1,7 +1,8 @@
 # Handoff: Love Exchange module build (work in progress)
 
-**Date:** 30 Nov 2026 · **Branch:** `afv/loving-johnson-gu8b85` · **State:** WIP commit, **not tested, the suite will
-fail.** The owner stopped the session mid-build and asked for this handoff.
+**Date:** 30 Nov 2026 · **Branch:** `afv/loving-johnson-gu8b85` · **State (1 Dec 2026):** steps 1–10 below are
+DONE and tested — see "Status, 1 Dec" at the end. Phase 1 (plan §7) is next. The original WIP notes follow
+unchanged, for the reasoning.
 
 Read first:
 1. `docs/handoff/PLAN-LOVE-EXCHANGE-OPERATIONS.md` (v1.2). This is the plan being built. §0, §1A, §1B and §7
@@ -155,3 +156,43 @@ After that, Phase 1 continues as plan §7 describes:
 - the `/stations` console with its own layout, using `Roles` for access and 2FA for `Roles::PRIVILEGED`
 - assisted and nominated registration
 - the 5-test verification form and the threshold resolver (Phase 2)
+
+---
+
+## Status, 1 Dec 2026: the WIP list is done
+
+All ten steps are done. What each became:
+
+1. `src/LoveExchange/Receivers.php`. `phoneKey()` is the one spelling; the migration's backfill now CALLS it
+   instead of carrying a copy.
+2. `Launch::opensAt()`/`setOpensAt()` go through `Module::settings()`. Who set the date is a `launch.scheduled`
+   event in `lx_events`, not the host's `updated_by` (a host admin id); `GatesSettings::set` stamps `updated_at`.
+3. `Export::order()` returns `['scope', 'year']` for `lx_sequences`.
+4. `PublicController` takes `Port\Throttle`, `Port\Mailer` and `Port\Identity`; `ConsoleController` takes
+   `Port\Audit` and `Port\Identity`. The landing closure is `PublicController::landing()`. Routes live in
+   `src/LoveExchange/Routes.php` (one line each in `src/routes.php`). The container wires every port, and building
+   the mailer registers it with `Module`. `Maintenance` passes `GatesMailer` to `Launch::sweep`, **or null when
+   there is no transport**: `sweep` claims each row before it sends, so a port wrapping nothing would have marked
+   the whole waiting list as told while telling nobody.
+5. Console actions `operations` (owner only, reason) and `categorise` (naira in, kobo stored), with the switch
+   panel and a categorise form per need. `decline` and `handOver` get the actor's subject.
+6. `ask.twig` lists `Needs::kinds()`. The needs list and a need's page say `Operations::CLOSED_WORDS` while closed
+   (the need page answers 200, not 404). `public_ref` is shown on the list, the need page and the console.
+7. The four LX tests use `lx_*`, `ExchangeLaunchTest` wraps its fake in `GatesMailer`, and the flow tests switch
+   operations on in `setUp`. `TestCase` resets `Module`'s registry per test.
+8. New: `LexBoundaryTest`, `LexIdsTest`, `LexOperationsTest`, `LexRolesTest`, `LexExportRoundTripTest` and
+   `LexModuleMigrationTest`. Each sweep was broken on purpose and named the break. One exception is recorded in
+   its own docblock: the `(scope, year)` export order cannot be told apart from `scope` alone on SQLite.
+   `Roles::stationsFor()` now orders by id (the test found it unordered).
+9. Suite run (see the commit message for the count). **Not run:** `scripts/mysql-parity.sh --filter
+   'Lex|LoveExchange'`. The ref-width repair and the sequences need it before production is trusted.
+10. `docs/CODEBASE-INDEX.md` has a Love Exchange section, and CLAUDE.md a short rule on the module boundary.
+
+**Still urgent:** deploy before the 1 Dec launch, and apply `2027_06_16_lx_module.php` on production (from the admin
+layout). Until then, production still publishes needs and takes offers.
+
+**Still waiting on the owner:** everything in "Open questions" above.
+
+**Next:** Phase 1 as plan §7 says: `/stations` with its own layout, `Roles` for access, and 2FA for
+`Roles::PRIVILEGED`; assisted and nominated registration (`Receivers::findOrCreate` already takes `channel` and
+`registeredBy`).

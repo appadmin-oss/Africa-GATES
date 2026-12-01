@@ -23,6 +23,31 @@
 {% if flash_ok %}<p class="vl-ok" role="status">{{ flash_ok }}</p>{% endif %}
 {% if flash_error %}<div class="cn-error" role="alert"><span class="cn-error__t">That didn’t go through</span><span class="cn-error__m">{{ flash_error }}</span></div>{% endif %}
 
+{# PHASE 0 (plan §0). Off is the default: requests are received and checked, nothing is
+   published, nobody can offer, and money cannot be asked for. On is a WRITTEN EXCEPTION until
+   the readiness controls exist — the owner only, with a reason, both kept in the event log
+   (LoveExchange\Operations). Everybody sees the state; only the owner sees the switch. #}
+{% if ready %}
+<section class="cn-card vl-sec" aria-labelledby="lxOps">
+  <h2 class="vl-h" id="lxOps">Full operations: {{ operations_open ? 'on' : 'off' }}</h2>
+  <p class="vl-help">
+    {% if operations_open %}Checked needs are public, neighbours can offer, and money can be asked for.
+    {% else %}Campaign only. The public pages say: “{{ closed_words }}”{% endif %}
+  </p>
+  {% if is_owner %}
+    <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+      <input type="hidden" name="do" value="operations"><input type="hidden" name="id" value="0">
+      <input type="hidden" name="open" value="{{ operations_open ? '0' : '1' }}">
+      <label class="vl-wide" for="lxOpsWhy">{{ operations_open ? 'Why switch it off' : 'Why switch it on before every readiness control is confirmed' }}
+        <input id="lxOpsWhy" name="reason" minlength="{{ operations_open ? 0 : 10 }}"{% if not operations_open %} required{% endif %}></label>
+      <p class="vl-help vl-wide">{{ operations_open ? 'Requests keep coming in and being checked; the public lists close.' : 'This is a written exception: your reason and your name are kept in the Love Exchange event log.' }}</p>
+      <p><button class="cn-btn{{ operations_open ? '' : ' cn-btn--primary' }}" type="submit">{{ operations_open ? 'Switch full operations off' : 'Switch full operations on' }}</button></p></form>
+  {% else %}
+    <p class="vl-help">Only the platform owner can switch this, in writing.</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if not ready %}
   <div class="cn-card vl-sec">{{ kit.empty('The Love Exchange tables are not here yet', 'Apply the latest database update (2027_06_14_love_exchange) and come back.', 'users') }}</div>
 {% elseif rows is empty %}
@@ -34,10 +59,11 @@
     <section class="cn-card vl-sec" aria-label="{{ n.ref }}">
       <h2 class="vl-h">{{ n.summary }}</h2>
       <dl class="cn-facts">
-        <div><dt>Reference</dt><dd>{{ n.ref }}</dd></div>
+        <div><dt>Reference</dt><dd>{{ n.lex_id ?: n.ref }}{% if n.public_ref %} · public {{ n.public_ref }}{% endif %}</dd></div>
         <div><dt>Station</dt><dd>{{ n.station }}</dd></div>
         <div><dt>Kind</dt><dd>{{ n.kind_label }}{% if n.larger %} · larger need, two checks{% endif %}</dd></div>
         <div><dt>Status</dt><dd>{{ n.status_words }}</dd></div>
+        {% if n.category_label %}<div><dt>Category</dt><dd>{{ n.category_label }} · {{ n.urgency_label }}{% if n.value_minor is not null %} · about ₦{{ (n.value_minor // 100)|number_format }}{% endif %}</dd></div>{% endif %}
         <div><dt>Asked by</dt><dd>{{ n.name }} · {{ n.phone }}{% if n.email %} · {{ n.email }}{% endif %}</dd></div>
         <div><dt>Asked</dt><dd>{{ n.created_at|date('j M Y, H:i') }}</dd></div>
         {% if n.detail %}<div><dt>Details</dt><dd>{{ n.detail }}</dd></div>{% endif %}
@@ -90,6 +116,26 @@
             <input type="hidden" name="do" value="handover"><input type="hidden" name="id" value="{{ n.id }}"><button class="cn-btn cn-btn--primary" type="submit">Handed over at the station</button></form>
         {% elseif n.status == 'handed_over' %}
           <p class="vl-help">Waiting for {{ n.name }} to say it arrived. Only they can close it.</p>
+        {% endif %}
+        {% if n.status not in ['closed', 'declined', 'withdrawn'] %}
+          {# Category and urgency are SEPARATE (the framework's stage 2): a critical need can be
+             Learning, and sorting by one must never hide the other. The estimate is whole naira,
+             stored as kobo. #}
+          <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="categorise"><input type="hidden" name="id" value="{{ n.id }}">
+            <label class="sr-only" for="lxc{{ n.id }}">Category</label>
+            <select class="vl-in" id="lxc{{ n.id }}" name="category" required>
+              <option value="">Category</option>
+              {% for k, l in categories %}<option value="{{ k }}"{% if n.category == k %} selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select>
+            <label class="sr-only" for="lxu{{ n.id }}">Urgency</label>
+            <select class="vl-in" id="lxu{{ n.id }}" name="urgency" required>
+              <option value="">Urgency</option>
+              {% for k, l in urgencies %}<option value="{{ k }}"{% if n.urgency == k %} selected{% endif %}>{{ l }}</option>{% endfor %}
+            </select>
+            <label class="sr-only" for="lxv{{ n.id }}">Estimated cost in naira</label>
+            <input class="vl-in" id="lxv{{ n.id }}" name="value_naira" inputmode="numeric" placeholder="₦ estimate (optional)" value="{{ n.value_minor is not null ? n.value_minor // 100 : '' }}">
+            <button class="cn-btn" type="submit">Categorise</button></form>
         {% endif %}
         {% if n.status in ['submitted', 'first_checked', 'checked'] %}
           <form method="post" action="/admin/love-exchange"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">

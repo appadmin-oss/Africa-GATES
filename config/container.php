@@ -831,7 +831,23 @@ return [
     // Explicit, not autowired: PHP-DI fills an optional `= null` parameter with its DEFAULT, so
     // an autowired Love Exchange controller had no mailer (no private link was ever emailed) and
     // no account reader (a signed-in member was a guest to the Exchange waiting list).
-    \AfricaGates\LoveExchange\Http\PublicController::class => fn(ContainerInterface $c)=>new \AfricaGates\LoveExchange\Http\PublicController($c->get(Twig::class), $c->get(\AfricaGates\Services\RateLimitService::class), $c->get(OtpService::class), $c->get(UserAccountService::class)),
+    // Love Exchange is a module (src/LoveExchange): its controllers see the host only through
+    // its ports, and THIS is where the ports are given their Africa GATES adapters. On its own
+    // domain or deployment, these entries are what change (plan §1B).
+    \AfricaGates\LoveExchange\Port\Mailer::class => function (ContainerInterface $c) {
+        $m = new \AfricaGates\LoveExchange\Host\GatesMailer($c->get(OtpService::class));
+        // The module's static services (Launch, the waiting list) ask Module::mailer(); give
+        // them the same transport the controllers have, once, when the mailer is first built.
+        \AfricaGates\LoveExchange\Module::useMailer($m);
+        return $m;
+    },
+    \AfricaGates\LoveExchange\Port\Throttle::class => fn(ContainerInterface $c) => new \AfricaGates\LoveExchange\Host\GatesThrottle($c->get(\AfricaGates\Services\RateLimitService::class)),
+    \AfricaGates\LoveExchange\Port\Identity::class => fn(ContainerInterface $c) => new \AfricaGates\LoveExchange\Host\GatesIdentity($c->get(UserAccountService::class)),
+    \AfricaGates\LoveExchange\Port\Audit::class => fn(ContainerInterface $c) => new \AfricaGates\LoveExchange\Host\GatesAudit($c->get(\AfricaGates\Admin\Services\AuditService::class)),
+    \AfricaGates\LoveExchange\Http\PublicController::class => fn(ContainerInterface $c)=>new \AfricaGates\LoveExchange\Http\PublicController($c->get(Twig::class),
+        $c->get(\AfricaGates\LoveExchange\Port\Throttle::class), $c->get(\AfricaGates\LoveExchange\Port\Mailer::class), $c->get(\AfricaGates\LoveExchange\Port\Identity::class)),
+    \AfricaGates\LoveExchange\Http\ConsoleController::class => fn(ContainerInterface $c)=>new \AfricaGates\LoveExchange\Http\ConsoleController($c->get(Twig::class),
+        $c->get(\AfricaGates\LoveExchange\Port\Audit::class), $c->get(\AfricaGates\LoveExchange\Port\Identity::class)),
     \AfricaGates\Controllers\VolunteerController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\VolunteerController($c->get(Twig::class), $c->get(UserAccountService::class), $c->get(OtpService::class)),
     \AfricaGates\Controllers\NomineeProfileController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\NomineeProfileController($c->get(Twig::class), $c->get(UserAccountService::class)),
     \AfricaGates\Controllers\AccountSwitchController::class => fn(ContainerInterface $c)=>new \AfricaGates\Controllers\AccountSwitchController($c->get(Twig::class), $c->get(UserAccountService::class), $c->get(RateLimitService::class)),

@@ -205,7 +205,10 @@ final class Maintenance
             // Love Exchange's one launch mail: nothing until the opening SETTING has passed,
             // then everybody confirmed on the waiting list, each row claimed before it sends.
             $ran[] = ['love-exchange-launch', $this->task('love-exchange-launch',
-                fn() => \AfricaGates\LoveExchange\Launch::sweep($this->mailer()))];
+                // Through the module's mail port. With NO transport it must be null, not a port
+                // wrapping nothing: sweep() claims each row before sending, so a port that sends
+                // nothing would mark the whole waiting list told and tell nobody.
+                fn() => \AfricaGates\LoveExchange\Launch::sweep(($m = $this->mailer()) !== null ? new \AfricaGates\LoveExchange\Host\GatesMailer($m) : null))];
             // The Supporter Spotlight's messages (SpotlightMail): yesterday's Champion of the Day
             // once DailyChampion has announced it, last week's Mobiliser on Monday, and a first place in
             // the top supporters. Every tick, cheap when nothing is new; each is CLAIMED first.

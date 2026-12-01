@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 namespace AfricaGates\LoveExchange\Http;
 
-use AfricaGates\Admin\Services\AuditService;
-use AfricaGates\Admin\Support\Permissions;
 use AfricaGates\LoveExchange\Launch;
 use AfricaGates\LoveExchange\Needs;
+use AfricaGates\LoveExchange\Operations;
+use AfricaGates\LoveExchange\Port\Audit;
+use AfricaGates\LoveExchange\Port\Identity;
 use AfricaGates\Support\DisplayTime;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -20,6 +21,11 @@ use Slim\Views\Twig;
  * ACCESS IS THE GUARD'S: the path maps to the `volunteers` section (superadmin and admin), for
  * the reason that section exists — this page holds people's names and phone numbers. Writes
  * need canWrite, and every write is audited once against the record it changed.
+ *
+ * The host is reached through two ports only — its audit log and who is signed in — so the
+ * console moves with the module (plan §1B). The page's GATE stays the host's guard: access to
+ * /admin is the host's decision until the /stations console with Love Exchange's own Roles
+ * exists (plan §7).
  */
 final class ConsoleController
 {
@@ -32,7 +38,7 @@ final class ConsoleController
         'done'   => [Needs::ST_CLOSED, Needs::ST_DECLINED, Needs::ST_WITHDRAWN],
     ];
 
-    public function __construct(private readonly Twig $view, private readonly AuditService $audit) {}
+    public function __construct(private readonly Twig $view, private readonly Audit $audit, private readonly Identity $identity) {}
 
     public function index(Request $req, Response $res): Response
     {
@@ -42,11 +48,16 @@ final class ConsoleController
         $c = $ready ? Needs::counts() : [];
         $counts = [];
         foreach (self::TAB_STATUSES as $k => $sts) $counts[$k] = array_sum(array_map(static fn ($s) => $c[$s] ?? 0, $sts));
+        $staff = $this->identity->staff();
         return $this->view->render($res, 'admin/love-exchange.twig', [
             'page_title' => 'Love Exchange — Admin', 'admin_page' => 'love-exchange', 'topbar_title' => 'Love Exchange',
             'tab' => $tab, 'tabs' => self::TABS, 'counts' => $counts, 'ready' => $ready,
             'rows' => $ready ? Needs::queue(self::TAB_STATUSES[$tab]) : [],
-            'me' => (int) ($_SESSION['admin_id'] ?? 0),
+            'me' => (int) ($staff['id'] ?? 0),
+            // Phase 0's switch, and who may move it (the owner, in writing — Operations::set).
+            'operations_open' => Operations::open(), 'is_owner' => !empty($staff['owner']),
+            'closed_words' => Operations::CLOSED_WORDS,
+            'categories' => Needs::CATEGORIES, 'urgencies' => Needs::URGENCIES,
             'waitlist' => Launch::tally(),
             'opening' => Launch::countdown(),
             'opens_input' => ($at = Launch::opensAt()) ? DisplayTime::forInput($at) : '',
@@ -60,27 +71,47 @@ final class ConsoleController
         $b = (array) $req->getParsedBody();
         $tab = (string) ($b['tab'] ?? 'check');
         if (!isset(self::TABS[$tab])) $tab = 'check';
-        $adminId = (int) ($_SESSION['admin_id'] ?? 0);
-        if (!Permissions::canWrite((string) ($_SESSION['admin_role'] ?? ''))) {
+        $staff = $this->identity->staff();
+        if ($staff === null || !$staff['can_write']) {
             return $this->back($res, $tab, false, 'Your role can look here but not change anything.');
         }
+        $adminId = (int) $staff['id'];
+        $actor = (string) $staff['subject'];
         $do = (string) ($b['do'] ?? '');
         $id = (int) ($b['id'] ?? 0);
+        $naira = trim((string) ($b['value_naira'] ?? ''));
         [$ok, $msg] = match ($do) {
-            'check'    => Needs::check($id, $adminId, !empty($b['larger'])),
-            'decline'  => Needs::decline($id, (string) ($b['reason'] ?? '')),
-            'accept'   => Needs::accept($id, $adminId),
-            'release'  => Needs::release($id, $adminId),
-            'handover' => Needs::handOver($id),
-            'opens'    => Launch::setOpensAt((string) ($b['opens_at'] ?? ''), $adminId),
-            default    => [false, 'That isn’t something this page can do.'],
+            'check'      => Needs::check($id, $adminId, !empty($b['larger'])),
+            'decline'    => Needs::decline($id, (string) ($b['reason'] ?? ''), $actor),
+            'accept'     => Needs::accept($id, $adminId),
+            'release'    => Needs::release($id, $adminId),
+            'handover'   => Needs::handOver($id, $actor),
+            'categorise' => ($kobo = self::kobo($naira)) === false
+                ? [false, 'Enter the estimated cost in whole naira, like 15000, or leave it empty.']
+                : Needs::categorise($id, (string) ($b['category'] ?? ''), (string) ($b['urgency'] ?? ''), $kobo, $actor),
+            'operations' => Operations::set(($b['open'] ?? '') === '1', $staff, (string) ($b['reason'] ?? '')),
+            'opens'      => Launch::setOpensAt((string) ($b['opens_at'] ?? ''), $adminId),
+            default      => [false, 'That isn’t something this page can do.'],
         };
         if ($ok) {
-            $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens' => 'setting', default => 'lx_need' };
+            $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens', 'operations' => 'setting', default => 'lx_need' };
             $this->audit->record($adminId, 'love_exchange.' . $do, $target, $id,
-                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at'])));
+                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira'])));
         }
         return $this->back($res, $tab, $ok, $msg);
+    }
+
+    /**
+     * Whole naira typed by a coordinator, as kobo — an integer, never a float (Needs::categorise).
+     * Commas and a leading ₦ are what people type, so they are allowed; anything else is refused
+     * rather than guessed at. '' is "no estimate".
+     */
+    private static function kobo(string $typed): int|null|false
+    {
+        $t = str_replace([',', ' ', '₦'], '', $typed);
+        if ($t === '') return null;
+        if (!preg_match('/^\d{1,10}$/', $t)) return false;
+        return (int) $t * 100;
     }
 
     private function back(Response $res, string $tab, bool $ok, string $msg): Response

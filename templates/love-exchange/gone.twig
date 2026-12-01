@@ -1,6 +1,8 @@
 {% extends 'layout/shell.twig' %}
 
-{# A need that is not public (not checked yet, declined, withdrawn) or a link that matches nothing. #}
+{# A need that is not public (not checked yet, declined, withdrawn) or a link that matches nothing.
+   With `closed_words`: a need's address while full operations are off (Operations::CLOSED_WORDS),
+   said plainly rather than as "not found", which would read as the need having been removed. #}
 {% set colour_tier = '1' %}
 {% set app_bar = {variant: 'child', title: 'Love Exchange'|trans, back: '/love-exchange'} %}
 
@@ -9,8 +11,13 @@
 {% block content %}
 <div class="lxf">
   <header class="lxf__head">
-    <h1 class="lxf__h1">{{ 'We could not find that'|trans }}</h1>
-    <p class="lxf__lede">{{ 'It may have been met already, or the link may be incomplete. If it was your private link, check you copied all of it.'|trans }}</p>
+    {% if closed_words|default(null) %}
+      <h1 class="lxf__h1">{{ 'Needs are not public yet'|trans }}</h1>
+      <p class="lxf__lede">{{ closed_words }}</p>
+    {% else %}
+      <h1 class="lxf__h1">{{ 'We could not find that'|trans }}</h1>
+      <p class="lxf__lede">{{ 'It may have been met already, or the link may be incomplete. If it was your private link, check you copied all of it.'|trans }}</p>
+    {% endif %}
   </header>
   <a class="ag-btn ag-btn--primary lxf__go" href="/love-exchange/needs">{{ 'See what is needed'|trans }}</a>
 </div>

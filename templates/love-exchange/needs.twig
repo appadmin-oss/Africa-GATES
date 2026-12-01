@@ -36,12 +36,15 @@
     </ul>
   </nav>
 
-  {% if needs %}
+  {% if closed_words|default(null) %}
+    {# Phase 0: requests are received and checked, nothing is published. Said, never an empty list. #}
+    <p class="lxf__empty">{{ closed_words }}</p>
+  {% elseif needs %}
     <ul class="lxf__list" role="list">
       {% for n in needs %}
         <li><a class="lxf__need" href="/love-exchange/needs/{{ n.ref|url_encode }}">
           <span class="lxf__need-t">{{ n.summary }}</span>
-          <span class="lxf__need-m">{{ (kinds[n.kind] ?? n.kind)|trans }} · {{ n.station }}, {{ n.area }}</span>
+          <span class="lxf__need-m">{{ (kinds[n.kind] ?? n.kind)|trans }} · {{ n.station }}, {{ n.area }}{% if n.public_ref %} · <span class="lxf__need-ref">{{ n.public_ref }}</span>{% endif %}</span>
         </a></li>
       {% endfor %}
     </ul>

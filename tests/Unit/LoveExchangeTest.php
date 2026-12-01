@@ -18,9 +18,17 @@ use Tests\TestCase;
  */
 final class LoveExchangeTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The full flow (publish, offer, accept) is OPEN operations; LexOperationsTest holds
+        // what is refused while they are off.
+        DB::table('gates_settings')->updateOrInsert(['key_name' => \AfricaGates\LoveExchange\Operations::SETTING], ['value' => '1']);
+    }
+
     private function station(): int
     {
-        return (int) DB::table('gates_lx_stations')->where('slug', 'ayobo')->value('id');
+        return (int) DB::table('lx_stations')->where('slug', 'ayobo')->value('id');
     }
 
     /** @return array{ok:true, ref:string, token:string} */
@@ -37,7 +45,7 @@ final class LoveExchangeTest extends TestCase
 
     private function needId(string $ref): int
     {
-        return (int) DB::table('gates_lx_needs')->where('ref', $ref)->value('id');
+        return (int) DB::table('lx_needs')->where('ref', $ref)->value('id');
     }
 
     public function test_the_seven_pilot_stations_are_seeded_in_order(): void
@@ -51,7 +59,7 @@ final class LoveExchangeTest extends TestCase
         $r = Needs::ask(['station_id' => 0, 'kind' => 'gold', 'summary' => 'Hi', 'name' => '', 'phone' => '12', 'email' => 'nope']);
         $this->assertFalse($r['ok']);
         $this->assertSame(['station_id', 'kind', 'summary', 'name', 'phone', 'email', 'agree'], array_keys($r['errors']));
-        $this->assertSame(0, DB::table('gates_lx_needs')->count(), 'a refused request must not be stored');
+        $this->assertSame(0, DB::table('lx_needs')->count(), 'a refused request must not be stored');
     }
 
     public function test_the_public_summary_may_not_carry_the_persons_own_name_or_number(): void
@@ -67,7 +75,7 @@ final class LoveExchangeTest extends TestCase
     public function test_only_the_hash_of_the_private_link_is_stored(): void
     {
         $r = $this->asked();
-        $row = DB::table('gates_lx_needs')->where('ref', $r['ref'])->first();
+        $row = DB::table('lx_needs')->where('ref', $r['ref'])->first();
         $this->assertSame(hash('sha256', $r['token']), $row->owner_token_hash);
         $this->assertStringNotContainsString($r['token'], json_encode($row));
         $this->assertSame($r['ref'], Needs::mine($r['token'])?->ref);
@@ -99,7 +107,7 @@ final class LoveExchangeTest extends TestCase
         $r = $this->asked(['kind' => 'money', 'summary' => 'Help with a hospital bill']);
         $id = $this->needId($r['ref']);
         $this->assertTrue(Needs::check($id, 7)[0]);
-        $this->assertSame(Needs::ST_FIRST, DB::table('gates_lx_needs')->where('id', $id)->value('status'));
+        $this->assertSame(Needs::ST_FIRST, DB::table('lx_needs')->where('id', $id)->value('status'));
         $this->assertNull(Needs::publicNeed($r['ref']), 'one check is not enough for a larger need');
 
         [$ok, $msg] = Needs::check($id, 7);
@@ -108,7 +116,7 @@ final class LoveExchangeTest extends TestCase
 
         $this->assertTrue(Needs::check($id, 9)[0]);
         $this->assertNotNull(Needs::publicNeed($r['ref']));
-        $row = DB::table('gates_lx_needs')->where('id', $id)->first();
+        $row = DB::table('lx_needs')->where('id', $id)->first();
         $this->assertSame([7, 9], [(int) $row->first_check_by, (int) $row->second_check_by]);
     }
 
@@ -116,7 +124,7 @@ final class LoveExchangeTest extends TestCase
     {
         $r = $this->asked();
         Needs::check($this->needId($r['ref']), 7, true);
-        $this->assertSame(Needs::ST_FIRST, DB::table('gates_lx_needs')->where('ref', $r['ref'])->value('status'));
+        $this->assertSame(Needs::ST_FIRST, DB::table('lx_needs')->where('ref', $r['ref'])->value('status'));
     }
 
     public function test_the_whole_loop_and_only_the_person_who_asked_closes_it(): void
@@ -129,8 +137,8 @@ final class LoveExchangeTest extends TestCase
         $o = Needs::offer($r['ref'], ['name' => 'Tunde', 'phone' => '+234 802 000 1111', 'what' => 'Two uniforms, size 9–10', 'agree' => '1']);
         $this->assertTrue($o['ok']);
         $o2 = Needs::offer($r['ref'], ['name' => 'Bisi', 'phone' => '0805 000 2222', 'what' => 'One uniform', 'agree' => '1']);
-        $offerId = (int) DB::table('gates_lx_offers')->where('ref', $o['ref'])->value('id');
-        $other = (int) DB::table('gates_lx_offers')->where('ref', $o2['ref'])->value('id');
+        $offerId = (int) DB::table('lx_offers')->where('ref', $o['ref'])->value('id');
+        $other = (int) DB::table('lx_offers')->where('ref', $o2['ref'])->value('id');
 
         $this->assertTrue(Needs::accept($offerId, 7)[0]);
         $this->assertFalse(Needs::accept($other, 7)[0], 'a need takes one gift');
@@ -139,8 +147,8 @@ final class LoveExchangeTest extends TestCase
         $this->assertSame([], Needs::openNeeds());
 
         $this->assertTrue(Needs::handOver($id)[0]);
-        $this->assertSame('handed_over', DB::table('gates_lx_offers')->where('id', $offerId)->value('status'));
-        $this->assertSame(Needs::ST_HANDED, DB::table('gates_lx_needs')->where('id', $id)->value('status'),
+        $this->assertSame('handed_over', DB::table('lx_offers')->where('id', $offerId)->value('status'));
+        $this->assertSame(Needs::ST_HANDED, DB::table('lx_needs')->where('id', $id)->value('status'),
             'a hand-over does not close the need');
 
         $this->assertFalse(Needs::thank(bin2hex(random_bytes(24)))[0], 'another link closes nothing');
@@ -157,11 +165,11 @@ final class LoveExchangeTest extends TestCase
         $r = $this->asked();
         Needs::check($this->needId($r['ref']), 7);
         $o = Needs::offer($r['ref'], ['name' => 'Tunde', 'phone' => '0802 000 1111', 'what' => 'Two uniforms', 'agree' => '1']);
-        $offerId = (int) DB::table('gates_lx_offers')->where('ref', $o['ref'])->value('id');
+        $offerId = (int) DB::table('lx_offers')->where('ref', $o['ref'])->value('id');
         Needs::accept($offerId, 7);
         $this->assertTrue(Needs::release($offerId, 7)[0]);
         $this->assertCount(1, Needs::openNeeds());
-        $this->assertSame('released', DB::table('gates_lx_offers')->where('id', $offerId)->value('status'));
+        $this->assertSame('released', DB::table('lx_offers')->where('id', $offerId)->value('status'));
     }
 
     public function test_offers_are_validated_and_promise_the_station_hand_over(): void

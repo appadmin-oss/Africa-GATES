@@ -14,7 +14,7 @@ use Illuminate\Database\Capsule\Manager as DB;
  * Love Exchange's "I exchange" door: when it opens, a countdown to it, and the people waiting.
  *
  * ── THE DATE IS A SETTING, NEVER CODE ────────────────────────────────────────
- * `lx_exchange_opens_at` in gates_settings, stored in UTC and typed and shown in the display
+ * `lx_exchange_opens_at`, a module setting ({@see Module::settings()}), stored in UTC and typed and shown in the display
  * zone ({@see DisplayTime}), set from /admin/love-exchange. Unset, the page says the date is
  * not announced — a date typed into a file is a launch nobody can move without a deploy, and
  * this host has no shell. opensAt() is the one reader; the page, the countdown, the calendar
@@ -37,11 +37,7 @@ final class Launch
     /** The opening moment in UTC, or null when nobody has set it. */
     public static function opensAt(): ?Carbon
     {
-        try {
-            $v = (string) DB::table('gates_settings')->where('key_name', self::SETTING)->value('value');
-        } catch (\Throwable) {
-            return null;
-        }
+        $v = (string) Module::settings()->get(self::SETTING, '');
         if (trim($v) === '') return null;
         try {
             return Carbon::parse($v, 'UTC');
@@ -60,8 +56,13 @@ final class Launch
         $typed = trim($typed);
         $stored = $typed === '' ? '' : (string) DisplayTime::toStored($typed);
         if ($typed !== '' && $stored === '') return [false, 'That is not a date and time this page can read.'];
-        DB::table('gates_settings')->updateOrInsert(['key_name' => self::SETTING],
-            ['value' => $stored, 'updated_at' => Carbon::now()->toDateTimeString(), 'updated_by' => $adminId > 0 ? $adminId : null]);
+        // Through the module's settings port, so the date travels with an export. WHO set it is
+        // the module's own event log now rather than the host's `updated_by` column, which is a
+        // host admin id and would mean nothing on another deployment.
+        $before = (string) Module::settings()->get(self::SETTING, '');
+        Module::settings()->set(self::SETTING, $stored);
+        Events::record('programme', 'love-exchange', 'launch.scheduled', $before !== '' ? $before : null,
+            $stored !== '' ? $stored : null, $adminId > 0 ? 'staff:' . $adminId : null);
         return [true, $stored === '' ? 'Cleared. The page says the date is not announced yet.' : 'Saved. Exchange opens ' . DisplayTime::show($stored, 'l j F Y, H:i') . ' ' . DisplayTime::abbr() . '.'];
     }
 

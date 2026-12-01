@@ -5,10 +5,10 @@ namespace AfricaGates\LoveExchange\Http;
 
 use AfricaGates\LoveExchange\Launch;
 use AfricaGates\LoveExchange\Needs;
-use AfricaGates\Services\Notifier;
-use AfricaGates\Services\OtpService;
-use AfricaGates\Services\RateLimitService;
-use AfricaGates\Services\UserAccountService;
+use AfricaGates\LoveExchange\Operations;
+use AfricaGates\LoveExchange\Port\Identity;
+use AfricaGates\LoveExchange\Port\Mailer;
+use AfricaGates\LoveExchange\Port\Throttle;
 use AfricaGates\Support\ClientIp;
 use AfricaGates\Support\SiteUrl;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -23,15 +23,31 @@ use Slim\Views\Twig;
  * Every form posts and then REDIRECTS (303), so a refresh never sends a request or an offer
  * twice. The one-time private link travels through the session to the page that shows it,
  * never in a query string a browser history or a referrer would keep.
+ *
+ * It reaches the host only through its three ports — mail, throttle, who is signed in — so
+ * the same controller runs on another domain or deployment with other adapters (plan §1B;
+ * LexBoundaryTest holds it).
  */
 final class PublicController
 {
     public function __construct(
         private readonly Twig $view,
-        private readonly RateLimitService $rateLimit,
-        private readonly ?OtpService $mailer = null,
-        private readonly ?UserAccountService $accounts = null,
+        private readonly Throttle $throttle,
+        private readonly Mailer $mailer,
+        private readonly Identity $identity,
     ) {}
+
+    // ── the door ─────────────────────────────────────────────────────────────────────
+
+    /** /love-exchange. The one read is the Exchange door's opening phrase (Launch, a setting). */
+    public function landing(Request $req, Response $res): Response
+    {
+        return $this->render($res, 'love-exchange/landing.twig', [
+            'page_title' => 'Love Exchange — Africa GATES',
+            'meta_description' => 'Give what you have. Receive what you need. Every need is checked by a Love Station near the person, starting in Alimosho, Lagos.',
+            'exchange_opening' => Launch::countdown(),
+        ]);
+    }
 
     // ── I give ───────────────────────────────────────────────────────────────────────
 
@@ -44,6 +60,9 @@ final class PublicController
             'page_title' => 'What is needed — Love Exchange',
             'meta_description' => 'Needs checked in person by a Love Station near the person. Offer what you have.',
             'needs' => Needs::openNeeds($station, $kind),
+            // Closed is said, never shown as an empty list: "no needs are waiting" would be
+            // false while requests are being received and checked (Phase 0).
+            'closed_words' => Operations::open() ? null : Operations::CLOSED_WORDS,
             'stations' => Needs::stations(),
             'kinds' => Needs::KINDS,
             'station' => $station,
@@ -54,6 +73,7 @@ final class PublicController
     /** @param array<string,string> $args */
     public function need(Request $req, Response $res, array $args): Response
     {
+        if (!Operations::open()) return $this->closed($res);
         $need = Needs::publicNeed((string) ($args['ref'] ?? ''));
         if (!$need) return $this->gone($res);
         return $this->needPage($res, $need, [], [], $this->take('lx_offered'));
@@ -62,6 +82,7 @@ final class PublicController
     /** @param array<string,string> $args */
     public function offer(Request $req, Response $res, array $args): Response
     {
+        if (!Operations::open()) return $this->closed($res);
         $ref = (string) ($args['ref'] ?? '');
         $need = Needs::publicNeed($ref);
         if (!$need) return $this->gone($res);
@@ -70,14 +91,14 @@ final class PublicController
         // As ask(): only an offer that would be stored counts against the limit.
         $invalid = Needs::validateOffer($b);
         if ($invalid !== []) return $this->needPage($res->withStatus(422), $need, $invalid, $b, null);
-        if (!$this->rateLimit->check($ip, 'lx_offer', 10, 3600)) {
+        if (!$this->throttle->allow($ip, 'lx_offer', 10, 3600)) {
             return $this->needPage($res->withStatus(429), $need, ['need' => 'Too many offers from this connection in the last hour. Try again later.'], $b, null);
         }
         $r = Needs::offer($ref, $b, $ip);
         if (!$r['ok']) return $this->needPage($res->withStatus(422), $need, $r['errors'], $b, null);
 
         $_SESSION['lx_offered'] = $r['ref'];
-        Notifier::adminAlert($this->mailer, 'Love Exchange: a neighbour offered to give',
+        $this->mailer->alertStaff('Love Exchange: a neighbour offered to give',
             "Offer {$r['ref']} for need {$ref} at the {$need->station} Love Station.\n"
             . "Accept it in the console: " . SiteUrl::base($req) . '/admin/love-exchange?tab=open');
         return $res->withHeader('Location', '/love-exchange/needs/' . rawurlencode($ref))->withStatus(303);
@@ -102,7 +123,7 @@ final class PublicController
         // writes nothing, so it costs nothing to let it through uncounted.
         $r = Needs::validateAsk($b);
         if ($r !== []) return $this->askPage($res->withStatus(422), $r, $b);
-        if (!$this->rateLimit->check($ip, 'lx_ask', 5, 3600)) {
+        if (!$this->throttle->allow($ip, 'lx_ask', 5, 3600)) {
             return $this->askPage($res->withStatus(429), ['form' => 'Too many requests from this connection in the last hour. Try again later, or go to your Love Station.'], $b);
         }
         $r = Needs::ask($b, $ip);
@@ -112,18 +133,16 @@ final class PublicController
         $link = $site . '/love-exchange/mine/' . $r['token'];
         $mailed = false;
         $email = strtolower(trim((string) ($b['email'] ?? '')));
-        if ($email !== '' && $this->mailer) {
-            try {
-                $plain = "You asked for help through Love Exchange (reference {$r['ref']}).\n\n"
-                    . "Your Love Station will call you to meet and check your need in person. Follow it, and say thank you "
-                    . "when help arrives, at your private link:\n{$link}\n\nKeep this link to yourself: it is how only you can close your request.";
-                $res2 = $this->mailer->sendBranded($email, 'Your Love Exchange request ' . $r['ref'],
-                    nl2br(htmlspecialchars($plain, ENT_QUOTES)), $plain, 'Love Exchange');
-                $mailed = (bool) ($res2['success'] ?? false);
-            } catch (\Throwable) {
-            }
+        if ($email !== '') {
+            $plain = "You asked for help through Love Exchange (reference {$r['ref']}).\n\n"
+                . "Your Love Station will call you to meet and check your need in person. Follow it, and say thank you "
+                . "when help arrives, at your private link:\n{$link}\n\nKeep this link to yourself: it is how only you can close your request.";
+            // send() never throws and answers false when nothing went: the page then shows the
+            // link instead of claiming it was emailed.
+            $mailed = $this->mailer->send($email, 'Your Love Exchange request ' . $r['ref'],
+                nl2br(htmlspecialchars($plain, ENT_QUOTES)), $plain);
         }
-        Notifier::adminAlert($this->mailer, 'Love Exchange: a new request to check',
+        $this->mailer->alertStaff('Love Exchange: a new request to check',
             "Request {$r['ref']} is waiting for its Love Station to meet the person and check it.\n"
             . "Open the queue: {$site}/admin/love-exchange");
         $_SESSION['lx_asked'] = ['ref' => $r['ref'], 'link' => $link, 'path' => '/love-exchange/mine/' . $r['token'], 'mailed' => $mailed];
@@ -202,12 +221,11 @@ final class PublicController
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return $this->exchangePage($res->withStatus(422), null, 'Enter your email address, like name@example.com.', $email);
         }
-        if (!$this->rateLimit->check($ip, 'lx_waitlist', 10, 3600)) {
+        if (!$this->throttle->allow($ip, 'lx_waitlist', 10, 3600)) {
             return $this->exchangePage($res->withStatus(429), null, 'Too many from this connection in the last hour. Try again later.', $email);
         }
         $mailer = $this->mailer;
-        $send = $mailer === null ? null : static fn (string $to, string $subject, string $html, string $plain) =>
-            $mailer->sendBranded($to, $subject, $html, $plain, 'Love Exchange');
+        $send = static fn (string $to, string $subject, string $html, string $plain) => $mailer->send($to, $subject, $html, $plain);
         $r = Launch::want($email, $ip, SiteUrl::base($req), $send);
         $_SESSION['lx_wait_said'] = $r['message'];
         return $res->withHeader('Location', '/love-exchange/exchange?sent=1')->withStatus(303);
@@ -264,7 +282,9 @@ final class PublicController
         return $this->render($res, 'love-exchange/ask.twig', [
             'page_title' => 'Ask for help — Love Exchange',
             'meta_description' => 'Ask privately. A coordinator who lives near you meets you and checks it in person.',
-            'stations' => Needs::stations(), 'kinds' => Needs::KINDS,
+            // kinds(), not KINDS: money is not offered while full operations are off, and a
+            // choice the form shows but validateAsk refuses is a trap for somebody asking for help.
+            'stations' => Needs::stations(), 'kinds' => Needs::kinds(),
             'errors' => $errors, 'old' => $old,
         ]);
     }
@@ -288,12 +308,22 @@ final class PublicController
         ]);
     }
 
-    /** @return array{email:string, verified:bool}|null the signed-in member, or null for a guest */
+    /** @return array{subject:string, email:string, verified:bool}|null the signed-in member, or null for a guest */
     private function member(): ?array
     {
-        $u = $this->accounts?->current();
-        if ($u === null || !filter_var((string) ($u->email ?? ''), FILTER_VALIDATE_EMAIL)) return null;
-        return ['email' => strtolower((string) $u->email), 'verified' => $this->accounts->isVerified($u)];
+        return $this->identity->member();
+    }
+
+    /**
+     * A public need's address while full operations are off. Said, with a 200, rather than a
+     * 404: the address may already be in somebody's message, and "we could not find that"
+     * would read as the need having been taken down.
+     */
+    private function closed(Response $res): Response
+    {
+        return $this->render($res, 'love-exchange/gone.twig', [
+            'page_title' => 'Not public yet — Love Exchange', 'closed_words' => Operations::CLOSED_WORDS,
+        ])->withHeader('X-Robots-Tag', 'noindex, nofollow');
     }
 
     private function gone(Response $res): Response

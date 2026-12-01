@@ -23,7 +23,9 @@ final class GatesSettings implements Settings
     public function set(string $key, string $value): void
     {
         self::own($key);
-        DB::table('gates_settings')->updateOrInsert(['key_name' => $key], ['value' => $value]);
+        // updated_at stamped here: MySQL's ON UPDATE moves it, SQLite's default fires on insert
+        // only, and the settings screen reads it as "last changed".
+        DB::table('gates_settings')->updateOrInsert(['key_name' => $key], ['value' => $value, 'updated_at' => date('Y-m-d H:i:s')]);
     }
 
     public function all(): array

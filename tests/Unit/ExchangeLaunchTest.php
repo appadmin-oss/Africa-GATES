@@ -110,7 +110,7 @@ final class ExchangeLaunchTest extends TestCase
         $again = Launch::want('ada@example.org', null, 'https://example.org', [$m, 'sendBranded']);
         $this->assertSame($r['message'], $again['message']);
         $this->assertCount(1, $m->sent);
-        $this->assertSame(1, DB::table('gates_lx_waitlist')->count());
+        $this->assertSame(1, DB::table('lx_waitlist')->count());
 
         Launch::confirm($t[1]);
         $this->assertSame(1, Launch::waiting());
@@ -129,7 +129,7 @@ final class ExchangeLaunchTest extends TestCase
         $this->assertStringContainsString('member@example.org', $r['message']);
         $this->assertSame(1, Launch::waiting());
         Launch::wantVerified('member@example.org', null);
-        $this->assertSame(1, DB::table('gates_lx_waitlist')->count());
+        $this->assertSame(1, DB::table('lx_waitlist')->count());
 
         // A member who stopped and presses again is back on.
         Launch::stop((string) Launch::forEmail('member@example.org')->token);
@@ -149,17 +149,17 @@ final class ExchangeLaunchTest extends TestCase
 
         $m = $this->mailer();
         Carbon::setTestNow(Carbon::parse('2026-11-30 22:59', 'UTC'));
-        $this->assertSame(0, Launch::sweep($m, 'https://example.org'), 'nothing before the opening');
+        $this->assertSame(0, Launch::sweep(new \AfricaGates\LoveExchange\Host\GatesMailer($m), 'https://example.org'), 'nothing before the opening');
 
         Carbon::setTestNow(Carbon::parse('2026-11-30 23:05', 'UTC'));
-        $this->assertSame(2, Launch::sweep($m, 'https://example.org'));
+        $this->assertSame(2, Launch::sweep(new \AfricaGates\LoveExchange\Host\GatesMailer($m), 'https://example.org'));
         $this->assertSame(['one@example.org', 'two@example.org'], array_column($m->sent, 'to'));
         foreach ($m->sent as $mail) {
             $this->assertStringContainsString('/love-exchange/exchange/', $mail['plainBody']);
             $this->assertMatchesRegularExpression('#/exchange/[a-f0-9]{32}/stop#', $mail['plainBody'], 'every launch mail carries its stop link');
             $this->assertNotSame('', $mail['unsubscribeUrl']);
         }
-        $this->assertSame(0, Launch::sweep($m, 'https://example.org'), 'a second tick sends nobody anything');
+        $this->assertSame(0, Launch::sweep(new \AfricaGates\LoveExchange\Host\GatesMailer($m), 'https://example.org'), 'a second tick sends nobody anything');
         $this->assertCount(2, $m->sent);
     }
 
