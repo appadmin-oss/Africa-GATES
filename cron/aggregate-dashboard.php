@@ -6,6 +6,7 @@ use Illuminate\Support\Carbon;
  * cPanel: 0 0,4,8,12,16,20 * * * /opt/cpanel/ea-php84/root/usr/bin/php /path/to/cron/aggregate-dashboard.php
  */
 require __DIR__.'/../vendor/autoload.php';
+require __DIR__.'/../config/autoload-fallback.php';
 Dotenv\Dotenv::createImmutable(__DIR__.'/../')->safeLoad();
 use Illuminate\Database\Capsule\Manager as DB;
 $cap=new DB();$cap->addConnection(require __DIR__.'/../config/database.php');$cap->setAsGlobal();$cap->bootEloquent();

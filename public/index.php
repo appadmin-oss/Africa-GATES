@@ -92,6 +92,8 @@ if (!is_file($__autoload)) {
 use AfricaGates\Support\Env;
 use AfricaGates\Support\Http;
 require $__autoload;
+// Our own classes when vendor/'s class map predates them (config/autoload-fallback.php).
+require __DIR__ . '/../config/autoload-fallback.php';
 
 // Load environment — tolerate a malformed .env so the site doesn't go full
 // 500 if one line has unquoted whitespace; log the parse error and continue.

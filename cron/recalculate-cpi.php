@@ -17,6 +17,7 @@ declare(strict_types=1);
  * nothing. Running the command here uses whatever PHP is running this file, as the webcron does.
  */
 require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../config/autoload-fallback.php';
 Dotenv\Dotenv::createImmutable(__DIR__ . '/../')->safeLoad();
 
 use AfricaGates\Console\Commands\CpiRecomputeCommand;

@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
+require $root . '/config/autoload-fallback.php';
 
 Dotenv\Dotenv::createImmutable($root)->safeLoad();
 

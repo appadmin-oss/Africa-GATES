@@ -5,6 +5,7 @@ declare(strict_types=1);
 use AfricaGates\Support\Env;
 $root = dirname(__DIR__);
 require $root . '/vendor/autoload.php';
+require $root . '/config/autoload-fallback.php';
 
 $dotenv = Dotenv\Dotenv::createImmutable($root);
 $dotenv->safeLoad();
