@@ -72,7 +72,7 @@ final class MenuShortcuts
      * Results, Hall of fame, Leaderboard, Community, Challenges and Opportunities in no menu.
      */
     public const AWARDS  = ['nominate', 'vote', 'awards', 'results', 'winners', 'leaderboard', 'challenges', 'integrity'];
-    public const EXPLORE = ['discover', 'pulse', 'events', 'community', 'blog', 'legacy', 'opportunities', 'shop', 'giving'];
+    public const EXPLORE = ['discover', 'pulse', 'events', 'community', 'blog', 'legacy', 'opportunities', 'shop', 'loveexchange', 'giving'];
 
     /** The header's two plain links live here on a phone, with Status. */
     public const HELP = ['help', 'advertise', 'status'];
@@ -119,6 +119,10 @@ final class MenuShortcuts
                             'd' => 'M4 21V4h11l-1.5 4L15 12H4'],
         'community'     => ['href' => '/community', 'label' => 'Community', 'tone' => 'plain', 'who' => self::ALL,
                             'd' => 'M4 5h16v10H8l-4 4z'],
+        // Love Exchange joined Explore when it grew beyond Alimosho (owner, 5 Dec 2026). The key has
+        // no hyphen because the phone Menu reads `data-ag-dest="[a-z]+"`.
+        'loveexchange'  => ['href' => '/love-exchange', 'label' => 'Love Exchange', 'tone' => 'give', 'who' => self::ALL,
+                            'd' => 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z'],
         'opportunities' => ['href' => '/opportunities', 'label' => 'Opportunities', 'tone' => 'grow', 'who' => self::ALL,
                             'd' => 'M12 3v18M5 10l7-7 7 7'],
         'advertise'     => ['href' => '/advertise', 'label' => 'Advertise', 'tone' => 'set', 'who' => self::ALL,

@@ -191,6 +191,7 @@
 }
 .ag-mega__txt{ display:flex; flex-direction:column; gap:2px }
 .ag-mega__t{ font-weight:700; font-size:var(--ag-fs-15) }
+.ag-mega__tag{ display:inline-block; margin-inline-start:6px; padding:1px 7px; border-radius:999px; font-size:var(--ag-fs-11-5); font-weight:700; letter-spacing:.02em; vertical-align:2px; background:var(--ag-green); color:var(--ag-surface) }
 .ag-mega__s{ font-size:var(--ag-fs-13); line-height:1.45; color:var(--ag-soft) }
 
 /* The transparent scrim below an open panel: clicking off the panel closes it. */

@@ -100,7 +100,7 @@ final class Places
         if ($from === null) return ['state' => 'none', 'stations' => $all, 'chosen' => null, 'km' => null, 'why' => ''];
         $best = null; $bestKm = PHP_FLOAT_MAX;
         foreach ($all as $s) {
-            $to = self::point((string) $s->state, (string) $s->lga);
+            $to = self::stationPoint($s);
             if ($to === null) continue;
             $km = self::km($from, $to);
             if ($km < $bestKm) { $best = $s; $bestKm = $km; }
@@ -116,11 +116,23 @@ final class Places
     public static function stations(): array
     {
         if (!SchemaHas::table(Tables::STATIONS)) return [];
-        $cols = ['id', 'slug', 'name', 'display_name', 'area'];
-        foreach (['country', 'state', 'lga'] as $c) if (SchemaHas::column(Tables::STATIONS, $c)) $cols[] = $c;
+        $cols = ['id', 'slug', 'name', 'display_name', 'area', 'code'];
+        foreach (['country', 'state', 'lga', 'lat', 'lng'] as $c) if (SchemaHas::column(Tables::STATIONS, $c)) $cols[] = $c;
         $rows = DB::table(Tables::STATIONS)->where('active', 1)->orderBy('sort_order')->orderBy('name')->get($cols)->all();
-        foreach ($rows as $r) { $r->country ??= 'NG'; $r->state ??= ''; $r->lga ??= ''; }
+        foreach ($rows as $r) { $r->country ??= 'NG'; $r->state ??= ''; $r->lga ??= ''; $r->lat ??= null; $r->lng ??= null; }
         return $rows;
+    }
+
+    /**
+     * Where a station is: its own map pin when staff set one (Network), else its place's centre.
+     * A pin makes "nearest" honest for branches outside the Local Governments this file knows.
+     */
+    public static function stationPoint(object $s): ?array
+    {
+        if (isset($s->lat, $s->lng) && $s->lat !== null && $s->lng !== null && $s->lat !== '' && $s->lng !== '') {
+            return [(float) $s->lat, (float) $s->lng];
+        }
+        return self::point((string) $s->state, (string) $s->lga);
     }
 
     public static function name(object $s): string

@@ -61,7 +61,7 @@
       <section class="cn-card vl-sec" aria-label="{{ a.ref }}">
         <h2 class="vl-h">{{ a.community }}, {{ a.lga }} · {{ a.state }}</h2>
         <dl class="cn-facts">
-          <div><dt>Reference</dt><dd>{{ a.ref }} · {{ a.created_at|when }} · {{ a.status }}</dd></div>
+          <div><dt>Reference</dt><dd>{{ a.ref }} · {{ a.created_at|when }} · {{ a.status }}{% if a.reviewed_by is defined and a.reviewed_by %} · by {{ a.reviewed_by }}{% endif %}</dd></div>
           <div><dt>Applicant</dt><dd>{{ a.name }} · {{ a.phone }}{% if a.email %} · {{ a.email }}{% endif %}{% if a.organisation %} · {{ a.organisation }}{% endif %}</dd></div>
           <div><dt>Place</dt><dd>{{ venues[a.venue_type]|default(a.venue_type) }}: {{ a.venue_name }}, {{ a.venue_address }}</dd></div>
           <div><dt>Open</dt><dd>{{ a.venue_hours }}</dd></div>
@@ -69,9 +69,98 @@
           <div><dt>Vouched for by</dt><dd>{{ a.reference_name }} · {{ a.reference_phone }}</dd></div>
           <div><dt>Why here</dt><dd>{{ a.why }}</dd></div>
         </dl>
+        {% if a.status == 'received' %}
+          {% if network %}
+          <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="app_approve"><input type="hidden" name="id" value="{{ a.id }}">
+            <label for="lxaR{{ a.id }}">Location<select id="lxaR{{ a.id }}" name="region_id" required><option value="">Choose</option>{% for r in network %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></label>
+            <label for="lxaC{{ a.id }}">Branch code<input id="lxaC{{ a.id }}" name="code" required pattern="[A-Za-z]{3,5}" maxlength="5" placeholder="3–5 letters"></label>
+            <p class="vl-help">Becomes a branch, switched OFF, with this application's place, venue and hours. After the call, the visit and the training, give the coordinators their roles and switch it on.</p>
+            <p><button class="cn-btn cn-btn--primary" type="submit">Approve — make it a branch</button></p></form>
+          {% else %}<p class="vl-help">Add a location on the <a href="/admin/love-exchange?tab=network">Locations and branches</a> tab first.</p>{% endif %}
+          <form method="post" action="/admin/love-exchange" class="vl-inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="do" value="app_decline"><input type="hidden" name="id" value="{{ a.id }}">
+            <label class="sr-only" for="lxaD{{ a.id }}">Why decline</label><input id="lxaD{{ a.id }}" name="reason" placeholder="Why" required minlength="3">
+            <button class="cn-btn cn-btn--sm" type="submit">Decline</button></form>
+        {% endif %}
       </section>
     {% endfor %}
   {% endif %}
+{% elseif tab == 'network' %}
+  {# Locations (lx_regions) and their branches (lx_stations) — LoveExchange\Network. A branch
+     starts switched off: it is real once it has a venue, two trained coordinators and hours. #}
+  {% for r in network %}
+    <section class="cn-card vl-sec" aria-labelledby="lxLoc{{ r.id }}">
+      <h2 class="vl-h" id="lxLoc{{ r.id }}">{{ r.name }} <span class="vl-help">· {{ r.live }} of {{ r.branches|length }} branches open</span></h2>
+      {% if r.branches %}
+        <table class="cn-table">
+          <thead><tr><th scope="col">Branch</th><th scope="col">Code</th><th scope="col">Local Government</th><th scope="col">Map pin</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Change</span></th></tr></thead>
+          <tbody>
+          {% for s in r.branches %}
+            <tr>
+              <td>{{ s.display_name ?: s.name }}</td><td>{{ s.code }}</td><td>{{ s.lga }}, {{ s.state }}</td>
+              <td>{% if s.lat is not null and s.lat != '' %}{{ s.lat }}, {{ s.lng }}{% else %}<span class="vl-help">Area centre</span>{% endif %}</td>
+              <td>{{ s.active ? 'Open' : 'Off' }}</td>
+              <td>
+                {% if s.active %}
+                  <form method="post" action="/admin/love-exchange" class="vl-inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                    <input type="hidden" name="do" value="branch_off"><input type="hidden" name="id" value="{{ s.id }}">
+                    <label class="sr-only" for="lxbo{{ s.id }}">Why switch off</label><input id="lxbo{{ s.id }}" name="reason" placeholder="Why" required minlength="3">
+                    <button class="cn-btn cn-btn--sm" type="submit">Switch off</button></form>
+                {% else %}
+                  <form method="post" action="/admin/love-exchange" class="vl-inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                    <input type="hidden" name="do" value="branch_on"><input type="hidden" name="id" value="{{ s.id }}">
+                    <button class="cn-btn cn-btn--sm cn-btn--primary" type="submit">Switch on</button></form>
+                {% endif %}
+                <details><summary>Edit</summary>
+                  <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+                    <input type="hidden" name="do" value="branch_save"><input type="hidden" name="id" value="{{ s.id }}"><input type="hidden" name="region_id" value="{{ r.id }}">
+                    <label for="lxbn{{ s.id }}">Name<input id="lxbn{{ s.id }}" name="name" value="{{ s.name }}" required></label>
+                    <label for="lxbd{{ s.id }}">Public name<input id="lxbd{{ s.id }}" name="display_name" value="{{ s.display_name }}"></label>
+                    <label for="lxbc{{ s.id }}">Code<input id="lxbc{{ s.id }}" name="code" value="{{ s.code }}" required pattern="[A-Za-z]{3,5}" maxlength="5"></label>
+                    <label for="lxbs{{ s.id }}">State<select id="lxbs{{ s.id }}" name="state" required>{% for st in states %}<option{% if st == s.state %} selected{% endif %}>{{ st }}</option>{% endfor %}</select></label>
+                    <label for="lxbl{{ s.id }}">Local Government<input id="lxbl{{ s.id }}" name="lga" value="{{ s.lga }}" required></label>
+                    <label for="lxbla{{ s.id }}">Latitude<input id="lxbla{{ s.id }}" name="lat" value="{{ s.lat }}" inputmode="decimal"></label>
+                    <label for="lxblo{{ s.id }}">Longitude<input id="lxblo{{ s.id }}" name="lng" value="{{ s.lng }}" inputmode="decimal"></label>
+                    <label for="lxbo2{{ s.id }}">Order<input id="lxbo2{{ s.id }}" name="sort_order" value="{{ s.sort_order }}" inputmode="numeric"></label>
+                    <p><button class="cn-btn cn-btn--primary" type="submit">Save</button></p></form>
+                </details>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="vl-help">No branches yet.</p>
+      {% endif %}
+      <details><summary>Add a branch to {{ r.name }}</summary>
+        <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+          <input type="hidden" name="do" value="branch_add"><input type="hidden" name="id" value="0"><input type="hidden" name="region_id" value="{{ r.id }}">
+          <label for="lxna{{ r.id }}">Branch name<input id="lxna{{ r.id }}" name="name" required placeholder="Like Egbeda"></label>
+          <label for="lxnc{{ r.id }}">Code<input id="lxnc{{ r.id }}" name="code" required pattern="[A-Za-z]{3,5}" maxlength="5" placeholder="Like EGB"></label>
+          <label for="lxns{{ r.id }}">State<select id="lxns{{ r.id }}" name="state" required>{% for st in states %}<option{% if st == r.state %} selected{% endif %}>{{ st }}</option>{% endfor %}</select></label>
+          <label for="lxnl{{ r.id }}">Local Government<input id="lxnl{{ r.id }}" name="lga" value="{{ r.lga }}" required></label>
+          <label for="lxnla{{ r.id }}">Latitude (optional)<input id="lxnla{{ r.id }}" name="lat" inputmode="decimal" placeholder="6.6018"></label>
+          <label for="lxnlo{{ r.id }}">Longitude (optional)<input id="lxnlo{{ r.id }}" name="lng" inputmode="decimal" placeholder="3.3515"></label>
+          <label for="lxnh{{ r.id }}">Opening hours<input id="lxnh{{ r.id }}" name="opening_hours" placeholder="Saturdays, 10am to 2pm"></label>
+          <label for="lxnp{{ r.id }}">Collection point<input id="lxnp{{ r.id }}" name="collection_point" placeholder="Venue name and address"></label>
+          <label class="vl-check"><input type="checkbox" name="active" value="1"> Open now (coordinators trained, venue agreed)</label>
+          <p class="vl-help">A map pin makes "nearest" exact. Without one, the branch is measured from its Local Government's centre where known, otherwise the state capital.</p>
+          <p><button class="cn-btn cn-btn--primary" type="submit">Add branch</button></p></form>
+      </details>
+    </section>
+  {% endfor %}
+  <section class="cn-card vl-sec" aria-labelledby="lxNewLoc">
+    <h2 class="vl-h" id="lxNewLoc">Add a location</h2>
+    <p class="vl-help">A location groups branches, the way Alimosho holds Egbeda, Ayobo and the rest. Roles can be given for a whole location.</p>
+    <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+      <input type="hidden" name="do" value="location_add"><input type="hidden" name="id" value="0">
+      <label for="lxlN">Name<input id="lxlN" name="name" required placeholder="Like Ikorodu, Lagos"></label>
+      <label for="lxlC">Country<select id="lxlC" name="country">{% for k, l in countries %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+      <label for="lxlS">State<select id="lxlS" name="state" required><option value="">Choose</option>{% for st in states %}<option>{{ st }}</option>{% endfor %}</select></label>
+      <label for="lxlL">Main Local Government (optional)<input id="lxlL" name="lga" placeholder="Like Ikorodu"></label>
+      <p><button class="cn-btn cn-btn--primary" type="submit">Add location</button></p></form>
+  </section>
 {% elseif rows is empty %}
   <div class="cn-card vl-sec">{{ kit.empty(
     tab == 'check' ? 'Nothing waiting to be checked' : (tab == 'open' ? 'No open needs' : (tab == 'handed' ? 'Nothing waiting for a thank-you' : 'Nothing closed yet')),

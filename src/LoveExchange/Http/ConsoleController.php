@@ -5,7 +5,9 @@ namespace AfricaGates\LoveExchange\Http;
 
 use AfricaGates\LoveExchange\Launch;
 use AfricaGates\LoveExchange\Needs;
+use AfricaGates\LoveExchange\Network;
 use AfricaGates\LoveExchange\Operations;
+use AfricaGates\LoveExchange\Places;
 use AfricaGates\LoveExchange\Port\Audit;
 use AfricaGates\LoveExchange\Port\Identity;
 use AfricaGates\LoveExchange\Roles;
@@ -31,7 +33,7 @@ use Slim\Views\Twig;
 final class ConsoleController
 {
     public const TABS = ['check' => 'To check', 'open' => 'Open and matched', 'handed' => 'Waiting for a thank-you', 'done' => 'Closed and declined',
-                         'applications' => 'Station applications'];
+                         'applications' => 'Station applications', 'network' => 'Locations and branches'];
 
     private const TAB_STATUSES = [
         'check'  => [Needs::ST_SUBMITTED, Needs::ST_FIRST],
@@ -57,6 +59,9 @@ final class ConsoleController
             'rows' => $ready && isset(self::TAB_STATUSES[$tab]) ? Needs::queue(self::TAB_STATUSES[$tab]) : [],
             'applications' => $tab === 'applications' ? \AfricaGates\LoveExchange\StationApplications::recent() : [],
             'venues' => \AfricaGates\LoveExchange\StationApplications::VENUES,
+            // Locations (regions) and their branches (stations), added here rather than by deploy.
+            'network' => in_array($tab, ['network', 'applications'], true) ? Network::tree() : [],
+            'states' => array_keys(Places::STATES), 'countries' => Places::COUNTRIES,
             'me' => (int) ($staff['id'] ?? 0),
             // Phase 0's switch, and who may move it (the owner, in writing — Operations::set).
             'operations_open' => Operations::open(), 'is_owner' => !empty($staff['owner']),
@@ -100,12 +105,21 @@ final class ConsoleController
                                 ...self::place((string) ($b['place'] ?? '')), by: $actor),
             'revoke'     => Roles::revoke($id, $actor, (string) ($b['reason'] ?? '')),
             'opens'      => Launch::setOpensAt((string) ($b['opens_at'] ?? ''), $adminId),
+            'location_add' => Network::addLocation($b, $actor),
+            'branch_add'   => Network::addBranch($b, $actor),
+            'branch_save'  => Network::updateBranch($id, $b, $actor),
+            'branch_on'    => Network::setActive($id, true, $actor),
+            'branch_off'   => Network::setActive($id, false, $actor, (string) ($b['reason'] ?? '')),
+            'app_approve'  => Network::fromApplication($id, (int) ($b['region_id'] ?? 0), (string) ($b['code'] ?? ''), $actor),
+            'app_decline'  => Network::declineApplication($id, (string) ($b['reason'] ?? ''), $actor),
             default      => [false, 'That isn’t something this page can do.'],
         };
         if ($ok) {
-            $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens', 'operations' => 'setting', 'grant', 'revoke' => 'lx_role', default => 'lx_need' };
+            $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens', 'operations' => 'setting', 'grant', 'revoke' => 'lx_role',
+                'location_add' => 'lx_region', 'branch_add', 'branch_save', 'branch_on', 'branch_off' => 'lx_station',
+                'app_approve', 'app_decline' => 'lx_station_application', default => 'lx_need' };
             $this->audit->record($adminId, 'love_exchange.' . $do, $target, $id,
-                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira', 'role', 'place'])));
+                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira', 'role', 'place', 'name', 'code', 'region_id', 'state', 'lga'])));
         }
         return $this->back($res, $tab, $ok, $msg);
     }

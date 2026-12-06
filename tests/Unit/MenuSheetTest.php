@@ -169,7 +169,7 @@ final class MenuSheetTest extends TestCase
         // Nominate, Awards and Events appear nowhere else in the Menu: pushed out of the
         // squares, each heads its own group, in the default order.
         $this->assertSame(['nominate', 'awards', 'results', 'winners', 'leaderboard', 'challenges', 'integrity'], $this->group($m, 'awards'));
-        $this->assertSame(['events', 'discover', 'pulse', 'community', 'blog', 'legacy', 'opportunities', 'shop', 'giving'], $this->explore($m));
+        $this->assertSame(['events', 'discover', 'pulse', 'community', 'blog', 'legacy', 'opportunities', 'shop', 'loveexchange', 'giving'], $this->explore($m));
 
         // And nothing the member may open has left the Menu.
         preg_match_all('~data-ag-dest="([a-z]+)"~', $m, $all);

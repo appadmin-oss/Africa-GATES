@@ -49,8 +49,9 @@ final class PublicController
     {
         return $this->render($res, 'love-exchange/landing.twig', [
             'page_title' => 'Love Exchange — Africa GATES',
-            'meta_description' => 'Give what you have. Receive what you need. Every need is checked by a Love Station near the person, starting in Alimosho, Lagos.',
+            'meta_description' => 'Give what you have. Receive what you need. Every need is checked by a Love Station near the person — in Alimosho, Lagos and growing.',
             'exchange_opening' => Launch::countdown(),
+            'live_locations' => \AfricaGates\LoveExchange\Network::liveLocations(),
         ]);
     }
 

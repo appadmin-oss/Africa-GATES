@@ -28,6 +28,7 @@ final class LexBoundaryTest extends TestCase
      */
     private const ALLOWED = [
         'AfricaGates\\Support\\SchemaHas'   => 'asks the database whether a table or column exists; no host data',
+        'AfricaGates\\Support\\Slug'        => 'turns a name into a URL-safe slug; pure string work, no host data',
         'AfricaGates\\Support\\SchemaIndex' => 'creates an index portably; used by migrations only',
         'AfricaGates\\Support\\ClientIp'    => 'reads the caller\'s address off the request; no host data',
         'AfricaGates\\Support\\SiteUrl'     => 'the base URL of whatever site is serving the page',

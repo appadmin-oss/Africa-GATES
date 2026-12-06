@@ -63,6 +63,7 @@
     {href:'/legacy',        label:'Legacy Vault',  sub:'Every edition, permanently archived',    tone:'honour', d:'M4 8h16v12H4zM2 4h20v4H2z'},
     {href:'/opportunities', label:'Opportunities', sub:'Grants, fellowships and mentor circles', tone:'grow',   d:'M12 3v18M5 10l7-7 7 7'},
     {href:'/shop',          label:'Shop',          sub:'Official Africa GATES goods',            tone:'act',    d:'M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0'},
+    {href:'/love-exchange', label:'Love Exchange', sub:'Give what you have, receive what you need', tone:'give', tag:'New', d:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z'},
     {href:'/giving',        label:'Give',          sub:'Back the programmes behind the awards',  tone:'give',   d:'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z'}
   ]}
 ] %}
@@ -154,7 +155,7 @@
         {% for i in m.items %}
           <a class="ag-mega__item" role="menuitem" href="{{ i.href }}">
             <span class="ag-mega__tile ag-tone--{{ i.tone }}" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ i.d }}"></path></svg></span>
-            <span class="ag-mega__txt"><span class="ag-mega__t">{{ i.label|trans }}</span><span class="ag-mega__s">{{ i.sub|trans }}</span></span>
+            <span class="ag-mega__txt"><span class="ag-mega__t">{{ i.label|trans }}{% if i.tag is defined %} <span class="ag-mega__tag">{{ i.tag|trans }}</span>{% endif %}</span><span class="ag-mega__s">{{ i.sub|trans }}</span></span>
           </a>
         {% endfor %}
       </div>

@@ -68,7 +68,12 @@
     <section class="ag-notice ag-notice--announce" aria-label="{{ 'Announcement'|trans }}">
       <div class="ag-notice__row lx-notice__row">
         <span class="ag-notice__mark" aria-hidden="true">{{ lxm.icon('megaphone', 16, 2.2) }}</span>
-        <p class="ag-notice__t lx-mq"><span class="lx-mq__track"><span>{{ 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans }}</span><span aria-hidden="true">{{ 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans }}</span></span></p>
+        {# One location: the pilot's words. More than one: the growth line, built from the locations
+           with a branch switched on (Network::liveLocations) — never typed, so it is never stale. #}
+        {% set _lxline = live_locations|default([])|length > 1
+          ? 'New · Love Exchange is growing · Love Stations now open in %places% · Open one in your community'|trans({'%places%': live_locations|join(', ', ' and ')})
+          : 'Love Exchange opens first in Alimosho, Lagos · Seven Love Stations, Ayobo to Idimu'|trans %}
+        <p class="ag-notice__t lx-mq"><span class="lx-mq__track"><span>{{ _lxline }}</span><span aria-hidden="true">{{ _lxline }}</span></span></p>
         <a class="ag-notice__cta" href="#lx-stations">{{ 'Find a station'|trans }}{{ lxm.icon('arrow', 14, 2.6) }}</a>
       </div>
     </section>
