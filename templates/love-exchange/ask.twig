@@ -19,7 +19,7 @@
   <header class="lxp-hero">
     <div class="lxf__head lxp-hero__in">
     <h1 class="lxf__h1">{{ 'Ask for help, privately'|trans }}</h1>
-    <p class="lxf__lede">{{ 'Tell your Love Station what you need.'|trans }}</p>
+    <p class="lxf__lede">{{ 'Tell your Love Station what you need, in three short steps. Asking is how Love Exchange works: neighbours offer, and your station makes sure it reaches you.'|trans }}</p>
     </div>
   </header>
   <div class="lxp-body">
@@ -34,10 +34,16 @@
   </ol>
 
   {#
-    One form in three titled groups, in the order a person thinks about it (GOV.UK's question
-    pattern, kept on one page because the form is short): where you live, what you need, how to
-    reach you. Optional fields say "(optional)"; nothing is starred. When something is wrong, the
-    summary at the top names every field and links to it, and the same words sit beside the field.
+    One form in three numbered groups (GOV.UK's question pattern, kept on one page because the form
+    is short), ordered by what asking for help costs the person (owner, 6 Dec 2026):
+      1. what you need — why they came, so the first answer is the one they are most ready to give;
+      2. where you live — easy, and it shows them their own station before anything personal;
+      3. how to reach you — the most exposing answers last, once they have already invested and can
+         see where the request goes, with the privacy promise said again at the moment of giving them.
+    "Step N of 3" says how far is left; a form that does not say looks longer than it is. A country
+    with one answer is not asked. Optional fields say "(optional)"; nothing is starred. When
+    something is wrong, the summary at the top names every field and links to it, and the same
+    words sit beside the field.
   #}
   {% set _ids = {country: 'lxfCountry', state: 'lxfState', lga: 'lxfLga', station_id: 'lxfStation', item: 'lxfItem', summary: 'lxfSummary', detail: 'lxfDetail', name: 'lxfName', phone: 'lxfPhone', email: 'lxfEmail', agree: 'lxfAgree', form: 'lxfForm'} %}
   {% if errors %}
@@ -51,13 +57,41 @@
     <input type="hidden" name="_token" value="{{ csrf_token }}">
 
     <fieldset class="lxp-group">
-      <legend class="lxp-legend">{{ 'Where you live'|trans }}</legend>
+      <legend class="lxp-legend"><span class="lxp-step">{{ 'Step 1 of 3'|trans }}</span> {{ 'What you need'|trans }}</legend>
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfItem">{{ 'Choose the closest one'|trans }}</label>
+        {# One list grouped by the seven categories: the category follows from the need, so the two can never disagree. #}
+        <span class="ag-field"{% if errors.item is defined %} data-invalid{% endif %}><select id="lxfItem" name="item" required aria-describedby="lxfItemHint{% if errors.item is defined %} lxfItemErr{% endif %}"{% if errors.item is defined %} aria-invalid="true"{% endif %}>
+          <option value="">{{ 'Choose'|trans }}</option>
+          {% for k, list in items %}{% if list %}<optgroup label="{{ categories[k]|trans }}">{% for i, l in list %}<option value="{{ i }}"{% if old.item|default('') == i %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
+        </select></span>
+        <p class="ag-hint" id="lxfItemHint">{{ 'Nothing is given as cash. Fees, bills and rent are paid straight to the school, hospital or landlord.'|trans }}</p>
+        {% if errors.item is defined %}<p class="ag-err" id="lxfItemErr">{{ errors.item|trans }}</p>{% endif %}
+      </div>
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfSummary">{{ 'In a few words'|trans }}</label>
+        <span class="ag-field"{% if errors.summary is defined %} data-invalid{% endif %}><input id="lxfSummary" name="summary" required minlength="8" maxlength="160" value="{{ old.summary|default('') }}" aria-describedby="lxfSummaryHint{% if errors.summary is defined %} lxfSummaryErr{% endif %}"{% if errors.summary is defined %} aria-invalid="true"{% endif %}></span>
+        <p class="ag-hint" id="lxfSummaryHint">{{ 'Neighbours see this, so no names or numbers. Like “School uniform for a 9-year-old”.'|trans }}</p>
+        {% if errors.summary is defined %}<p class="ag-err" id="lxfSummaryErr">{{ errors.summary|trans }}</p>{% endif %}
+      </div>
+      <div class="lxf__row">
+        <label class="ag-label" for="lxfDetail">{{ 'Anything your station should know (optional)'|trans }}</label>
+        <textarea class="ag-field" id="lxfDetail" name="detail" maxlength="2000" aria-describedby="lxfDetailHint{% if errors.detail is defined %} lxfDetailErr{% endif %}"{% if errors.detail is defined %} aria-invalid="true" data-invalid{% endif %}>{{ old.detail|default('') }}</textarea>
+        <p class="ag-hint" id="lxfDetailHint">{{ 'Private. Only your station reads it.'|trans }}</p>
+        {% if errors.detail is defined %}<p class="ag-err" id="lxfDetailErr">{{ errors.detail|trans }}</p>{% endif %}
+      </div>
+    </fieldset>
+
+    <fieldset class="lxp-group">
+      <legend class="lxp-legend"><span class="lxp-step">{{ 'Step 2 of 3'|trans }}</span> {{ 'Where you live'|trans }}</legend>
       <p class="lxp-why">{{ 'So the right Love Station meets you. Your street and address are never asked for.'|trans }}</p>
-      <div class="lxp-grid">
+      <div{% if countries|length > 1 %} class="lxp-grid"{% endif %}>
+        {% if countries|length > 1 %}
         <div class="lxf__row">
           <label class="ag-label" for="lxfCountry">{{ 'Country'|trans }}</label>
           <span class="ag-field"><select id="lxfCountry" name="country" autocomplete="country">{% for k, l in countries %}<option value="{{ k }}"{% if old.country|default('NG') == k %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</select></span>
         </div>
+        {% else %}{% for k, l in countries %}<input type="hidden" id="lxfCountry" name="country" value="{{ k }}">{% endfor %}{% endif %}
         <div class="lxf__row">
           <label class="ag-label" for="lxfState">{{ 'State'|trans }}</label>
           <span class="ag-field"{% if errors.state is defined %} data-invalid{% endif %}><select id="lxfState" name="state" required autocomplete="address-level1"{% if errors.state is defined %} aria-invalid="true" aria-describedby="lxfStateErr"{% endif %}>
@@ -94,33 +128,8 @@
     </fieldset>
 
     <fieldset class="lxp-group">
-      <legend class="lxp-legend">{{ 'What you need'|trans }}</legend>
-      <div class="lxf__row">
-        <label class="ag-label" for="lxfItem">{{ 'Choose the closest one'|trans }}</label>
-        {# One list grouped by the seven categories: the category follows from the need, so the two can never disagree. #}
-        <span class="ag-field"{% if errors.item is defined %} data-invalid{% endif %}><select id="lxfItem" name="item" required aria-describedby="lxfItemHint{% if errors.item is defined %} lxfItemErr{% endif %}"{% if errors.item is defined %} aria-invalid="true"{% endif %}>
-          <option value="">{{ 'Choose'|trans }}</option>
-          {% for k, list in items %}{% if list %}<optgroup label="{{ categories[k]|trans }}">{% for i, l in list %}<option value="{{ i }}"{% if old.item|default('') == i %} selected{% endif %}>{{ l|trans }}</option>{% endfor %}</optgroup>{% endif %}{% endfor %}
-        </select></span>
-        <p class="ag-hint" id="lxfItemHint">{{ 'Nothing is given as cash. Fees, bills and rent are paid straight to the school, hospital or landlord.'|trans }}</p>
-        {% if errors.item is defined %}<p class="ag-err" id="lxfItemErr">{{ errors.item|trans }}</p>{% endif %}
-      </div>
-      <div class="lxf__row">
-        <label class="ag-label" for="lxfSummary">{{ 'In a few words'|trans }}</label>
-        <span class="ag-field"{% if errors.summary is defined %} data-invalid{% endif %}><input id="lxfSummary" name="summary" required minlength="8" maxlength="160" value="{{ old.summary|default('') }}" aria-describedby="lxfSummaryHint{% if errors.summary is defined %} lxfSummaryErr{% endif %}"{% if errors.summary is defined %} aria-invalid="true"{% endif %}></span>
-        <p class="ag-hint" id="lxfSummaryHint">{{ 'Neighbours see this, so no names or numbers. Like “School uniform for a 9-year-old”.'|trans }}</p>
-        {% if errors.summary is defined %}<p class="ag-err" id="lxfSummaryErr">{{ errors.summary|trans }}</p>{% endif %}
-      </div>
-      <div class="lxf__row">
-        <label class="ag-label" for="lxfDetail">{{ 'Anything your station should know (optional)'|trans }}</label>
-        <textarea class="ag-field" id="lxfDetail" name="detail" maxlength="2000" aria-describedby="lxfDetailHint{% if errors.detail is defined %} lxfDetailErr{% endif %}"{% if errors.detail is defined %} aria-invalid="true" data-invalid{% endif %}>{{ old.detail|default('') }}</textarea>
-        <p class="ag-hint" id="lxfDetailHint">{{ 'Private. Only your station reads it.'|trans }}</p>
-        {% if errors.detail is defined %}<p class="ag-err" id="lxfDetailErr">{{ errors.detail|trans }}</p>{% endif %}
-      </div>
-    </fieldset>
-
-    <fieldset class="lxp-group">
-      <legend class="lxp-legend">{{ 'How your station can reach you'|trans }}</legend>
+      <legend class="lxp-legend"><span class="lxp-step">{{ 'Step 3 of 3'|trans }}</span> {{ 'How your station can reach you'|trans }}</legend>
+      <p class="lxp-why">{{ 'Only your Love Station sees these. Neighbours never do.'|trans }}</p>
       <div class="lxf__row">
         <label class="ag-label" for="lxfName">{{ 'Your name'|trans }}</label>
         <span class="ag-field"{% if errors.name is defined %} data-invalid{% endif %}><input id="lxfName" name="name" required maxlength="120" autocomplete="name" value="{{ old.name|default('') }}"{% if errors.name is defined %} aria-invalid="true" aria-describedby="lxfNameErr"{% endif %}></span>
@@ -142,7 +151,10 @@
       {% if errors.agree is defined %}<p class="ag-err" id="lxfAgreeErr">{{ errors.agree|trans }}</p>{% endif %}
     </fieldset>
 
-    <button type="submit" class="ag-btn ag-btn--primary lxf__go">{{ 'Send my request'|trans }}</button>
+    <button type="submit" class="ag-btn ag-btn--primary lxf__go" aria-describedby="lxfAfter">{{ 'Send my request'|trans }}</button>
+    {# Said beside the button because the press is the moment of doubt. True by construction:
+       Needs::ask publishes nothing until a coordinator has checked the request in person. #}
+    <p class="lxp-after" id="lxfAfter">{{ 'Nothing is shown to neighbours until your coordinator has met you — and then only your station, the kind of help and your few words.'|trans }}</p>
   </form>
 </div>
   </div>

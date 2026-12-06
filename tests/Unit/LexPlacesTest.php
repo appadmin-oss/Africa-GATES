@@ -213,4 +213,24 @@ final class LexPlacesTest extends TestCase
         $this->assertStringContainsString('Choose what kind of place', $page);
         $this->assertSame(0, DB::table(Tables::STATION_APPS)->count());
     }
+
+    /**
+     * The ask form's order is a decision about what asking costs a person (owner, 6 Dec 2026):
+     * the need first, the place second, the exposing answers last with the privacy promise said
+     * again beside them; how far is left is said; a country with one answer is not asked.
+     */
+    public function test_the_ask_form_asks_the_need_first_and_the_personal_last(): void
+    {
+        $html = (string) $this->get('/love-exchange/ask')->getBody();
+        $need = strpos($html, 'id="lxfItem"');
+        $place = strpos($html, 'id="lxfState"');
+        $phone = strpos($html, 'id="lxfPhone"');
+        $this->assertNotFalse($need);
+        $this->assertTrue($need < $place && $place < $phone, 'need, then place, then contact');
+        foreach (['Step 1 of 3', 'Step 2 of 3', 'Step 3 of 3', 'Neighbours never do', 'until your coordinator has met you'] as $words) {
+            $this->assertStringContainsString($words, $html);
+        }
+        $this->assertStringContainsString('<input type="hidden" id="lxfCountry" name="country" value="NG">', $html);
+        $this->assertStringNotContainsString('<select id="lxfCountry"', $html);
+    }
 }
