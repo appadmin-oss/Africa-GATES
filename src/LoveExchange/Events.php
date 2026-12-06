@@ -55,6 +55,8 @@ final class Events
         'station.opened'      => 'Branch switched on',
         'station.closed'      => 'Branch switched off',
         'region.added'        => 'Location added',
+        'place.centred'       => 'Local Government centre set',
+        'place.cleared'       => 'Local Government centre cleared',
         'application.approved' => 'Station application approved',
         'application.declined' => 'Station application declined',
         'operations.opened'   => 'Full operations switched on',

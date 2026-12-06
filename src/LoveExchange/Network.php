@@ -28,9 +28,12 @@ use Illuminate\Database\Capsule\Manager as DB;
  */
 final class Network
 {
-    /** A branch's map pin, when typed, must sit inside this box (Africa, generously). */
-    private const LAT = [-36.0, 38.0];
-    private const LNG = [-26.0, 64.0];
+    /**
+     * How far a branch's pin may sit from its Local Government's centre before it is refused as a
+     * typing mistake: generous for a centre (Local Governments are large and centres rough), wider
+     * still for a state capital. A pin nobody can check is how "nearest" quietly goes wrong.
+     */
+    public const PIN_SLACK_KM = ['local' => 60, 'state' => 350];
 
     /** Locations with their branches, for the admin tab. @return list<object> */
     public static function tree(): array
@@ -186,15 +189,13 @@ final class Network
         if (!isset(Places::COUNTRIES[$country])) return 'Choose a country from the list.';
         if (!isset(Places::STATES[$state])) return 'Choose the branch’s state.';
         if (mb_strlen($lga) < 2) return 'Enter the branch’s Local Government — people are matched to branches by it.';
-        [$lat, $lng] = [trim((string) ($in['lat'] ?? '')), trim((string) ($in['lng'] ?? ''))];
-        if (($lat === '') !== ($lng === '')) return 'A map pin needs both latitude and longitude — or neither.';
-        if ($lat !== '') {
-            if (!is_numeric($lat) || !is_numeric($lng)) return 'Latitude and longitude are numbers, like 6.6018 and 3.3515.';
-            [$lat, $lng] = [round((float) $lat, 5), round((float) $lng, 5)];
-            if ($lat < self::LAT[0] || $lat > self::LAT[1] || $lng < self::LNG[0] || $lng > self::LNG[1]) {
-                return 'That pin is not in Africa. Check latitude comes first.';
-            }
-        }
+        // One spelling per place: "ifako ijaiye" is stored as the gazetteer's "Ifako-Ijaiye", so
+        // matching, the suggestions and the admin table all agree on what to call it.
+        $lga = mb_substr(Gazetteer::canonical($state, $lga), 0, 80);
+        $pin = Gazetteer::pin((string) ($in['lat'] ?? ''), (string) ($in['lng'] ?? ''), $country);
+        if (is_string($pin)) return $pin;
+        [$lat, $lng] = $pin ?? ['', ''];
+        if ($pin !== null && ($far = self::pinTooFar($country, $state, $lga, $pin)) !== null) return $far;
         $display = mb_substr(Needs::line($in['display_name'] ?? ''), 0, 120) ?: $name;
         $row = ['region_id' => $regionId, 'name' => $name, 'display_name' => $display, 'code' => $code,
                 'country' => $country, 'state' => $state, 'lga' => $lga,
@@ -204,6 +205,20 @@ final class Network
             if (array_key_exists($k, $in)) $row[$k] = mb_substr(Needs::line($in[$k]), 0, $max) ?: null;
         }
         return $row;
+    }
+
+    /** What to fix when a pin is implausibly far from the place it claims to be in, else null. */
+    private static function pinTooFar(string $country, string $state, string $lga, array $pin): ?string
+    {
+        $c = Gazetteer::centre($country, $state, $lga);
+        // A centre derived from branch pins is excluded: it may be this very branch's old pin.
+        if ($c === null || $c[2] === Gazetteer::P_BRANCHES) return null;
+        $local = $c[2] !== Gazetteer::P_STATE;
+        $km = Places::km([$c[0], $c[1]], $pin);
+        $max = self::PIN_SLACK_KM[$local ? 'local' : 'state'];
+        if ($km <= $max) return null;
+        return sprintf('That pin is about %d km from %s. Check the numbers — or the branch’s %s.',
+            (int) round($km), $local ? $lga . '’s centre' : $state . '’s capital', $local ? 'Local Government' : 'state');
     }
 
     /** Drop keys this database has no column for yet (an older schema mid-deploy). */

@@ -77,7 +77,8 @@ final class LexPlacesTest extends TestCase
         $this->assertSame('local', $m['state']);
         $this->assertNull($m['chosen'], 'seven stations serve Alimosho: we cannot know which street is theirs');
         $this->assertCount(7, $m['stations']);
-        $this->assertStringContainsString('7 Love Stations serve alimosho', $m['why']);
+        // Said back in its own spelling, not as typed (Gazetteer::canonical).
+        $this->assertStringContainsString('7 Love Stations serve Alimosho', $m['why']);
     }
 
     public function test_one_station_in_their_local_government_is_chosen_for_them(): void

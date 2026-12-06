@@ -112,7 +112,7 @@ final class LexBoundaryTest extends TestCase
             }
             // A table name in a query's TABLE position (a join, raw SQL). Not any string: the
             // throttle's action keys are spelled `lx_waitlist` too, and they are not tables.
-            if (preg_match_all('/(?:->(?:join|leftJoin|from|table)\(\s*|\b(?:FROM|JOIN|INTO|UPDATE)\s+)[\'"]?((?:gates_)?lx_(?:programmes|regions|stations|receivers|needs|offers|waitlist|roles|sequences|events|outbox|verifications|approvals|reports))\b/i', $php, $m)) {
+            if (preg_match_all('/(?:->(?:join|leftJoin|from|table)\(\s*|\b(?:FROM|JOIN|INTO|UPDATE)\s+)[\'"]?((?:gates_)?lx_(?:programmes|regions|stations|receivers|needs|offers|waitlist|roles|sequences|events|outbox|verifications|approvals|reports|place_centres))\b/i', $php, $m)) {
                 foreach ($m[1] as $t) $bad[] = "$rel: '$t'";
             }
         }
@@ -128,7 +128,7 @@ final class LexBoundaryTest extends TestCase
             $rel = substr($f->getPathname(), strlen(self::root()) + 1);
             if (str_starts_with($rel, 'src/LoveExchange/')) continue;
             $php = self::code((string) file_get_contents($f->getPathname()));
-            if (preg_match('/[\'"](?:gates_)?lx_(?:programmes|regions|stations|receivers|needs|offers|waitlist|roles|sequences|events|outbox|verifications|approvals|reports)\b/', $php, $m)) {
+            if (preg_match('/[\'"](?:gates_)?lx_(?:programmes|regions|stations|receivers|needs|offers|waitlist|roles|sequences|events|outbox|verifications|approvals|reports|place_centres)\b/', $php, $m)) {
                 $bad[] = "$rel: {$m[0]}";
             }
         }

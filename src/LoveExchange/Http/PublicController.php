@@ -175,6 +175,10 @@ final class PublicController
             'state' => $m['state'], 'why' => $m['why'], 'km' => $m['km'],
             'chosen' => $m['chosen'] ? (int) $m['chosen']->id : null,
             'local' => $m['state'] === 'local' ? array_map(static fn (object $s) => (int) $s->id, $m['stations']) : [],
+            // The next-nearest stations by name, so the page can offer a real choice (Places::match).
+            'nearby' => array_map(static fn (array $n) => ['id' => (int) $n['station']->id, 'name' => Places::name($n['station']),
+                'lga' => (string) $n['station']->lga, 'km' => $n['km']], $m['nearby']),
+            'rough' => $m['precision'] === \AfricaGates\LoveExchange\Gazetteer::P_STATE,
             'lgas' => Places::lgas($state),
         ], JSON_UNESCAPED_UNICODE));
         return $res->withHeader('Content-Type', 'application/json; charset=utf-8')->withHeader('Cache-Control', 'public, max-age=300');

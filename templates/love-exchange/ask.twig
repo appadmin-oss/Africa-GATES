@@ -81,6 +81,9 @@
       <div class="lxf__row lxp-station">
         <label class="ag-label" for="lxfStation">{{ 'Your Love Station'|trans }}</label>
         <p class="lxp-match" id="lxfMatch" aria-live="polite"{% if not match or match.state == 'none' %} hidden{% endif %} data-state="{{ match.state|default('none') }}">{{ match.why|default('')|trans }}</p>
+        {# The next-nearest stations, offered by name when theirs has none (Places::match 'nearby').
+           Filled by love-exchange-ask.js; without script the list below already holds every station. #}
+        <p class="lxp-near" id="lxfNear" hidden></p>
         <span class="ag-field"{% if errors.station_id is defined %} data-invalid{% endif %}><select id="lxfStation" name="station_id" aria-describedby="lxfMatch{% if errors.station_id is defined %} lxfStationErr{% endif %}"{% if errors.station_id is defined %} aria-invalid="true"{% endif %}>
           <option value="">{{ 'Choose for me from where I live'|trans }}</option>
           {% set _groups = {} %}{% for st in stations %}{% set _g = st.lga ~ ', ' ~ st.state %}{% set _groups = _groups|merge({(_g): (_groups[_g]|default([]))|merge([st])}) %}{% endfor %}

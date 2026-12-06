@@ -148,4 +148,24 @@ final class LoveExchangeAdminTest extends TestCase
         $this->assertSame('submitted', DB::table('lx_needs')->where('id', $id)->value('status'));
         $this->assertStringContainsString('Your role can look here but not change anything.', $this->page('check'));
     }
+
+    /**
+     * The network tab draws the place centres, takes a centre through the console's own action
+     * (audited, staff-only), and lists a branch measured from a capital as work to do.
+     */
+    public function test_the_network_tab_sets_a_place_centre(): void
+    {
+        $region = (int) DB::table('lx_regions')->value('id');
+        \AfricaGates\LoveExchange\Network::addBranch(['region_id' => $region, 'name' => 'Dala', 'code' => 'DAL', 'state' => 'Kano', 'lga' => 'Dala'], 'staff@test');
+        $html = $this->page('network');
+        $this->assertStringContainsString('Local Government centres', $html);
+        $this->assertStringContainsString('Dala, Kano · 1 branch', $html);
+
+        $res = $this->act(['tab' => 'network', 'do' => 'place_save', 'state' => 'Kano', 'lga' => 'Dala', 'lat' => '12.05, 8.50']);
+        $this->assertSame(303, $res->getStatusCode());
+        $this->assertSame(1, DB::table('gates_audit_log')->where('action', 'love_exchange.place_save')->count());
+        $html = $this->page('network');
+        $this->assertStringContainsString('Every branch is measured from a pin or a Local Government centre.', $html);
+        $this->assertStringContainsString('12.05', $html);
+    }
 }

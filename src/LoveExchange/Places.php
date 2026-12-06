@@ -21,10 +21,12 @@ use Illuminate\Database\Capsule\Manager as DB;
  * person who never touched the station field). Two matchers would be two answers to "which station
  * is mine".
  *
- * "Nearest" is measured between PLACES, not addresses: a Local Government's rough centre where
- * this file knows it (Lagos, where the pilot runs), otherwise the state capital. The coordinates
- * are approximate — good for ranking stations by distance, not for directions — and the distance is
- * said rounded ("about 20 km") so it never claims more precision than it has.
+ * "Nearest" is measured between PLACES, not addresses. A station is where its map pin is; a
+ * person's place, and an unpinned station's, is wherever Gazetteer::centre says — a centre staff
+ * set, the built-in Local Government table below, the average of that Local Government's branch
+ * pins, or failing all of those the state capital, which the page then calls a rough guide. The
+ * distance is said rounded ("about 20 km") so it never claims more precision than it has, and the
+ * next-nearest stations are named beside it so the person has a real choice.
  */
 final class Places
 {
@@ -60,56 +62,82 @@ final class Places
         ],
     ];
 
-    /** @return list<string> */
+    /** Local Governments to suggest for a state — the gazetteer's, which grows with the network. @return list<string> */
     public static function lgas(string $state): array
     {
-        return array_keys(self::LGAS[$state] ?? []);
+        return Gazetteer::lgas($state);
     }
 
-    /** A place's approximate centre: the Local Government's where known, else the state capital. */
+    /** A place's approximate centre, best source first (Gazetteer::centre). @return array{0:float,1:float}|null */
     public static function point(string $state, string $lga): ?array
     {
-        $known = self::LGAS[$state] ?? [];
-        foreach ($known as $name => $p) if (strcasecmp($name, trim($lga)) === 0) return $p;
-        return self::STATES[$state] ?? null;
+        $c = Gazetteer::centre('NG', $state, $lga);
+        return $c === null ? null : [$c[0], $c[1]];
     }
+
+    /** How many other stations are offered beside the chosen nearest one. */
+    public const ALTERNATIVES = 2;
 
     /**
      * Which station serves this place.
      *
-     * @return array{state:string, stations:list<object>, chosen:?object, km:?int, why:string}
+     * @return array{state:string, stations:list<object>, chosen:?object, km:?int, why:string,
+     *               nearby:list<array{station:object, km:int}>, precision:?string}
      *   state: 'local' (stations in their Local Government), 'nearest' (none there; the closest
      *   chosen), 'none' (no place given yet, or nowhere to measure from).
+     *   nearby: for 'nearest', the closest stations in order (the chosen one first), so the page
+     *   can offer the next ones by name rather than a list of every station in the country.
+     *   precision: where the person's place was measured from (Gazetteer::P_*). A distance from a
+     *   state capital is rounder and is said to be rough.
      */
     public static function match(string $country, string $state, string $lga): array
     {
         $all = self::stations();
         $lga = trim($lga);
-        if ($country === '' || $state === '' || $lga === '' || $all === []) {
-            return ['state' => 'none', 'stations' => $all, 'chosen' => null, 'km' => null, 'why' => ''];
-        }
+        $none = ['state' => 'none', 'stations' => $all, 'chosen' => null, 'km' => null, 'why' => '', 'nearby' => [], 'precision' => null];
+        if ($country === '' || $state === '' || $lga === '' || $all === []) return $none;
+        // Compared by KEY: "Ifako Ijaiye" and "Ifako-Ijaiye" are one place (Gazetteer::key).
+        $key = Gazetteer::key($lga);
         $local = array_values(array_filter($all, static fn (object $s) => (string) $s->country === $country
-            && strcasecmp((string) $s->state, $state) === 0 && strcasecmp((string) $s->lga, $lga) === 0));
+            && strcasecmp((string) $s->state, $state) === 0 && Gazetteer::key((string) $s->lga) === $key));
+        $name = Gazetteer::canonical($state, $lga);
         if ($local !== []) {
             return ['state' => 'local', 'stations' => $local, 'chosen' => count($local) === 1 ? $local[0] : null, 'km' => null,
                 'why' => count($local) === 1
-                    ? sprintf('The %s Love Station serves %s.', self::name($local[0]), $lga)
-                    : sprintf('%d Love Stations serve %s. Choose the one nearest you.', count($local), $lga)];
+                    ? sprintf('The %s Love Station serves %s.', self::name($local[0]), $name)
+                    : sprintf('%d Love Stations serve %s. Choose the one nearest you.', count($local), $name),
+                'nearby' => [], 'precision' => null];
         }
-        $from = self::point($state, $lga);
-        if ($from === null) return ['state' => 'none', 'stations' => $all, 'chosen' => null, 'km' => null, 'why' => ''];
-        $best = null; $bestKm = PHP_FLOAT_MAX;
-        foreach ($all as $s) {
+        $from = Gazetteer::centre($country, $state, $lga);
+        if ($from === null) return $none;
+        $ranked = self::rank([$from[0], $from[1]], $all);
+        if ($ranked === []) return $none;
+        $rough = $from[2] === Gazetteer::P_STATE;
+        $nearby = array_map(static fn (array $r) => ['station' => $r[0], 'km' => self::roundKm($r[1], $rough)],
+            array_slice($ranked, 0, 1 + self::ALTERNATIVES));
+        $best = $nearby[0];
+        $why = sprintf('There is no Love Station in %s yet. The nearest is %s, in %s — about %d km away%s. You can choose another.',
+            $name, self::name($best['station']), (string) $best['station']->lga, $best['km'],
+            $rough ? sprintf(' (measured from %s’s capital, so a rough guide)', $state) : '');
+        return ['state' => 'nearest', 'stations' => $all, 'chosen' => $best['station'], 'km' => $best['km'], 'why' => $why,
+            'nearby' => $nearby, 'precision' => $from[2]];
+    }
+
+    /**
+     * Stations ordered by distance from a point, nearest first; ties go to the lower sort order
+     * (the order staff set), never to whichever row the database returned first.
+     *
+     * @param list<object> $stations @return list<array{0:object,1:float}>
+     */
+    public static function rank(array $from, array $stations): array
+    {
+        $out = [];
+        foreach ($stations as $i => $s) {
             $to = self::stationPoint($s);
-            if ($to === null) continue;
-            $km = self::km($from, $to);
-            if ($km < $bestKm) { $best = $s; $bestKm = $km; }
+            if ($to !== null) $out[] = [$s, self::km($from, $to), $i];
         }
-        if ($best === null) return ['state' => 'none', 'stations' => $all, 'chosen' => null, 'km' => null, 'why' => ''];
-        $round = self::roundKm($bestKm);
-        return ['state' => 'nearest', 'stations' => $all, 'chosen' => $best, 'km' => $round,
-            'why' => sprintf('There is no Love Station in %s yet. The nearest is %s, in %s — about %d km away. You can choose another.',
-                $lga, self::name($best), (string) $best->lga, $round)];
+        usort($out, static fn (array $a, array $b) => [$a[1], $a[2]] <=> [$b[1], $b[2]]);
+        return array_map(static fn (array $r) => [$r[0], $r[1]], $out);
     }
 
     /** Active stations with their place. @return list<object> */
@@ -132,7 +160,8 @@ final class Places
         if (isset($s->lat, $s->lng) && $s->lat !== null && $s->lng !== null && $s->lat !== '' && $s->lng !== '') {
             return [(float) $s->lat, (float) $s->lng];
         }
-        return self::point((string) $s->state, (string) $s->lga);
+        $c = Gazetteer::centre((string) ($s->country ?? 'NG'), (string) $s->state, (string) $s->lga);
+        return $c === null ? null : [$c[0], $c[1]];
     }
 
     public static function name(object $s): string
@@ -149,9 +178,13 @@ final class Places
         return 6371 * 2 * asin(min(1, sqrt($h)));
     }
 
-    /** Rounded to what the coordinates can honestly say: 5 km steps near, 10 km steps far. */
-    private static function roundKm(float $km): int
+    /**
+     * Rounded to what the coordinates can honestly say: 5 km steps near, 10 km steps far — and
+     * from a state capital, 10 km steps always, since the person may be anywhere in the state.
+     */
+    private static function roundKm(float $km, bool $rough = false): int
     {
+        if ($rough) return max(10, (int) (round($km / 10) * 10));
         if ($km < 5) return 5;
         return $km < 50 ? (int) (round($km / 5) * 5) : (int) (round($km / 10) * 10);
     }

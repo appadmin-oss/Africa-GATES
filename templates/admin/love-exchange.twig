@@ -145,11 +145,38 @@
           <label for="lxnh{{ r.id }}">Opening hours<input id="lxnh{{ r.id }}" name="opening_hours" placeholder="Saturdays, 10am to 2pm"></label>
           <label for="lxnp{{ r.id }}">Collection point<input id="lxnp{{ r.id }}" name="collection_point" placeholder="Venue name and address"></label>
           <label class="vl-check"><input type="checkbox" name="active" value="1"> Open now (coordinators trained, venue agreed)</label>
-          <p class="vl-help">A map pin makes "nearest" exact. Without one, the branch is measured from its Local Government's centre where known, otherwise the state capital.</p>
+          <p class="vl-help">A map pin makes "nearest" exact — paste "6.6018, 3.3515" from a map into Latitude and both are read. Without one, the branch is measured from its Local Government's centre where known, otherwise the state capital.</p>
           <p><button class="cn-btn cn-btn--primary" type="submit">Add branch</button></p></form>
       </details>
     </section>
   {% endfor %}
+  {# Where places are — LoveExchange\Gazetteer. "Nearest" is only as good as the centres it is
+     measured from; a branch with no pin in a Local Government with no centre is measured from
+     its state capital, and is listed here as the work that fixes it. #}
+  <section class="cn-card vl-sec" aria-labelledby="lxCentres">
+    <h2 class="vl-h" id="lxCentres">Local Government centres</h2>
+    <p class="vl-help">People are matched to the nearest branch by distance between places. A place is measured from a centre you set here first, then the built-in Lagos centres, then the average of its branches' map pins, and only then from its state capital — which the ask page calls a rough guide.</p>
+    {% if place_gaps %}
+      <p class="vl-help">Measured from a state capital now — set a centre, or pin the branch:</p>
+      <ul>{% for g in place_gaps %}<li>{{ g.lga }}, {{ g.state }} · {{ g.branches }} {{ g.branches == 1 ? 'branch' : 'branches' }}</li>{% endfor %}</ul>
+    {% else %}
+      <p class="vl-help">Every branch is measured from a pin or a Local Government centre.</p>
+    {% endif %}
+    {% if place_centres %}
+      <table class="cn-table">
+        <thead><tr><th scope="col">Local Government</th><th scope="col">Centre</th><th scope="col">Set by</th></tr></thead>
+        <tbody>{% for c in place_centres %}<tr><td>{{ c.lga }}, {{ c.state }}</td><td>{{ c.lat }}, {{ c.lng }}</td><td>{{ c.updated_by }}</td></tr>{% endfor %}</tbody>
+      </table>
+    {% endif %}
+    <form method="post" action="/admin/love-exchange" class="vl-form"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="tab" value="{{ tab }}">
+      <input type="hidden" name="do" value="place_save"><input type="hidden" name="id" value="0"><input type="hidden" name="country" value="NG">
+      <label for="lxcS">State<select id="lxcS" name="state" required><option value="">Choose</option>{% for st in states %}<option>{{ st }}</option>{% endfor %}</select></label>
+      <label for="lxcL">Local Government<input id="lxcL" name="lga" required placeholder="Like Ikorodu"></label>
+      <label for="lxcLa">Latitude<input id="lxcLa" name="lat" inputmode="decimal" placeholder="6.6194 — or paste 6.6194, 3.5105"></label>
+      <label for="lxcLo">Longitude<input id="lxcLo" name="lng" inputmode="decimal" placeholder="3.5105"></label>
+      <p class="vl-help">Setting a centre again moves it. Leave both numbers empty to clear one.</p>
+      <p><button class="cn-btn cn-btn--primary" type="submit">Save centre</button></p></form>
+  </section>
   <section class="cn-card vl-sec" aria-labelledby="lxNewLoc">
     <h2 class="vl-h" id="lxNewLoc">Add a location</h2>
     <p class="vl-help">A location groups branches, the way Alimosho holds Egbeda, Ayobo and the rest. Roles can be given for a whole location.</p>

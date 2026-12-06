@@ -19,6 +19,7 @@
   var station = form.querySelector('#lxfStation');
   var msg = form.querySelector('#lxfMatch');
   var list = document.getElementById('lxfLgaList');
+  var near = form.querySelector('#lxfNear');
   if (!country || !state || !lga || !station || !msg) return;
 
   // After a refused submit, start at the summary of what to fix (GOV.UK's error summary pattern).
@@ -29,7 +30,41 @@
   var seq = 0;
   var timer = null;
 
-  station.addEventListener('change', function () { chosenByPerson = station.value !== ''; });
+  station.addEventListener('change', function () { chosenByPerson = station.value !== ''; pressed(); });
+
+  // The nearest stations as one-tap choices: picking one is the person choosing, so it stands.
+  if (near) near.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-station]');
+    if (!b) return;
+    station.value = b.getAttribute('data-station');
+    chosenByPerson = true;
+    pressed();
+  });
+
+  function pressed() {
+    if (!near) return;
+    near.querySelectorAll('button[data-station]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-station') === station.value ? 'true' : 'false');
+    });
+  }
+
+  function fillNear(items) {
+    if (!near) return;
+    near.textContent = '';
+    near.hidden = !items || items.length < 2;
+    if (near.hidden) return;
+    var lead = document.createElement('span');
+    lead.textContent = 'Nearest stations:';
+    near.appendChild(lead);
+    items.forEach(function (n) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-station', String(n.id));
+      b.textContent = n.name + ' · about ' + n.km + ' km';
+      near.appendChild(b);
+    });
+    pressed();
+  }
 
   function fillSuggestions(names) {
     if (!list || list.getAttribute('data-for') === state.value) return;
@@ -51,6 +86,7 @@
         msg.hidden = !m.why;
         msg.setAttribute('data-state', m.state);
         if (!chosenByPerson) station.value = m.chosen ? String(m.chosen) : '';
+        fillNear(m.state === 'nearest' ? m.nearby : []);
       })
       .catch(function () { /* the server matches on submit anyway */ });
   }

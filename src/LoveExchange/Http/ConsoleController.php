@@ -5,6 +5,7 @@ namespace AfricaGates\LoveExchange\Http;
 
 use AfricaGates\LoveExchange\Launch;
 use AfricaGates\LoveExchange\Needs;
+use AfricaGates\LoveExchange\Gazetteer;
 use AfricaGates\LoveExchange\Network;
 use AfricaGates\LoveExchange\Operations;
 use AfricaGates\LoveExchange\Places;
@@ -62,6 +63,9 @@ final class ConsoleController
             // Locations (regions) and their branches (stations), added here rather than by deploy.
             'network' => in_array($tab, ['network', 'applications'], true) ? Network::tree() : [],
             'states' => array_keys(Places::STATES), 'countries' => Places::COUNTRIES,
+            // Where places are (Gazetteer): centres staff set, and branches still measured from a capital.
+            'place_centres' => $tab === 'network' ? Gazetteer::staffCentres() : [],
+            'place_gaps' => $tab === 'network' ? Gazetteer::gaps() : [],
             'me' => (int) ($staff['id'] ?? 0),
             // Phase 0's switch, and who may move it (the owner, in writing — Operations::set).
             'operations_open' => Operations::open(), 'is_owner' => !empty($staff['owner']),
@@ -112,14 +116,15 @@ final class ConsoleController
             'branch_off'   => Network::setActive($id, false, $actor, (string) ($b['reason'] ?? '')),
             'app_approve'  => Network::fromApplication($id, (int) ($b['region_id'] ?? 0), (string) ($b['code'] ?? ''), $actor),
             'app_decline'  => Network::declineApplication($id, (string) ($b['reason'] ?? ''), $actor),
+            'place_save'   => Gazetteer::save($b, $actor),
             default      => [false, 'That isn’t something this page can do.'],
         };
         if ($ok) {
             $target = match ($do) { 'accept', 'release' => 'lx_offer', 'opens', 'operations' => 'setting', 'grant', 'revoke' => 'lx_role',
-                'location_add' => 'lx_region', 'branch_add', 'branch_save', 'branch_on', 'branch_off' => 'lx_station',
+                'location_add' => 'lx_region', 'place_save' => 'lx_place_centre', 'branch_add', 'branch_save', 'branch_on', 'branch_off' => 'lx_station',
                 'app_approve', 'app_decline' => 'lx_station_application', default => 'lx_need' };
             $this->audit->record($adminId, 'love_exchange.' . $do, $target, $id,
-                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira', 'role', 'place', 'name', 'code', 'region_id', 'state', 'lga'])));
+                array_intersect_key($b, array_flip(['larger', 'reason', 'opens_at', 'open', 'category', 'urgency', 'value_naira', 'role', 'place', 'name', 'code', 'region_id', 'state', 'lga', 'lat', 'lng'])));
         }
         return $this->back($res, $tab, $ok, $msg);
     }
