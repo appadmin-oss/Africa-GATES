@@ -85,6 +85,9 @@ final class AdminNavTest extends TestCase
 
     /** The owner-approved widening (GAPS §8d), and the one new page. */
     private const CHANGED = [
+        // New (7 Dec 2026): each award's champions and top supporters with their contacts.
+        // `finance`, like Contacts, because it puts each person's giving beside an address.
+        '/admin/champions' => 'finance',
         '/admin/settings/providers' => 'health',
         '/admin/settings/mail'      => 'health',
         '/admin/alerts'             => 'health',
@@ -195,7 +198,7 @@ final class AdminNavTest extends TestCase
             'Audience'  => ['Members', 'Contacts', 'Forms', 'Broadcasts'],
             'Content'   => ['Posts', 'Media', 'Announcements', 'Moderation'],
             'Shop'      => ['Shop orders', 'Products'],
-            'Money'     => ['Payments', 'Refunds', 'Payouts', 'Finance', 'Ads'],
+            'Money'     => ['Payments', 'Refunds', 'Champions', 'Payouts', 'Finance', 'Ads'],
             'Insights'  => ['Analytics', 'All data'],
             'System'    => ['Alerts', 'Integrations', 'Audit log', 'Team', 'Settings', 'Handbook'],
         ], $got);

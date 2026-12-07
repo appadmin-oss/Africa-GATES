@@ -35,7 +35,7 @@ final class ChampionsController
         $data = $cycle ? AwardChampions::forCycle($cycle['id']) : null;
 
         return $this->view->render($res, 'admin/champions.twig', [
-            'page_title' => 'Champions and top supporters',
+            'page_title' => 'Champions',
             'admin_page' => 'champions',
             'editions'   => $editions,
             'cycle'      => $cycle,
