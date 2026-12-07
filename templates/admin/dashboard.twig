@@ -25,7 +25,7 @@
 
 {% block topbar_crumb %}Home{% endblock %}
 {% block topbar_eyebrow %}{{ today }}{% endblock %}
-{% block topbar_title %}{{ greeting }}, {{ shell.name|split(' ')|first }}{% endblock %}
+{% block topbar_title %}{{ greeting }}{% endblock %}
 {% block topbar_actions %}{{ kit.range(range, '/admin', params) }}{% endblock %}
 
 {% block content %}

@@ -68,7 +68,10 @@ class DashboardController
         return $this->view->render($res, 'admin/home.twig', [
             'page_title' => 'Home — Africa GATES Admin',
             'admin_page' => 'dashboard',
-            'greeting'   => $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening'),
+            // The whole line, name and punctuation included: "How far, Ada?" is a question and
+            // "Good morning, Ada" is not, so the template no longer adds ", {name}" itself.
+            'greeting'   => \AfricaGates\Support\Greeting::line(explode(' ', trim((string) ($_SESSION['admin_name'] ?? '')))[0],
+                                $hour, 'a' . (int) ($_SESSION['admin_id'] ?? 0)),
             'state'      => $pill['label'] ?? null,
             'rkey'       => $rkey,
             'metric'     => $chart['key'] ?? $metric,

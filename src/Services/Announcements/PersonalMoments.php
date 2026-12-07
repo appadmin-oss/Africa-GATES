@@ -214,9 +214,10 @@ final class PersonalMoments
         if ($userId < 1 || $name === '') return null;
         $first = HolidayTheme::firstName($name);
         $local = $now->copy()->setTimezone(DisplayTime::zone());
-        $part = (int) $local->format('G') < 12 ? 'Good morning' : ((int) $local->format('G') < 17 ? 'Good afternoon' : 'Good evening');
+        // "Good morning, Bisi" some days, "How far, Bisi?" others (Support\Greeting).
+        $hello = \AfricaGates\Support\Greeting::line($first, (int) $local->format('G'), 'u' . $userId, $local->format('Y-m-d'));
         return ['frequency' => 'days', 'days' => self::welcomeDays()]
-            + self::card('welcome', 'pm:welcome', $part . ($first !== '' ? ', ' . $first : ''),
+            + self::card('welcome', 'pm:welcome', $hello,
                 'Welcome back to Africa GATES. It is good to see you.', '/awards', 'See what is open', 'thumbs-up');
     }
 

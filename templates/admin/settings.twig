@@ -1818,6 +1818,8 @@
           <input type="number" name="annc_welcome_days" id="f-annc_welcome_days" min="1" max="90" step="1" value="{{ annc_welcome_days }}">
         </div>
       </div>
+      <label class="u-d-flex u-gap8 u-ai-center u-mt10 u-pointer"><input type="checkbox" name="greetings_casual" value="1"{% if greetings_casual %} checked{% endif %}> Greet people casually some days, in Pidgin and plain talk</label>
+      <p class="hint">When on, about half the days the “Welcome back” card and the console's Home say “How far, Bisi?”, “How you dey?”, “Wetin dey happen?” or “What's good?” instead of “Good morning”. The same person sees the same greeting all day. Off: always the time of day.</p>
       <p class="hint">“Welcome back” is the pop-up's greeting to a signed-in member, by name. It is the lowest of the cards: it never takes the one card a visit from a card in <a href="/admin/announcements">Announcements</a> aimed at that person, or from news about them.</p>
       <p class="hint">How many times a nominee may ask for an AI-written press release and posts from their own page. Each answer is checked against their recorded facts and thrown away if it states a figure or an award they do not hold; the public press page never asks a model.</p>
     </div>

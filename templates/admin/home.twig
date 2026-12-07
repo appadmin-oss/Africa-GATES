@@ -17,12 +17,12 @@
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/console/home.css') }}">{% endblock %}
 
 {% block topbar_crumb %}<span class="cn-crumb__a">Home</span>{% endblock %}
-{% block topbar_title %}{{ greeting }}, {{ shell.name|split(' ')|first }}{% endblock %}
+{% block topbar_title %}{{ greeting }}{% endblock %}
 
 {% block page_head %}
 <div class="cn-head">
   <div class="cn-head__text">
-    <h1 class="cn-h1">{{ greeting }}, {{ shell.name|split(' ')|first }}</h1>
+    <h1 class="cn-h1">{{ greeting }}</h1>
     <p class="cn-head__sub">
       {%- if jobs|length -%}
         {{ jobs|length }} thing{{ jobs|length == 1 ? '' : 's' }} need{{ jobs|length == 1 ? 's' : '' }} you

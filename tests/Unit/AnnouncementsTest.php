@@ -205,6 +205,10 @@ final class AnnouncementsTest extends TestCase
     public function test_welcome_back_is_the_lowest_personal_card_and_at_most_once_a_week(): void
     {
         $uid = $this->member();
+        // The time-of-day voice, so the order reads the same on every day (GreetingTest owns the
+        // casual lines).
+        DB::table('gates_settings')->insert(['key_name' => \AfricaGates\Support\Greeting::SETTING, 'value' => '0']);
+        \AfricaGates\Support\Greeting::reset();
         $this->vote('bisi@example.com');
         for ($i = 0; $i < 11; $i++) $this->vote("w$i@example.com");          // a real moment: her vote helped reach 10
         $this->staff(['title' => 'For members', 'audience' => 'members', 'frequency' => 'once']);

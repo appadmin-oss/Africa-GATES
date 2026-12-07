@@ -244,6 +244,7 @@ class SettingsController
             'enquiry_limits'    => \AfricaGates\Services\Business\Enquiries::limits(),
             'press_ai_per_day'  => \AfricaGates\Services\Business\PressWriter::perDay(),
             'annc_welcome_days' => \AfricaGates\Services\Announcements\PersonalMoments::welcomeDays(),
+            'greetings_casual'  => \AfricaGates\Support\Greeting::enabled(),
             'views_min'         => \AfricaGates\Services\PageViews::showMin(), 'views_secs' => \AfricaGates\Services\PageViews::ENGAGED_SECONDS,
             'visits_days_value' => \AfricaGates\Services\VisitTracker::keepDays(),
             'visits_mode'       => \AfricaGates\Services\CookiePrefs::mode(),
@@ -1319,8 +1320,12 @@ class SettingsController
             // "Welcome back" on the pop-up: at most once every N days (PersonalMoments::welcomeDays).
             $welcome = max(1, min(90, (int) ($b[\AfricaGates\Services\Announcements\PersonalMoments::SETTING_WELCOME_DAYS] ?? \AfricaGates\Services\Announcements\PersonalMoments::DEFAULT_WELCOME_DAYS)));
             $this->settings->set(\AfricaGates\Services\Announcements\PersonalMoments::SETTING_WELCOME_DAYS, (string) $welcome, $adminId);
+            // '1' or '0', never blank: a missing row means ON (Support\Greeting), so an unticked
+            // box has to be written down or it would read as the default.
+            $casual = isset($b[\AfricaGates\Support\Greeting::SETTING]) ? '1' : '0';
+            $this->settings->set(\AfricaGates\Support\Greeting::SETTING, $casual, $adminId);
             $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom, 'press_ai_per_day' => $press,
-                'annc_welcome_days' => $welcome]);
+                'annc_welcome_days' => $welcome, 'greetings_casual' => $casual]);
         }
 
         if (array_key_exists('nomination_settings', $b)) {
