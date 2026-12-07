@@ -43,10 +43,10 @@ final class ConsoleOverflowTest extends TestCase
         $this->assertMatchesRegularExpression('~t\.scrollWidth > room~', $js, 'stacking must be decided by measuring the table against its room');
     }
 
-    public function test_the_also_here_strip_wraps_and_controls_cannot_outgrow_the_page(): void
+    public function test_the_section_tabs_wrap_and_controls_cannot_outgrow_the_page(): void
     {
         $css = $this->css();
-        preg_match('~\.cn-related \{([^}]*)\}~', $css, $m);
+        preg_match('~\.cn-stabs \{([^}]*)\}~', $css, $m);
         $this->assertStringContainsString('flex-wrap: wrap', $m[1] ?? '');
         $this->assertStringNotContainsString('overflow-x', $m[1] ?? '');
         $this->assertMatchesRegularExpression('~\.cn-main :is\(select, [^{]*\{\s*max-width: 100%~', $css);

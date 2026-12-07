@@ -16,7 +16,7 @@
 /* The PARENT is the container: an element cannot answer a container query about itself,
    so the grid below would never change its own columns if `.as` were the container. */
 .cn-main__in:has(> .as) { max-width: none; height: 100%; gap: 0; container-type: inline-size; }
-.cn-main__in:has(> .as) > .cn-related { display: none; }
+.cn-main__in:has(> .as) > .cn-stabs { display: none; }
 
 .as {
   position: relative; height: 100%; min-height: 0;

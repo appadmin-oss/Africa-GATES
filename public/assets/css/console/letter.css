@@ -16,7 +16,7 @@
    as the assistant's page already does. */
 .cn-main:has(> .cn-main__in > .le) { padding-top: 0; }
 .cn-main__in:has(> .le) { max-width: none; gap: 0; }
-.cn-main__in:has(> .le) > .cn-related { display: none; }
+.cn-main__in:has(> .le) > .cn-stabs { display: none; }
 
 .le { container-type: inline-size; display: flex; flex-direction: column; min-height: 100%; }
 

@@ -147,7 +147,7 @@ window.cnPage = (function () {
           <ul id="cnGroupList{{ loop.index }}" aria-labelledby="cnGroup{{ loop.index }}">
             {% for i in g.items %}
               {# One level, by design (owner, 20 Oct 2026): only a GROUP opens and closes; a
-                 page's sub-pages are on its "also here" strip and in ⌘K, never nested here.
+                 page's sub-pages are its section tabs and in ⌘K, never nested here.
                  A rail item stays lit while you are on one of its sub-pages. #}
               <li>
                 <a class="cn-nav__i" href="{{ i.href }}" title="{{ i.label }}"{% if shell.current == i.page or shell.current_page == i.page %} aria-current="page"{% endif %}>
@@ -321,10 +321,14 @@ window.cnPage = (function () {
         </div>
         {% endblock %}
 
-        {% if shell.related %}
-          <nav class="cn-related" aria-label="Also here">
-            {% for r in shell.related %}
-              <a class="cn-related__i" href="{{ r.href }}"{% if r.on %} aria-current="page"{% endif %}>{{ r.label }}</a>
+        {# Section tabs (7 Dec 2026): a rail item's sub-pages, as tabs under its title. Links,
+           not a tablist — each is a page with its own URL, so they are a nav and the current one
+           says aria-current. `data-tabs` has console-nav fetch them ahead once the page is idle,
+           so a tab swaps from memory. Only tabs this role can open are drawn (AdminNav). #}
+        {% if shell.section_tabs %}
+          <nav class="cn-stabs" aria-label="{{ shell.section_tabs|first.title }} pages" data-tabs="section">
+            {% for t in shell.section_tabs %}
+              <a class="cn-stabs__i" href="{{ t.href }}"{% if t.on %} aria-current="page"{% endif %}>{{ t.label }}</a>
             {% endfor %}
           </nav>
         {% endif %}

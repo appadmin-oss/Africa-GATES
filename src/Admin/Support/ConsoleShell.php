@@ -83,7 +83,7 @@ final class ConsoleShell
             'group_label' => (string) ($item['group'] ?? ''),
             'tabs'        => self::tabs($role, $item['page'] ?? null, $counts),
             'sub'         => $sub,
-            'related'     => AdminNav::related($role, $path, $adminPage),
+            'section_tabs'=> AdminNav::sectionTabs($role, $path, $adminPage),
             'here'        => $here,
             'pinned'      => $pinned,
             'pins'        => array_map(static function (array $p) use ($counts): array {

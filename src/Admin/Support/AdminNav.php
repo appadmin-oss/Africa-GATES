@@ -114,9 +114,9 @@ final class AdminNav
             ['page' => 'judges', 'label' => 'Judges', 'href' => '/admin/judges', 'icon' => 'users',
              'sub' => 'Judging panels and who still owes a scorecard.',
              'children' => [
-                 ['page' => 'judge-schedule', 'label' => 'Judging schedule', 'href' => '/admin/judges/schedule'],
-                 ['page' => 'rubric',        'label' => 'Judging rubric', 'href' => '/admin/rubric'],
-                 ['page' => 'judging-audit', 'label' => 'Judging audit',  'href' => '/admin/judging-audit'],
+                 ['page' => 'judge-schedule', 'label' => 'Judging schedule', 'tab' => 'Schedule', 'href' => '/admin/judges/schedule'],
+                 ['page' => 'rubric',        'label' => 'Judging rubric', 'tab' => 'Rubric', 'href' => '/admin/rubric'],
+                 ['page' => 'judging-audit', 'label' => 'Judging audit', 'tab' => 'Audit', 'href' => '/admin/judging-audit'],
              ]],
             ['page' => 'result-release', 'label' => 'Result release', 'href' => '/admin/result-release', 'icon' => 'flag',
              'sub' => 'What each edition will publish, and the release itself.',
@@ -128,9 +128,9 @@ final class AdminNav
             ['page' => 'events', 'label' => 'Events', 'href' => '/admin/events', 'icon' => 'ticket',
              'sub' => 'Every event on the platform, with tickets and stands.',
              'children' => [
-                 ['page' => 'event_leads',   'label' => 'Event leads',         'href' => '/admin/events/leads'],
+                 ['page' => 'event_leads',   'label' => 'Event leads', 'tab' => 'Leads', 'href' => '/admin/events/leads'],
                  ['page' => 'stand_presets', 'label' => 'Stand presets',       'href' => '/admin/stand-presets'],
-                 ['page' => 'registrations', 'label' => 'Event registrations', 'href' => '/admin/registrations'],
+                 ['page' => 'registrations', 'label' => 'Event registrations', 'tab' => 'Registrations', 'href' => '/admin/registrations'],
              ]],
             ['page' => 'challenges', 'label' => 'Challenges', 'href' => '/admin/challenges', 'icon' => 'bolt',
              'sub' => 'Paid challenges and where each one stands.'],
@@ -184,20 +184,20 @@ final class AdminNav
              ]],
         ]],
         ['key' => 'shop', 'label' => 'Shop', 'tip' => 'Orders to send, and what the shop sells.', 'items' => [
-            ['page' => 'shop_orders', 'label' => 'Shop orders', 'href' => '/admin/shop/orders', 'icon' => 'bag',
+            ['page' => 'shop_orders', 'label' => 'Shop orders', 'tab' => 'Orders', 'href' => '/admin/shop/orders', 'icon' => 'bag',
              'sub' => 'Orders from the shop, and what is still to send.',
              'children' => [
-                 ['page' => 'shop-print',  'label' => 'Pick list and packing slips', 'href' => '/admin/shop/orders/print'],
+                 ['page' => 'shop-print',  'label' => 'Pick list and packing slips', 'tab' => 'Pick list', 'href' => '/admin/shop/orders/print'],
                  ['page' => 'shop-pickup', 'label' => 'Collection points',   'href' => '/admin/shop/pickup'],
-                 ['page' => 'shop-till',   'label' => 'Shop till',           'href' => '/admin/shop/till'],
-                 ['page' => 'shop-today',  'label' => 'Shop today',          'href' => '/admin/shop/today'],
-                 ['page' => 'shop-reports','label' => 'Shop reports',        'href' => '/admin/shop/reports'],
+                 ['page' => 'shop-till',   'label' => 'Shop till', 'tab' => 'Till', 'href' => '/admin/shop/till'],
+                 ['page' => 'shop-today',  'label' => 'Shop today', 'tab' => 'Today', 'href' => '/admin/shop/today'],
+                 ['page' => 'shop-reports','label' => 'Shop reports', 'tab' => 'Reports', 'href' => '/admin/shop/reports'],
              ]],
             ['page' => 'products', 'label' => 'Products', 'href' => '/admin/products', 'icon' => 'products',
              'sub' => 'What the shop sells: products, stock, discount codes and delivery charges.',
              'children' => [
-                 ['page' => 'shop-stock',  'label' => 'Shop stock',          'href' => '/admin/shop/stock'],
-                 ['page' => 'shop-codes',  'label' => 'Shop discount codes', 'href' => '/admin/shop/codes'],
+                 ['page' => 'shop-stock',  'label' => 'Shop stock', 'tab' => 'Stock', 'href' => '/admin/shop/stock'],
+                 ['page' => 'shop-codes',  'label' => 'Shop discount codes', 'tab' => 'Discount codes', 'href' => '/admin/shop/codes'],
                  ['page' => 'shipping',    'label' => 'Delivery charges',    'href' => '/admin/shop/shipping'],
              ]],
         ]],
@@ -441,13 +441,21 @@ final class AdminNav
     }
 
     /**
-     * The "also here" strip for the page a request is on: its rail item and that item's
-     * children this role can open. Empty when there is nothing else to show — a strip
-     * with one entry in it is noise.
+     * The section tabs for the page a request is on: its rail item and that item's children
+     * this role can open, drawn as one tab bar under the page title (7 Dec 2026; v7 handoff
+     * §4.1, "each was a children item"). Until then they were an "also here" strip that read
+     * as a row of filters, so a sub-page like Rubric or Disputes was found only by somebody
+     * who already knew it existed.
      *
-     * @return list<array{page:string, label:string, href:string, on:bool}>
+     * A tab is never offered to a role the guard would refuse — the same canOpen() the rail
+     * asks — so moving a page into a tab changes nobody's access. `label` is the TAB's word,
+     * which may drop the parent's ("Schedule" under Judges, not "Judging schedule"); the page's
+     * own title and the rail and ⌘K keep the full name, so it is still found by that name.
+     * Empty when there is nothing else to show — a bar with one tab in it is noise.
+     *
+     * @return list<array{page:string, label:string, title:string, href:string, on:bool}>
      */
-    public static function related(string $role, string $path, ?string $adminPage = null): array
+    public static function sectionTabs(string $role, string $path, ?string $adminPage = null): array
     {
         $cur = self::current($path, $adminPage);
         if ($cur['item'] === null) return [];
@@ -459,8 +467,8 @@ final class AdminNav
         $out = [];
         foreach (array_merge([$item], $kids) as $p) {
             if (!Permissions::canOpen($role, $p['href'])) continue;
-            $out[] = ['page' => $p['page'], 'label' => $p['label'], 'href' => $p['href'],
-                      'on' => $cur['page'] !== null && $cur['page']['page'] === $p['page']];
+            $out[] = ['page' => $p['page'], 'label' => $p['tab'] ?? $p['label'], 'title' => $p['label'],
+                      'href' => $p['href'], 'on' => $cur['page'] !== null && $cur['page']['page'] === $p['page']];
         }
         return count($out) > 1 ? $out : [];
     }

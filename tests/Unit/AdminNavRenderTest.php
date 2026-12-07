@@ -79,11 +79,11 @@ final class AdminNavRenderTest extends TestCase
         $this->assertMatchesRegularExpression('~href="/admin/moderation"[^>]*>.*?<span class="cn-nav__n">1~s', $html);
     }
 
-    public function test_the_also_here_strip_links_a_pages_sub_pages(): void
+    public function test_the_section_tabs_link_a_pages_sub_pages(): void
     {
         $html = $this->render(\AfricaGates\Admin\Controllers\RefundsController::class, 'index', 'superadmin', '/admin/refunds');
-        $this->assertStringContainsString('class="cn-related"', $html, 'no "also here" strip');
-        $this->assertStringContainsString('class="cn-related__i" href="/admin/payments/disputes"', $html);
+        $this->assertStringContainsString('class="cn-stabs"', $html, 'no section tabs');
+        $this->assertStringContainsString('class="cn-stabs__i" href="/admin/payments/disputes"', $html);
     }
 
     public function test_a_moderator_is_shown_neither_money_nor_settings(): void

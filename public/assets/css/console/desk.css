@@ -14,7 +14,7 @@
 
 .cn-main:has(> .cn-main__in > .dk) { padding: 0; overflow: hidden; }
 .cn-main__in:has(> .dk) { max-width: none; height: 100%; gap: 0; }
-.cn-main__in:has(> .dk) > .cn-related { display: none; }
+.cn-main__in:has(> .dk) > .cn-stabs { display: none; }
 
 .dk { container-type: inline-size; display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .dk kbd {

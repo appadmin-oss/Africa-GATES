@@ -311,19 +311,22 @@ html, body.cn { overflow: hidden; overscroll-behavior: none; }
   background: var(--cn-ground); font-size: var(--cn-fs-12-5); font-weight: 600; color: var(--cn-ink-3);
 }
 
-.cn-related {
-  align-self: flex-start; max-width: 100%; display: flex; flex-wrap: wrap; gap: 2px; margin-top: -12px; padding: 2px;
-  border-radius: 9px; background: var(--cn-ground);
+/* Section tabs: a rail item's sub-pages, under the page title. An underline bar, so it reads
+   as "where am I in this section" and never as the pill filters a page draws for its own views.
+   It WRAPS rather than scrolls (ConsoleOverflowTest): a tab hidden off the edge of a tablet is a
+   page nobody finds, which is the fault the bar exists to fix. Targets are 36px, above AA's 24. */
+.cn-stabs {
+  display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: -10px;
+  border-bottom: 1px solid var(--cn-line);
 }
-.cn-related__i {
-  flex: none; display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 7px; white-space: nowrap;
-  color: var(--cn-soft) !important; font-size: var(--cn-fs-12-5); font-weight: 500; text-decoration: none;
+.cn-stabs__i {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; margin-bottom: -1px;
+  border-bottom: 2px solid transparent; white-space: nowrap;
+  color: var(--cn-soft) !important; font-size: var(--cn-fs-13); font-weight: 500; text-decoration: none;
 }
-.cn-related__i:hover { color: var(--cn-ink) !important; }
-.cn-related__i[aria-current="page"] {
-  background: var(--cn-surface); color: var(--cn-ink) !important;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--cn-ink) 10%, transparent);
-}
+.cn-stabs__i:hover { color: var(--cn-ink) !important; }
+.cn-stabs__i:focus-visible { outline: 2px solid var(--cn-ink); outline-offset: -2px; border-radius: 4px; }
+.cn-stabs__i[aria-current="page"] { color: var(--cn-ink) !important; font-weight: 600; border-bottom-color: var(--cn-ink); }
 
 /* ── states (§8) ─────────────────────────────────────────────────────────────── */
 .cn-error {
@@ -789,7 +792,7 @@ body[data-readonly] [data-write] { opacity: .45; }
 /* ── under 768px every target is at least 44px (rule 12) ───────────────────── */
 @media (max-width: 768px) {
   .cn-pillbtn,
-  .cn-btn, .cn-tab, .cn-related__i, .cn-menu__i, .cn-suggest__q, .cn-pal__i, .cn-roundbtn, .cn-send {
+  .cn-btn, .cn-tab, .cn-stabs__i, .cn-menu__i, .cn-suggest__q, .cn-pal__i, .cn-roundbtn, .cn-send {
     min-height: 44px; min-width: 44px;
   }
   /* The unrebuilt bodies' buttons too (D-12): their xs and sm sizes are desktop densities,
@@ -809,7 +812,7 @@ body[data-readonly] [data-write] { opacity: .45; }
 
 @media (forced-colors: active) {
   .cn-dot, .cn-status::before { forced-color-adjust: none; border: 1px solid CanvasText; }
-  .cn-nav__i[aria-current="page"], .cn-related__i[aria-current="page"], .cn-tab[aria-current="page"] { outline: 2px solid Highlight; }
+  .cn-nav__i[aria-current="page"], .cn-stabs__i[aria-current="page"], .cn-tab[aria-current="page"] { outline: 2px solid Highlight; }
 }
 @media (prefers-contrast: more) {
   .cn-nav__label, .cn-nav__n, .hm-job__hub, .hm-card__n { color: var(--cn-ink-2); }

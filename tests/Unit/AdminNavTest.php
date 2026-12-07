@@ -295,7 +295,7 @@ final class AdminNavTest extends TestCase
                 foreach ($i['children'] as $c) $offered[] = $c['href'];
             }
             foreach (AdminNav::destinations($role) as $d) $offered[] = $d['href'];
-            foreach (AdminNav::related($role, '/admin/events') as $r) $offered[] = $r['href'];
+            foreach (AdminNav::sectionTabs($role, '/admin/events') as $r) $offered[] = $r['href'];
             foreach (HomeBoard::shortcuts($role) as $t) $offered[] = $t['href'];
             foreach (HomeBoard::board($role) as $b) $offered[] = $b['href'];
             if ($p = ConsoleAlerts::pill($role)) $offered[] = $p['href'];
@@ -346,14 +346,34 @@ final class AdminNavTest extends TestCase
         $this->assertNull(AdminNav::current('/admin/nowhere')['item']);
     }
 
-    public function test_the_also_here_strip_is_the_item_and_its_children_and_never_one_link(): void
+    public function test_the_section_tabs_are_the_item_and_its_children_and_never_one_tab(): void
     {
-        $strip = AdminNav::related('superadmin', '/admin/events');
+        $strip = AdminNav::sectionTabs('superadmin', '/admin/events');
         $this->assertSame(['events', 'event_leads', 'stand_presets', 'registrations'], array_column($strip, 'page'));
         $this->assertTrue($strip[0]['on']);
-        $this->assertSame([], AdminNav::related('superadmin', '/admin/challenges'), 'a lone page drew a strip');
+        // A tab drops its parent's word; the page keeps its full name everywhere else.
+        $this->assertSame(['Events', 'Leads', 'Stand presets', 'Registrations'], array_column($strip, 'label'));
+        $this->assertSame('Event registrations', $strip[3]['title']);
+        $this->assertSame([], AdminNav::sectionTabs('superadmin', '/admin/challenges'), 'a lone page drew a strip');
         // A moderator on Interviews: the questionnaires are theirs.
-        $this->assertContains('questionnaires', array_column(AdminNav::related('moderator', '/admin/interviews'), 'page'));
+        $this->assertContains('questionnaires', array_column(AdminNav::sectionTabs('moderator', '/admin/interviews'), 'page'));
+    }
+
+    /**
+     * A tab is a word or two (NN/g, "Tabs, used right"): the bar sits on one line at a desktop
+     * width only while every label is short, and a long one is usually the parent's name typed
+     * again ("Shop till" under Shop orders). Three words is the ceiling; give a child a `tab`.
+     */
+    public function test_every_section_tab_label_is_three_words_at_most(): void
+    {
+        $long = [];
+        foreach (AdminNav::groups() as $g) foreach ($g['items'] as $it) {
+            foreach (array_merge([$it], $it['children'] ?? []) as $p) {
+                $w = $p['tab'] ?? $p['label'];
+                if (str_word_count($w) > 3) $long[] = $p['label'] . ' → "' . $w . '"';
+            }
+        }
+        $this->assertSame([], $long);
     }
 
     /** The palette is generated from the same tree as the rail. */

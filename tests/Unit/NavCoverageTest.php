@@ -105,8 +105,8 @@ final class NavCoverageTest extends TestCase
         $this->assertStringNotContainsString('nav-kids', $rail);
         $this->assertMatchesRegularExpression('~href="/admin/judges" title="Judges" aria-current="page"~', $rail);
         // …and the sub-page is one press away on the strip under the title.
-        $this->assertMatchesRegularExpression('~class="cn-related__i" href="/admin/rubric" aria-current="page"~', $html);
-        $this->assertStringContainsString('class="cn-related__i" href="/admin/judges/schedule"', $html);
+        $this->assertMatchesRegularExpression('~class="cn-stabs__i" href="/admin/rubric" aria-current="page"~', $html);
+        $this->assertStringContainsString('class="cn-stabs__i" href="/admin/judges/schedule"', $html);
     }
 
     public function test_every_page_a_role_can_open_is_reachable_from_its_rail(): void

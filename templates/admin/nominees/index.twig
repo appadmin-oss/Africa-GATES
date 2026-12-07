@@ -7,10 +7,10 @@
    links keep every other filter and change only the view; data-tabs lets the console fetch
    them ahead, so switching is instant. Managing the shortlist itself is on /admin/shortlists. #}
 {% if short_count > 0 or filters.view == 'shortlisted' %}
-<nav class="cn-related nm-views" aria-label="Which nominees" data-tabs="nominees">
-  <a class="cn-related__i" href="/admin/nominees{{ tab_qs ? '?' ~ tab_qs : '' }}"{% if filters.view != 'shortlisted' %} aria-current="page"{% endif %}>All nominees</a>
-  <a class="cn-related__i" href="/admin/nominees?view=shortlisted{{ tab_qs ? '&' ~ tab_qs : '' }}"{% if filters.view == 'shortlisted' %} aria-current="page"{% endif %}>Shortlisted&nbsp;<span class="nm-states__n">{{ short_count|number_format }}</span></a>
-  <a class="cn-related__i" href="/admin/shortlists">Manage shortlists</a>
+<nav class="cn-tabs nm-views" aria-label="Which nominees" data-tabs="nominees">
+  <a class="cn-tab" href="/admin/nominees{{ tab_qs ? '?' ~ tab_qs : '' }}"{% if filters.view != 'shortlisted' %} aria-current="page"{% endif %}>All nominees</a>
+  <a class="cn-tab" href="/admin/nominees?view=shortlisted{{ tab_qs ? '&' ~ tab_qs : '' }}"{% if filters.view == 'shortlisted' %} aria-current="page"{% endif %}>Shortlisted&nbsp;<span class="nm-states__n">{{ short_count|number_format }}</span></a>
+  <a class="cn-tab" href="/admin/shortlists">Manage shortlists</a>
 </nav>
 {% endif %}
 <form class="ad-filters u-d-flex u-gap10 u-ai-end u-wrap" method="get" action="/admin/nominees">
