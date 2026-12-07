@@ -528,6 +528,46 @@ final class SupporterSpotlight
     }
 
     /**
+     * Every person who backed a nominee in one edition, counted exactly as the board counts
+     * them — for the STAFF view of champions and top supporters (Admin\Services\AwardChampions).
+     *
+     * Kept here, beside {@see build()}, so there is one rule for who a person is and which
+     * votes count: refunded or unsettled orders, fraud-flagged rows and grants are left out
+     * the same way. Unlike the public board this carries the order ids and the address each
+     * person paid with, which is why nothing public ever calls it.
+     *
+     * @return array<string, array{votes:int, paid:int, first:string, last:string, email:string,
+     *               name:string, shown:bool, orders:array<int,true>, by:array<int,int>}>
+     */
+    public static function people(int $cycleId): array
+    {
+        $all = [];
+        if ($cycleId < 1) return $all;
+        self::scan($cycleId, null, static function (string $key, object $r) use (&$all): void {
+            $w  = max(1, (int) ($r->weight ?? 1));
+            $at = (string) ($r->voted_at ?? '');
+            $p  = $all[$key] ?? ['votes' => 0, 'paid' => 0, 'first' => '', 'last' => '', 'email' => '',
+                                 'name' => '', 'shown' => false, 'orders' => [], 'by' => []];
+            $p['votes'] += $w;
+            if ((string) ($r->vote_type ?? '') === 'paid') $p['paid'] += $w;
+            if ($p['first'] === '' || ($at !== '' && $at < $p['first'])) $p['first'] = $at;
+            if ($at > $p['last']) $p['last'] = $at;
+            if ($p['email'] === '' && ($r->_email ?? '') !== '') $p['email'] = (string) $r->_email;
+            $name = trim((string) ($r->voter_name ?? ''));
+            if ($name !== '' && ((int) ($r->show_name ?? 0) === 1 || $p['name'] === '')) {
+                if ((int) ($r->show_name ?? 0) === 1) $p['shown'] = true;
+                $p['name'] = $name;
+            }
+            $don = (int) ($r->donation_id ?? 0);
+            if ($don > 0) $p['orders'][$don] = true;
+            $nid = (int) $r->nominee_id;
+            $p['by'][$nid] = ($p['by'][$nid] ?? 0) + $w;
+            $all[$key] = $p;
+        });
+        return $all;
+    }
+
+    /**
      * Orders in this chunk whose votes must not be celebrated: refunded, a refund in
      * flight, or not confirmed.
      *

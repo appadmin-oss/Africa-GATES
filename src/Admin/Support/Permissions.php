@@ -187,6 +187,9 @@ final class Permissions
         // no `data` page does in one place — so it is held with the money, superadmin and
         // admin. Widening it is the owner's call (docs/handoff/PHASE-ADMIN.md).
         'contacts' => 'finance',
+        // Champions and top supporters: each person's giving beside their address, so held
+        // with the money for the same reason as Contacts.
+        'champions' => 'finance',
         // health — what the platform noticed on its own (Admin\Services\ConsoleAlerts).
         'alerts' => 'health',
         // Deciding requests (v7 §2.6): finance decides spend, an administrator decides the rest,

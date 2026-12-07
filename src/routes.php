@@ -4275,6 +4275,10 @@ return function(App $app) {
         // abandoned checkout whose bank hold looks exactly like a charge, and
         // paying that out is money leaving for nothing. See RefundDecision.
         $a->get('/refunds',        \AfricaGates\Admin\Controllers\RefundsController::class.':index');
+        // Every edition's champions and top supporters, past ones too, with contacts
+        // (owner, 7 Dec 2026). `finance`, like Contacts: giving beside an address.
+        $a->get('/champions',      \AfricaGates\Admin\Controllers\ChampionsController::class.':index');
+        $a->get('/champions/{id:[0-9]+}/export.csv', \AfricaGates\Admin\Controllers\ChampionsController::class.':export');
         $a->post('/refunds/issue', \AfricaGates\Admin\Controllers\RefundsController::class.':issue');
         $a->get('/vote-delivery',          \AfricaGates\Admin\Controllers\VoteDeliveryController::class.':index');
         $a->post('/vote-delivery/deliver', \AfricaGates\Admin\Controllers\VoteDeliveryController::class.':deliver');

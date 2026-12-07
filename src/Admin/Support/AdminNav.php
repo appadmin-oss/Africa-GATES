@@ -214,6 +214,8 @@ final class AdminNav
              'children' => [
                  ['page' => 'payments-disputes', 'label' => 'Disputes', 'href' => '/admin/payments/disputes'],
              ]],
+            ['page' => 'champions', 'label' => 'Champions', 'href' => '/admin/champions', 'icon' => 'star',
+             'sub' => 'Each award\'s champions and top supporters, past editions too, with how to reach them.'],
             ['page' => 'payouts', 'label' => 'Payouts', 'href' => '/admin/payouts', 'icon' => 'send',
              'sub' => 'Money going out to partners and referrers.'],
             ['page' => 'finance', 'label' => 'Finance', 'href' => '/admin/finance', 'icon' => 'chart',
