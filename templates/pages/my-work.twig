@@ -28,7 +28,10 @@
   with or without JavaScript, and no form is ever nested (NestedFormTest).
   The form is `novalidate`: a browser checking a field on a step the script has hidden
   cannot show the person what is wrong, so it silently refuses to post at all — the page
-  then reopens at the last good save. The server cleans every value instead.
+  then reopens at the last good save. The server cleans every value instead. It is also
+  `data-ag-validate` (FormErrorStateTest: the two travel together), so a check that does
+  fail is drawn in words; and every Save button is `formnovalidate`, so nothing on the
+  client can ever stand between somebody and keeping what they typed.
 #}
 {% set colour_tier = '2' %}
 {# No share button: the URL carries the nominee's token, which is their whole credential. #}
@@ -102,14 +105,14 @@
     </section>
     {% endif %}
 
-    <form method="post" action="/my-work/{{ token }}" class="mw__form" data-mw-form data-token="{{ token }}"{% if voice %} data-mw-voice{% endif %} novalidate>
+    <form method="post" action="/my-work/{{ token }}" class="mw__form" data-mw-form data-token="{{ token }}"{% if voice %} data-mw-voice{% endif %} novalidate data-ag-validate>
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       {# The step the person was on, so a save or an upload brings them back to it rather
          than to question 1. Filled in by my-work.js; empty without it. #}
       <input type="hidden" name="at" value="" data-mw-at>
       {# Pressing Enter in a field submits with the FIRST submit button in the form, and the
          Upload button now sits before Send. This one comes first, so Enter saves. #}
-      <button type="submit" name="action" value="save" class="ag-sr" tabindex="-1" aria-hidden="true">{{ 'Save'|trans }}</button>
+      <button type="submit" name="action" value="save" class="ag-sr" tabindex="-1" aria-hidden="true" formnovalidate>{{ 'Save'|trans }}</button>
 
       <nav class="mw__map" data-mw-map hidden aria-label="{{ 'Questions'|trans }}">
         <ol>{% for q in form.questions %}<li><button type="button" data-mw-goto="{{ loop.index0 }}" aria-label="{{ 'Question %n%'|trans({'%n%': loop.index}) }}">{{ loop.index }}</button></li>{% endfor %}</ol>
@@ -191,7 +194,7 @@
         <input class="mw__in" id="declared_name" name="declared_name" value="{{ form.declared_name }}" maxlength="200" autocomplete="name">
         <div class="mw__do">
           <button type="submit" name="action" value="submit" class="ag-btn ag-btn--primary">{{ 'Send to the judges'|trans }}</button>
-          <button type="submit" name="action" value="save" class="ag-btn ag-btn--secondary">{{ 'Save and finish later'|trans }}</button>
+          <button type="submit" name="action" value="save" class="ag-btn ag-btn--secondary" formnovalidate>{{ 'Save and finish later'|trans }}</button>
         </div>
         <div class="mw__nav" data-mw-nav hidden><button type="button" class="ag-btn ag-btn--secondary" data-mw-back>{{ '← Back'|trans }}</button></div>
       </fieldset>

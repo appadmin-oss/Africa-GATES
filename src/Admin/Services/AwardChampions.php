@@ -220,14 +220,14 @@ final class AwardChampions
     {
         $d = self::forCycle($cycleId);
         $h = fopen('php://temp', 'w+');
-        fputcsv($h, ['Rank', 'Name', 'Named in public', 'Email', 'Phone', 'Votes', 'Paid votes',
+        \AfricaGates\Support\Csv::put($h, ['Rank', 'Name', 'Named in public', 'Email', 'Phone', 'Votes', 'Paid votes',
                      'Paid (NGN)', 'Orders', 'Titles', 'Backed', 'First vote', 'Last vote'], ',', '"', '');
         foreach ($d['supporters'] as $r) {
-            fputcsv($h, [
-                $r['rank'], self::cell($r['name']), $r['public'] ? 'yes' : 'no', self::cell($r['email']),
-                self::cell($r['phone']), $r['votes'], $r['paid_votes'], $r['naira'], $r['orders'],
+            \AfricaGates\Support\Csv::put($h, [
+                $r['rank'], $r['name'], $r['public'] ? 'yes' : 'no', $r['email'],
+                $r['phone'], $r['votes'], $r['paid_votes'], $r['naira'], $r['orders'],
                 implode('; ', $r['titles']),
-                self::cell(implode('; ', array_map(static fn ($b) => $b['name'] . ' (' . $b['votes'] . ')', $r['backed']))),
+                implode('; ', array_map(static fn ($b) => $b['name'] . ' (' . $b['votes'] . ')', $r['backed'])),
                 $r['first'], $r['last'],
             ], ',', '"', '');
         }
@@ -237,9 +237,4 @@ final class AwardChampions
         return $out;
     }
 
-    /** A value a spreadsheet will not run as a formula. */
-    private static function cell(string $v): string
-    {
-        return preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v;
-    }
 }
