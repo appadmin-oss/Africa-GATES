@@ -12,104 +12,118 @@
 <style nonce="{{ csp_nonce }}">
   .ch-card{ background:var(--cn-surface); border:1px solid var(--cn-line-card); border-radius:14px; padding:20px 22px; }
   .ch-card + .ch-card{ margin-top:16px }
-  .ch-card h3{ margin:0 0 6px; font-family:var(--ag-font-display,inherit); font-weight:700; font-size:16px; color:var(--cn-ink) }
-  .ch-sub{ margin:0 0 16px; font-size:13px; line-height:1.6; color:var(--cn-soft) }
-  .ch-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center }
-  .ch-input{ border:1px solid var(--cn-line-strong); border-radius:10px; padding:10px 13px; font-family:inherit; font-size:14px; min-width:280px }
-  .ch-btn{ cursor:pointer; border:none; font-family:inherit; font-weight:650; font-size:14px; padding:11px 20px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; display:inline-block }
-  .ch-btn--ghost{ background:var(--cn-panel); color:var(--cn-ink); border:1px solid var(--cn-line-card) }
-  .ch-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:16px }
-  .ch-stat{ background:var(--cn-panel); border-radius:12px; padding:14px 16px }
-  .ch-stat b{ display:block; font-size:22px; color:var(--cn-ink) }
-  .ch-stat span{ font-size:12px; color:var(--cn-soft) }
-  .ch-scroll{ overflow-x:auto }
-  table.ch{ width:100%; border-collapse:collapse; min-width:860px; font-size:13px }
-  .ch th{ text-align:left; font:650 11px/1 inherit; letter-spacing:.07em; color:var(--cn-soft); padding:10px 12px; background:var(--cn-panel); border-bottom:1px solid var(--cn-line-card); white-space:nowrap }
-  .ch td{ padding:11px 12px; border-bottom:1px solid var(--cn-line-card); color:var(--cn-ink-2); vertical-align:top }
-  .ch td.num{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
+  .ch-card h2{ margin:0 0 6px; font-family:var(--ag-font-display,inherit); font-weight:700; font-size:16px; color:var(--cn-ink) }
+  .ch-sub{ margin:0 0 16px; font-size:13.5px; line-height:1.6; color:var(--cn-ink-2) }
+  .ch-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end }
+  .ch-field{ display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:650; color:var(--cn-ink) }
+  .ch-input{ border:1px solid var(--cn-line-strong); border-radius:10px; padding:10px 13px; font-family:inherit; font-size:14px; min-width:280px; min-height:44px; color:var(--cn-ink); background:var(--cn-surface) }
+  .ch-btn{ cursor:pointer; border:none; font-family:inherit; font-weight:650; font-size:14px; padding:11px 20px; min-height:44px; border-radius:999px; background:var(--cn-ink); color:var(--cn-surface); text-decoration:none; display:inline-flex; align-items:center }
+  .ch-btn--ghost{ background:var(--cn-panel); color:var(--cn-ink); border:1px solid var(--cn-line-strong) }
+  .ch a:focus-visible, .ch-card a:focus-visible, .ch-btn:focus-visible, .ch-input:focus-visible, .ch-scroll:focus-visible{ outline:3px solid var(--cn-ink); outline-offset:2px }
+  .ch-stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 0; padding:0 }
+  .ch-stat{ background:var(--cn-panel); border-radius:12px; padding:14px 16px; display:flex; flex-direction:column-reverse }
+  .ch-stat dd{ margin:0; font-size:22px; font-weight:700; color:var(--cn-ink) }
+  .ch-stat dt{ font-size:12.5px; color:var(--cn-ink-2) }
+  .ch-scroll{ overflow-x:auto; border-radius:8px }
+  table.ch{ width:100%; border-collapse:collapse; min-width:860px; font-size:13.5px }
+  .ch th[scope=col]{ text-align:left; font:650 12px/1.2 inherit; letter-spacing:.04em; color:var(--cn-ink-2); padding:10px 12px; background:var(--cn-panel); border-bottom:1px solid var(--cn-line-card); white-space:nowrap }
+  .ch td, .ch th[scope=row]{ padding:11px 12px; border-bottom:1px solid var(--cn-line-card); color:var(--cn-ink-2); vertical-align:top; text-align:left; font-weight:400 }
+  .ch .num{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums }
   .ch-name{ font-weight:650; color:var(--cn-ink) }
-  .ch-tag{ display:inline-block; font:700 10.5px/1 inherit; padding:4px 8px; border-radius:999px; margin:2px 4px 2px 0; background:var(--cn-gold-wash); color:var(--cn-gold-ink) }
+  .ch-tag{ display:inline-block; font:700 12px/1.3 inherit; padding:4px 9px; border-radius:999px; margin:2px 4px 2px 0; background:var(--cn-gold-wash); color:var(--cn-gold-ink) }
   .ch-tag--award{ background:var(--cn-green-wash); color:var(--cn-green-ink) }
-  .ch-priv{ font-size:11.5px; color:var(--cn-soft) }
-  .ch-muted{ color:var(--cn-soft) }
-  .ch-code{ font-family:ui-monospace,Menlo,monospace; font-size:12px }
+  .ch-note{ font-size:12.5px; color:var(--cn-ink-2) }
+  .ch-code{ font-family:ui-monospace,Menlo,monospace; font-size:12.5px }
+  .ch a{ color:var(--cn-ink); text-decoration:underline; display:inline-block; min-height:24px; padding:4px 0; line-height:16px }
+  .ch-list{ margin:0; padding:0; list-style:none }
 </style>
 {% endblock %}
 
+{% macro none(label) %}<span aria-hidden="true">—</span><span class="sr-only">{{ label }}</span>{% endmacro %}
+
 {% block content %}
-<section class="ch-card">
-  <h3>Who carried each award</h3>
-  <p class="ch-sub">The announced champions and every supporter of an edition, ranked by counted votes (most first; a tie goes to whoever got there first). Refunded or unconfirmed payments and flagged votes are not counted, as on the public board. Past editions stay here after the awards, so they can still be thanked.</p>
+{% import _self as m %}
+<section class="ch-card" aria-labelledby="ch-h-edition">
+  <h2 id="ch-h-edition">Who carried each award</h2>
+  <p class="ch-sub" id="ch-about">The announced champions and every supporter of an edition, ranked by counted votes (most first; a tie goes to whoever got there first). Refunded or unconfirmed payments and flagged votes are not counted, as on the public board. Past editions stay here after the awards, so they can still be thanked.</p>
   {% if editions|length %}
   <form method="get" action="/admin/champions" class="ch-row">
-    <label class="ag-sr" for="ch-cycle">Edition</label>
-    <select class="ch-input" id="ch-cycle" name="cycle">
-      {% for e in editions %}<option value="{{ e.id }}"{{ cycle and cycle.id == e.id ? ' selected' }}>{{ e.programme }} · {{ e.label }}{% if e.status in ['upcoming', 'nominations', 'shortlisting'] %} (voting not started){% endif %}</option>{% endfor %}
-    </select>
-    <button type="submit" class="ch-btn">Show</button>
-    {% if cycle %}<a class="ch-btn ch-btn--ghost" href="/admin/champions/{{ cycle.id }}/export.csv">Download everyone (CSV)</a>{% endif %}
+    <label class="ch-field" for="ch-cycle">Edition
+      <select class="ch-input" id="ch-cycle" name="cycle">
+        {% for e in editions %}<option value="{{ e.id }}"{{ cycle and cycle.id == e.id ? ' selected' }}>{{ e.programme }} · {{ e.label }}{% if e.status in ['upcoming', 'nominations', 'shortlisting'] %} (voting not started){% endif %}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="ch-btn">Show this edition</button>
+    {% if cycle %}<a class="ch-btn ch-btn--ghost" href="/admin/champions/{{ cycle.id }}/export.csv" download>Download all supporters (CSV)<span class="sr-only">, {{ cycle.programme }} {{ cycle.label }}</span></a>{% endif %}
   </form>
   {% else %}
-  <p class="ch-muted">No award editions yet.</p>
+  <p class="ch-sub">No award editions yet.</p>
   {% endif %}
 
   {% if data %}
-  <div class="ch-stats">
-    <div class="ch-stat"><b>{{ data.people|number_format }}</b><span>supporters</span></div>
-    <div class="ch-stat"><b>{{ data.votes|number_format }}</b><span>counted votes</span></div>
-    <div class="ch-stat"><b>{{ data.paid_votes|number_format }}</b><span>paid votes</span></div>
-    <div class="ch-stat"><b>₦{{ data.naira|number_format }}</b><span>paid by supporters</span></div>
-  </div>
+  <h3 class="sr-only">Totals for {{ cycle.programme }} {{ cycle.label }}</h3>
+  <dl class="ch-stats">
+    <div class="ch-stat"><dt>Supporters</dt><dd>{{ data.people|number_format }}</dd></div>
+    <div class="ch-stat"><dt>Counted votes</dt><dd>{{ data.votes|number_format }}</dd></div>
+    <div class="ch-stat"><dt>Paid votes</dt><dd>{{ data.paid_votes|number_format }}</dd></div>
+    <div class="ch-stat"><dt>Paid by supporters</dt><dd>₦{{ data.naira|number_format }}</dd></div>
+  </dl>
   {% endif %}
 </section>
 
 {% if data %}
-<section class="ch-card">
-  <h3>Announced champions</h3>
-  <p class="ch-sub">As announced, never rewritten. The claim code is what a champion quotes to collect a gift; anyone can check it at /champions/&lt;code&gt;. "Gift" marks the first time this person won this kind of title, which is when the gift is due.</p>
+<section class="ch-card" aria-labelledby="ch-h-champions">
+  <h2 id="ch-h-champions">Announced champions</h2>
+  <p class="ch-sub" id="ch-champions-about">As announced, never rewritten. The claim code is what a champion quotes to collect a gift; anyone can check it at /champions/ followed by the code. "Gift due" marks the first time this person won this kind of title.</p>
   {% if data.champions|length %}
-  <div class="ch-scroll"><table class="ch">
-    <thead><tr><th>Title</th><th>Who</th><th>Contact</th><th class="num">Votes</th><th>Gift</th><th>Claim code</th></tr></thead>
+  <div class="ch-scroll" role="region" aria-label="Champions table, scrolls sideways" tabindex="0">
+  <table class="ch" aria-describedby="ch-champions-about">
+    <caption class="sr-only">Announced champions, {{ cycle.programme }} {{ cycle.label }}: {{ data.champions|length }} {{ data.champions|length == 1 ? 'title' : 'titles' }}</caption>
+    <thead><tr><th scope="col">Title</th><th scope="col">Who</th><th scope="col">Contact</th><th scope="col" class="num">Votes</th><th scope="col">Gift</th><th scope="col">Claim code</th></tr></thead>
     <tbody>
     {% for c in data.champions %}
       <tr>
-        <td><span class="ch-tag{{ c.kind == 'award' ? ' ch-tag--award' }}">{{ c.title }}</span></td>
-        <td><span class="ch-name">{{ c.name_staff ?: 'No name given' }}</span>{% if not c.name %}<br><span class="ch-priv">Not named in public</span>{% endif %}{% if c.rank %}<br><span class="ch-muted">#{{ c.rank }} overall</span>{% endif %}</td>
-        <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.phone %}<br>{{ c.phone }}{% endif %}{% if not c.email and not c.phone %}<span class="ch-muted">None on record</span>{% endif %}</td>
+        <th scope="row"><span class="ch-tag{{ c.kind == 'award' ? ' ch-tag--award' }}">{{ c.title }}</span></th>
+        <td><span class="ch-name">{{ c.name_staff ?: 'No name given' }}</span>{% if not c.name %}<br><span class="ch-note">Not named in public</span>{% endif %}{% if c.rank %}<br><span class="ch-note">Ranked {{ c.rank }} overall</span>{% endif %}</td>
+        <td>{% if c.email %}<a href="mailto:{{ c.email }}">{{ c.email }}</a>{% endif %}{% if c.phone %}{% if c.email %}<br>{% endif %}<a href="tel:{{ c.phone|replace({' ': ''}) }}">{{ c.phone }}</a>{% endif %}{% if not c.email and not c.phone %}<span class="ch-note">None on record</span>{% endif %}</td>
         <td class="num">{{ c.votes|number_format }}</td>
-        <td>{{ c.gift ? 'Yes' : '—' }}</td>
-        <td class="ch-code"><a href="/champions/{{ c.code }}" target="_blank" rel="noopener">{{ c.code }}</a></td>
+        <td>{% if c.gift %}Gift due{% else %}{{ m.none('No gift due') }}{% endif %}</td>
+        <td class="ch-code"><a href="/champions/{{ c.code }}" target="_blank" rel="noopener">{{ c.code }}<span class="sr-only"> (check the code, opens in a new tab)</span></a></td>
       </tr>
     {% endfor %}
     </tbody>
-  </table></div>
+  </table>
+  </div>
   {% else %}
-  <p class="ch-muted">No champion has been announced for this edition.</p>
+  <p class="ch-sub">No champion has been announced for this edition.</p>
   {% endif %}
 </section>
 
-<section class="ch-card">
-  <h3>Top supporters</h3>
-  <p class="ch-sub">{% if data.supporters|length > shown %}The top {{ shown }} of {{ data.supporters|length|number_format }}. The CSV has everyone.{% else %}Everyone who backed a nominee in this edition.{% endif %} Use a name in a public thank-you only where it says "Named in public".</p>
+<section class="ch-card" aria-labelledby="ch-h-supporters">
+  <h2 id="ch-h-supporters">Top supporters</h2>
+  <p class="ch-sub" id="ch-supporters-about">{% if data.supporters|length > shown %}The top {{ shown }} of {{ data.supporters|length|number_format }}. The CSV has everyone.{% else %}Everyone who backed a nominee in this edition.{% endif %} Use a name in a public thank-you only where it says "Named in public".</p>
   {% if data.supporters|length %}
-  <div class="ch-scroll"><table class="ch">
-    <thead><tr><th class="num">#</th><th>Supporter</th><th>Contact</th><th class="num">Votes</th><th class="num">Paid</th><th>Backed</th><th>Last vote</th></tr></thead>
+  <div class="ch-scroll" role="region" aria-label="Supporters table, scrolls sideways" tabindex="0">
+  <table class="ch" aria-describedby="ch-supporters-about">
+    <caption class="sr-only">Top supporters, {{ cycle.programme }} {{ cycle.label }}, ranked by counted votes</caption>
+    <thead><tr><th scope="col" class="num">Rank</th><th scope="col">Supporter</th><th scope="col">Contact</th><th scope="col" class="num">Votes</th><th scope="col" class="num">Paid</th><th scope="col">Backed</th><th scope="col">Last vote</th></tr></thead>
     <tbody>
     {% for r in data.supporters|slice(0, shown) %}
       <tr>
         <td class="num">{{ r.rank }}</td>
-        <td><span class="ch-name">{{ r.name ?: 'No name given' }}</span><br><span class="ch-priv">{{ r.public ? 'Named in public' : 'Not named in public' }}</span>{% for t in r.titles %}<br><span class="ch-tag">{{ t }}</span>{% endfor %}</td>
-        <td>{% if r.email %}<a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}{% if r.phone %}<br>{{ r.phone }}{% endif %}{% if not r.email and not r.phone %}<span class="ch-muted">None on record</span>{% endif %}</td>
-        <td class="num">{{ r.votes|number_format }}{% if r.paid_votes %}<br><span class="ch-muted">{{ r.paid_votes|number_format }} paid</span>{% endif %}</td>
-        <td class="num">{{ r.naira ? '₦' ~ r.naira|number_format : '—' }}{% if r.orders > 1 %}<br><span class="ch-muted">{{ r.orders }} payments</span>{% endif %}</td>
-        <td>{% for b in r.backed|slice(0, 3) %}{{ b.name }} ({{ b.votes|number_format }}){% if not loop.last %}<br>{% endif %}{% endfor %}{% if r.backed|length > 3 %}<br><span class="ch-muted">and {{ r.backed|length - 3 }} more</span>{% endif %}</td>
-        <td class="ch-muted">{{ r.last ? r.last|date('j M Y') : '' }}</td>
+        <th scope="row"><span class="ch-name">{{ r.name ?: 'No name given' }}</span><br><span class="ch-note">{{ r.public ? 'Named in public' : 'Not named in public' }}</span>{% for t in r.titles %}<br><span class="ch-tag">{{ t }}</span>{% endfor %}</th>
+        <td>{% if r.email %}<a href="mailto:{{ r.email }}">{{ r.email }}</a>{% endif %}{% if r.phone %}{% if r.email %}<br>{% endif %}<a href="tel:{{ r.phone|replace({' ': ''}) }}">{{ r.phone }}</a>{% endif %}{% if not r.email and not r.phone %}<span class="ch-note">None on record</span>{% endif %}</td>
+        <td class="num">{{ r.votes|number_format }}{% if r.paid_votes %}<br><span class="ch-note">{{ r.paid_votes|number_format }} paid</span>{% endif %}</td>
+        <td class="num">{% if r.naira %}₦{{ r.naira|number_format }}{% else %}{{ m.none('Nothing paid') }}{% endif %}{% if r.orders > 1 %}<br><span class="ch-note">{{ r.orders }} payments</span>{% endif %}</td>
+        <td>{% if r.backed|length %}<ul class="ch-list" role="list">{% for b in r.backed|slice(0, 3) %}<li>{{ b.name }} ({{ b.votes|number_format }} {{ b.votes == 1 ? 'vote' : 'votes' }})</li>{% endfor %}</ul>{% if r.backed|length > 3 %}<span class="ch-note">and {{ r.backed|length - 3 }} more</span>{% endif %}{% endif %}</td>
+        <td>{% if r.last %}<time datetime="{{ r.last|date('Y-m-d') }}">{{ r.last|date('j M Y') }}</time>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>
-  </table></div>
+  </table>
+  </div>
   {% else %}
-  <p class="ch-muted">Nobody has voted in this edition yet.</p>
+  <p class="ch-sub">Nobody has voted in this edition yet.</p>
   {% endif %}
 </section>
 {% endif %}
