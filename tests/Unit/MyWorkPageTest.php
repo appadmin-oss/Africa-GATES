@@ -106,19 +106,79 @@ final class MyWorkPageTest extends TestCase
         $this->assertStringNotContainsString('data-ag-share', $html, 'the page offers to share a link that IS the nominee\'s login');
     }
 
-    public function test_the_upload_is_its_own_form_after_the_main_one(): void
+    /**
+     * The upload posts the ANSWERS with the file (reported 7 Dec 2026: "we keep uploading,
+     * but it keeps going back, and all the details are not there"). It used to be a second
+     * form that carried only the file, so every answer typed since the last save was lost.
+     */
+    public function test_the_upload_button_posts_the_answers_with_the_file(): void
     {
         $token = $this->open();
         QuestionnaireIntro::markSeen($token);
         $html = (string) $this->get('/my-work/' . $token)->getBody();
 
-        $main = strpos($html, 'action="/my-work/' . $token . '"');
-        $up   = strpos($html, 'action="/my-work/' . $token . '/upload"');
-        $this->assertNotFalse($main);
-        $this->assertNotFalse($up, 'there is no way to attach a file');
+        $main  = strpos($html, 'action="/my-work/' . $token . '"');
         $close = strpos($html, '</form>', (int) $main);
-        $this->assertGreaterThan($close, $up, 'the upload form opens inside the main form and the parser drops it');
-        $this->assertStringContainsString('enctype="multipart/form-data"', $html);
+        $btn   = strpos($html, 'formaction="/my-work/' . $token . '/upload"');
+        $this->assertNotFalse($btn, 'there is no way to attach a file');
+        $this->assertGreaterThan($main, $btn);
+        $this->assertLessThan($close, $btn, 'the upload is outside the form that holds the answers');
+        $this->assertStringContainsString('formenctype="multipart/form-data"', $html);
+        $this->assertStringNotContainsString(' action="/my-work/' . $token . '/upload"', $html,
+            'a separate upload form posts the file without the answers');
+        $this->assertSame(1, substr_count($html, 'data-mw-form'), 'one questionnaire form only');
+    }
+
+    public function test_an_upload_without_a_file_still_saves_every_answer(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $res = $this->post('/my-work/' . $token . '/upload', [
+            'a' => ['summary' => 'Health outreach for widows in Festac.', 'setback' => 'Turnout beyond projections.'],
+            'w' => [['uid' => 'w1', 'title' => 'Guardian coverage', 'link' => 'https://guardian.ng/x']],
+            'uid' => 'w1',
+        ]);
+
+        $this->assertSame(302, $res->getStatusCode());
+        $this->assertStringEndsWith('#mw-works', $res->getHeaderLine('Location'));
+        $form = Q::formFor($token);
+        $this->assertSame('Turnout beyond projections.', $form['answers']['setback'] ?? null);
+        $this->assertSame('Guardian coverage', $form['works'][0]['title'] ?? null);
+    }
+
+    public function test_a_save_returns_to_the_step_it_was_made_on(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $res = $this->post('/my-work/' . $token, ['a' => ['setback' => 'x'], 'action' => 'save', 'at' => 'q-setback']);
+        $this->assertStringEndsWith('#q-setback', $res->getHeaderLine('Location'));
+
+        $res = $this->post('/my-work/' . $token, ['a' => ['setback' => 'x'], 'action' => 'save',
+                                                  'at' => "q-x\r\nSet-Cookie: a=b"]);
+        $this->assertSame('/my-work/' . $token, $res->getHeaderLine('Location'), 'an unknown step is ignored');
+    }
+
+    /** Three links pasted into the coverage box were silently thrown away on save. */
+    public function test_several_links_in_the_link_question_are_kept(): void
+    {
+        $token = $this->open();
+        $links = "https://kindpathreliance.org/blog?slug=a.\n\nhttps://guardian.ng/news/b/?v=6ae6\n\nhttps://kindpathreliance.org/blog?slug=c";
+        Q::saveDraft($token, ['coverage' => $links], []);
+        $this->assertSame($links, Q::formFor($token)['answers']['coverage'] ?? null);
+
+        Q::saveDraft($token, ['coverage' => 'guardian.ng/news/b'], []);
+        $this->assertSame('https://guardian.ng/news/b', Q::formFor($token)['answers']['coverage'] ?? null);
+    }
+
+    public function test_the_form_never_lets_the_browser_block_a_save(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+        // A field the browser judges invalid on a step the script has hidden cannot be shown,
+        // so the browser refuses to post at all and the page reopens at the last good save.
+        $this->assertMatchesRegularExpression('/<form[^>]*data-mw-form[^>]*novalidate/', $html);
+        $this->assertStringNotContainsString('type="url"', $html);
     }
 
     public function test_a_dead_link_is_a_quiet_404(): void
@@ -143,6 +203,26 @@ final class MyWorkPageTest extends TestCase
         $r = Q::open(self::NOM);
         $this->assertTrue($r['ok'], (string) $r['message']);
         return (string) $r['token'];
+    }
+
+    /** @param array<string,mixed> $body */
+    private function post(string $path, array $body): ResponseInterface
+    {
+        $app = $this->app();
+        $req = (new ServerRequestFactory())->createServerRequest('POST', $path)->withParsedBody($body);
+        return $app->handle($req);
+    }
+
+    private function app(): \Slim\App
+    {
+        $builder = new ContainerBuilder();
+        $builder->addDefinitions(require dirname(__DIR__, 2) . '/config/container.php');
+        AppFactory::setContainer($builder->build());
+        $app = AppFactory::create();
+        (require dirname(__DIR__, 2) . '/src/routes.php')($app);
+        $app->addRoutingMiddleware();
+        $app->addErrorMiddleware(false, false, false);
+        return $app;
     }
 
     private function get(string $path): ResponseInterface

@@ -67,6 +67,9 @@ final class MyWorkController
         $token = (string) ($args['token'] ?? '');
         $body  = (array) $req->getParsedBody();
         $to    = '/my-work/' . $token;
+        // Back to the step they were on, not question 1: reopening at the start after every
+        // save read as "the form keeps going back".
+        $here  = $to . self::stepAnchor($body);
 
         unset($_SESSION['mywork_notice'], $_SESSION['mywork_error'], $_SESSION['mywork_missing']);
 
@@ -88,13 +91,13 @@ final class MyWorkController
             $saved = QuestionnaireService::saveDraft($token, $answers, $works);
             if (!($saved['ok'] ?? false)) {
                 $_SESSION['mywork_error'] = (string) $saved['message'];
-                return $res->withHeader('Location', $to)->withStatus(302);
+                return $res->withHeader('Location', $here)->withStatus(302);
             }
         }
 
         if ((string) ($body['action'] ?? '') !== 'submit') {
             $_SESSION['mywork_notice'] = $carried ? (string) $saved['message'] : 'Nothing to save.';
-            return $res->withHeader('Location', $to)->withStatus(302);
+            return $res->withHeader('Location', $here)->withStatus(302);
         }
 
         $r = QuestionnaireService::submit(
@@ -108,8 +111,38 @@ final class MyWorkController
         } else {
             $_SESSION['mywork_error']   = (string) $r['message'];
             $_SESSION['mywork_missing'] = $r['missing'] ?? [];
+            // Open on the first question still needing an answer, so the person is shown
+            // what is stopping them rather than the page they just left.
+            $first = self::firstMissingSlug($token, (array) ($r['missing'] ?? []));
+            if ($first !== '') $here = $to . '#q-' . $first;
         }
-        return $res->withHeader('Location', $to)->withStatus(302);
+        return $res->withHeader('Location', $here)->withStatus(302);
+    }
+
+    /**
+     * `#<step id>` from the posted `at`, or nothing. Only the shapes the page itself draws
+     * are accepted, so a crafted value cannot put anything else into the Location header.
+     *
+     * @param array<string,mixed> $body
+     */
+    private static function stepAnchor(array $body): string
+    {
+        $at = (string) ($body['at'] ?? '');
+        return preg_match('/^(q-[a-z0-9_]{1,60}|mw-works|mw-send)$/', $at) === 1 ? '#' . $at : '';
+    }
+
+    /** @param list<mixed> $missing question labels, as submit() reports them */
+    private static function firstMissingSlug(string $token, array $missing): string
+    {
+        if ($missing === []) return '';
+        foreach ((array) (QuestionnaireService::formFor($token)['questions'] ?? []) as $q) {
+            if (in_array((string) ($q['label'] ?? ''), $missing, true)
+                || in_array((string) ($q['slug'] ?? ''), $missing, true)) {
+                $slug = (string) ($q['slug'] ?? '');
+                return preg_match('/^[a-z0-9_]{1,60}$/', $slug) === 1 ? $slug : '';
+            }
+        }
+        return '';
     }
 
     /**
@@ -507,8 +540,30 @@ final class MyWorkController
             }
         }
 
+        // ── THE ANSWERS TRAVEL WITH THE FILE ─────────────────────────────────
+        //
+        // The form's Upload button posts the whole questionnaire here, not just the file.
+        // When the upload was a separate form, everything typed since the last save was
+        // discarded by the redirect — so somebody who wrote seven answers and then attached
+        // a report came back to find the answers gone. Saved FIRST, so an upload that is
+        // refused (too large, wrong type) still keeps every word.
+        //
+        // Only when the post carried them: the interview's upload sends a file alone, and a
+        // "draft" built from that would write empty lists over what is stored.
+        $draftSaved = false;
+        if (!$json && (array_key_exists('a', $body) || array_key_exists('w', $body))) {
+            $saved = QuestionnaireService::saveDraft(
+                $token,
+                is_array($body['a'] ?? null) ? $body['a'] : [],
+                is_array($body['w'] ?? null) ? array_values($body['w']) : []
+            );
+            $draftSaved = (bool) ($saved['ok'] ?? false);
+        }
+
         if ($file === null || $file->getError() === UPLOAD_ERR_NO_FILE) {
-            $r = ['ok' => false, 'message' => 'No file was chosen.'];
+            $r = ['ok' => false, 'message' => $draftSaved
+                ? 'Your answers are saved. No file was chosen — pick one, then press Upload.'
+                : 'No file was chosen.'];
         } else {
             // A request's file gets a row of its own, keyed on the request, so asking for two
             // things and receiving two files never attaches the second over the first.
@@ -526,7 +581,8 @@ final class MyWorkController
                                ($r['ok'] ?? false) ? 200 : 422);
         }
         $_SESSION[($r['ok'] ?? false) ? 'mywork_notice' : 'mywork_error'] = (string) $r['message'];
-        return $res->withHeader('Location', '/my-work/' . $token)->withStatus(302);
+        // Back on the works step, where the file now shows as attached.
+        return $res->withHeader('Location', '/my-work/' . $token . '#mw-works')->withStatus(302);
     }
 
     /** The interviewer answering a platform notice — a file arrived, a request was declined. */

@@ -20,9 +20,12 @@
     // A missing-answer link (#q-slug) opens on that question rather than the first.
     var hash = location.hash.replace('#', '');
     steps.forEach(function (s, i) { if (s.id && s.id === hash) at = i; });
+    // Which step a save or an upload should bring the person back to (MyWorkController).
+    var atField = form.querySelector('[data-mw-at]');
     var show = function (n, focus) {
       at = Math.max(0, Math.min(steps.length - 1, n));
       steps.forEach(function (s, i) { s.hidden = i !== at; });
+      if (atField) atField.value = steps[at].id || '';
       for (var d = 0; d < dots.length; d++) {
         var f = steps[d] && steps[d].querySelector('textarea, input:not([type=hidden]), select');
         dots[d].classList.toggle('is-done', !!(f && f.value.trim()));

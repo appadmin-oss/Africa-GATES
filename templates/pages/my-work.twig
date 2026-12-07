@@ -20,8 +20,15 @@
     · the way back to the live interview stays, for somebody who was in it;
     · an unknown link says nothing about whether it ever existed; the page is noindex
       (the controller's header) and nothing on it costs money.
-  The upload is its own form after the main one: a <form> inside a <form> is silently
-  deleted by the HTML parser (NestedFormTest).
+  The upload lives INSIDE the main form, on the works step, as a button with its own
+  formaction and multipart formenctype — not as a second <form>. As a separate form it
+  posted the file and nothing else, so every answer typed since the last save was thrown
+  away by the reload (reported 7 Dec 2026: "we keep uploading, but it keeps going back, and
+  all the details are not there"). One form means the answers always travel with the file,
+  with or without JavaScript, and no form is ever nested (NestedFormTest).
+  The form is `novalidate`: a browser checking a field on a step the script has hidden
+  cannot show the person what is wrong, so it silently refuses to post at all — the page
+  then reopens at the last good save. The server cleans every value instead.
 #}
 {% set colour_tier = '2' %}
 {# No share button: the URL carries the nominee's token, which is their whole credential. #}
@@ -56,7 +63,7 @@
   {% if missing|length %}
     <div class="mw__flash mw__flash--err" role="alert">
       <p>{{ 'Before it can be sent, these still need an answer:'|trans }}</p>
-      <ul>{% for q in form.questions %}{% if q.slug in missing %}<li><a href="#q-{{ q.slug }}">{{ q.label }}</a></li>{% endif %}{% endfor %}</ul>
+      <ul>{% for q in form.questions %}{% if q.label in missing or q.slug in missing %}<li><a href="#q-{{ q.slug }}">{{ q.label }}</a></li>{% endif %}{% endfor %}</ul>
     </div>
   {% endif %}
 
@@ -95,8 +102,14 @@
     </section>
     {% endif %}
 
-    <form method="post" action="/my-work/{{ token }}" class="mw__form" data-mw-form data-token="{{ token }}"{% if voice %} data-mw-voice{% endif %}>
+    <form method="post" action="/my-work/{{ token }}" class="mw__form" data-mw-form data-token="{{ token }}"{% if voice %} data-mw-voice{% endif %} novalidate>
       <input type="hidden" name="_token" value="{{ csrf_token }}">
+      {# The step the person was on, so a save or an upload brings them back to it rather
+         than to question 1. Filled in by my-work.js; empty without it. #}
+      <input type="hidden" name="at" value="" data-mw-at>
+      {# Pressing Enter in a field submits with the FIRST submit button in the form, and the
+         Upload button now sits before Send. This one comes first, so Enter saves. #}
+      <button type="submit" name="action" value="save" class="ag-sr" tabindex="-1" aria-hidden="true">{{ 'Save'|trans }}</button>
 
       <nav class="mw__map" data-mw-map hidden aria-label="{{ 'Questions'|trans }}">
         <ol>{% for q in form.questions %}<li><button type="button" data-mw-goto="{{ loop.index0 }}" aria-label="{{ 'Question %n%'|trans({'%n%': loop.index}) }}">{{ loop.index }}</button></li>{% endfor %}</ol>
@@ -113,13 +126,17 @@
           {% if q.kind == 'textarea' %}
             <textarea class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" rows="6"{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>{{ _v }}</textarea>
             {% if voice %}<button type="button" class="ag-btn ag-btn--secondary mw__mic" data-mw-dictate="a-{{ q.slug }}" aria-pressed="false">{{ 'Say it instead of typing'|trans }}</button>{% endif %}
+          {% elseif q.kind == 'url' %}
+            {# A textarea, not <input type=url>: people paste two or three links here, and
+               a url input both strips the line breaks between them and refuses to post. #}
+            <textarea class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" rows="3" inputmode="url" placeholder="https://"{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>{{ _v }}</textarea>
           {% elseif q.kind == 'select' %}
             <select class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]">
               <option value="">{{ 'Choose one'|trans }}</option>
               {% for opt in (q.options ?? []) %}<option value="{{ opt }}"{{ _v == opt ? ' selected' }}>{{ opt }}</option>{% endfor %}
             </select>
           {% else %}
-            <input class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" type="{{ q.kind == 'url' ? 'url' : (q.kind == 'number' ? 'number' : (q.kind == 'date' ? 'date' : 'text')) }}" value="{{ _v }}"{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>
+            <input class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" type="{{ (q.kind == 'number' ? 'number' : (q.kind == 'date' ? 'date' : 'text')) }}" value="{{ _v }}"{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>
           {% endif %}
           <div class="mw__nav" data-mw-nav hidden>
             {% if not loop.first %}<button type="button" class="ag-btn ag-btn--secondary" data-mw-back>{{ '← Back'|trans }}</button>{% endif %}
@@ -128,7 +145,7 @@
         </fieldset>
       {% endfor %}
 
-      <fieldset class="mw__q mw__works" data-mw-step>
+      <fieldset class="mw__q mw__works" id="mw-works" data-mw-step>
         <legend class="mw__qh">{{ 'Your works and evidence'|trans }}</legend>
         <p class="mw__help">{{ 'Links, documents, photos, awards or press. Up to %n% items.'|trans({'%n%': form.max_works}) }}</p>
         {% set _rows = _works|length < form.max_works ? _works|merge([{uid: 'w' ~ (_works|length + 1)}]) : _works %}
@@ -143,14 +160,27 @@
               </select>
             </label>
             <label class="mw__lbl">{{ 'Year'|trans }}<input class="mw__in" name="w[{{ loop.index0 }}][year]" value="{{ w.year ?? '' }}" maxlength="40" inputmode="numeric"></label>
-            <label class="mw__lbl">{{ 'Link'|trans }}<input class="mw__in" type="url" name="w[{{ loop.index0 }}][link]" value="{{ w.link ?? '' }}" maxlength="600" placeholder="https://"></label>
+            <label class="mw__lbl">{{ 'Link'|trans }}<input class="mw__in" type="text" inputmode="url" name="w[{{ loop.index0 }}][link]" value="{{ w.link ?? '' }}" maxlength="600" placeholder="https://"></label>
             <label class="mw__lbl">{{ 'A line about it'|trans }}<textarea class="mw__in" name="w[{{ loop.index0 }}][description]" rows="2" maxlength="1500">{{ w.description ?? '' }}</textarea></label>
             {% if w.file_name ?? '' %}<p class="mw__file">{{ 'Attached: %f%'|trans({'%f%': w.file_name}) }}</p>{% endif %}
           </div>
         {% endfor %}
+
+        <div class="mw__up">
+          <h3 class="mw__h2" id="mw-up">{{ 'Attach a file'|trans }}</h3>
+          <p class="mw__help">{{ 'PDF or image, up to %mb% MB each, %n% files in all. Larger? Paste a link instead. Your answers are saved with the file.'|trans({'%mb%': form.max_file_mb, '%n%': form.max_files}) }}</p>
+          <label class="mw__lbl">{{ 'For which work?'|trans }}
+            <select class="mw__in" name="uid">
+              {% for w in _works %}<option value="{{ w.uid }}">{{ w.title ?: 'Work %n%'|trans({'%n%': loop.index}) }}</option>{% endfor %}
+              <option value="w{{ _works|length + 1 }}">{{ 'A new work (named after the file)'|trans }}</option>
+            </select>
+          </label>
+          <label class="mw__lbl">{{ 'File'|trans }}<input class="mw__in" type="file" name="file" accept=".pdf,image/*"></label>
+          <button type="submit" class="ag-btn ag-btn--secondary" formaction="/my-work/{{ token }}/upload" formenctype="multipart/form-data" formnovalidate>{{ 'Upload'|trans }}</button>
+        </div>
       </fieldset>
 
-      <fieldset class="mw__q mw__send" data-mw-step>
+      <fieldset class="mw__q mw__send" id="mw-send" data-mw-step>
         <legend class="mw__qh">{{ 'Send it to the judges'|trans }}</legend>
         <p class="mw__help">{{ 'Nothing is sent until you press send. Your full name confirms it is true.'|trans }}</p>
         <p class="mw__ready" role="status">
@@ -166,22 +196,6 @@
         <div class="mw__nav" data-mw-nav hidden><button type="button" class="ag-btn ag-btn--secondary" data-mw-back>{{ '← Back'|trans }}</button></div>
       </fieldset>
     </form>
-
-    <section class="mw__card" aria-labelledby="mw-up">
-      <h2 class="mw__h2" id="mw-up">{{ 'Attach a file'|trans }}</h2>
-      <p class="mw__help">{{ 'PDF or image, up to %mb% MB each, %n% files in all. Larger? Paste a link instead.'|trans({'%mb%': form.max_file_mb, '%n%': form.max_files}) }}</p>
-      <form method="post" action="/my-work/{{ token }}/upload" enctype="multipart/form-data" class="mw__up">
-        <input type="hidden" name="_token" value="{{ csrf_token }}">
-        <label class="mw__lbl">{{ 'For which work?'|trans }}
-          <select class="mw__in" name="uid">
-            {% for w in _works %}<option value="{{ w.uid }}">{{ w.title ?: 'Work %n%'|trans({'%n%': loop.index}) }}</option>{% endfor %}
-            <option value="w{{ _works|length + 1 }}">{{ 'A new work (named after the file)'|trans }}</option>
-          </select>
-        </label>
-        <label class="mw__lbl">{{ 'File'|trans }}<input class="mw__in" type="file" name="file" accept=".pdf,image/*" required></label>
-        <button type="submit" class="ag-btn ag-btn--secondary">{{ 'Upload'|trans }}</button>
-      </form>
-    </section>
 
     {% if can_resume_interview %}
       <form method="post" action="/my-work/{{ token }}/interview/resume" class="mw__resume">

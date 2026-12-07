@@ -150,8 +150,8 @@ final class QuestionnaireService
             ['slug' => 'coverage', 'kind' => 'url', 'criterion' => 'reach',
              'label' => 'A link to the work, or to coverage of it (optional)',
              'help'  => 'A website, a news article, a video, a social media page, a published '
-                      . 'report. Add more of these below under “your works”.',
-             'required' => 0, 'max_len' => 500, 'evidence_kind' => 'link'],
+                      . 'report. More than one is fine — put each on its own line.',
+             'required' => 0, 'max_len' => 1200, 'evidence_kind' => 'link'],
 
             ['slug' => 'anything_else', 'kind' => 'textarea', 'criterion' => '',
              'label' => 'Anything the panel should know that we have not asked about?',
@@ -994,17 +994,26 @@ final class QuestionnaireService
             $val  = trim((string) ($answers[$slug] ?? ''));
             if ($val === '') continue;
 
-            $isLink = (string) $q['kind'] === 'url' || (string) $q['evidence_kind'] === 'link';
+            $urlish = (string) $q['kind'] === 'url' || (string) $q['evidence_kind'] === 'link';
+            // A single address is the source itself. Several (or a link with words around it)
+            // are filed as written, with the first address as the source, so the panel gets
+            // every link the nominee gave rather than a broken URL made of three.
+            $isLink = $urlish && filter_var($val, FILTER_VALIDATE_URL) !== false;
+            $firstUrl = null;
+            if ($urlish && !$isLink && preg_match('~https?://[^\s<>"]+~i', $val, $m)) {
+                $firstUrl = rtrim($m[0], '.,;:)');
+            }
             $rows[] = [
                 'nominee_id'   => $nomineeId,
-                'kind'         => $isLink ? 'link' : (string) $q['evidence_kind'],
+                'kind'         => $urlish ? 'link' : (string) $q['evidence_kind'],
                 // The QUESTION is the title, so a judge reads the answer as an answer rather
                 // than as a paragraph that appeared from nowhere.
                 'title'        => mb_substr((string) $q['label'], 0, 250),
                 'body'         => $isLink ? null : mb_substr($val, 0, 8000),
                 'source_label' => 'The nominee\'s own questionnaire'
                                 . ((string) ($q['criterion'] ?? '') !== '' ? ' · ' . $q['criterion'] : ''),
-                'source_url'   => $isLink ? mb_substr($val, 0, 600) : null,
+                'source_url'   => $isLink ? mb_substr($val, 0, 600)
+                                : ($firstUrl !== null ? mb_substr($firstUrl, 0, 600) : null),
                 'provenance'   => 'nominee_supplied',
                 'verified'     => 0,
                 'visible_to_judges' => 1,
@@ -1141,8 +1150,12 @@ final class QuestionnaireService
             if ($v === '') continue;
 
             if ((string) $q['kind'] === 'url') {
-                if (!preg_match('~^https?://~i', $v)) $v = 'https://' . $v;
-                if (!filter_var($v, FILTER_VALIDATE_URL)) continue;
+                // One address is tidied into a link. Anything else — two or three links, a
+                // link with a word of explanation — is KEPT AS WRITTEN. This used to `continue`,
+                // which threw the answer away without a word: a nominee who pasted three news
+                // links saved, reloaded, and found the box empty (reported 7 Dec 2026).
+                $one = preg_match('~^https?://~i', $v) ? $v : 'https://' . $v;
+                if (!preg_match('/\s/', $v) && filter_var($one, FILTER_VALIDATE_URL)) $v = $one;
             }
             $out[$slug] = mb_substr($v, 0, max(50, (int) $q['max_len']));
         }
