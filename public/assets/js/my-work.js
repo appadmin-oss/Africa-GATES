@@ -43,6 +43,66 @@
       else show(parseInt(b.getAttribute('data-mw-goto'), 10) || 0, true);
     });
     show(at, false);
+
+    // ── a box grows with its words; a links box lists what it found ────────────
+    // Where field-sizing is missing, the height follows the content here instead, so the first
+    // lines are never hidden behind the box's own scrollbar (8 Dec 2026, reported from a phone).
+    var sizes = window.CSS && CSS.supports && CSS.supports('field-sizing', 'content');
+    var grow = function (t) {
+      if (sizes) return;
+      t.style.height = 'auto';
+      t.style.height = Math.max(160, t.scrollHeight + 2) + 'px';
+    };
+    var looksLikeLink = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i;
+    var listLinks = function (t) {
+      var out = t.parentNode.querySelector('[data-mw-links-list]');
+      if (!out) return;
+      var bits = t.value.split(/\s+/).filter(function (b) { return b !== ''; });
+      out.textContent = '';
+      if (!bits.length) { out.hidden = true; return; }
+      var links = bits.filter(function (b) { return looksLikeLink.test(b); }).length;
+      var head = document.createElement('p');
+      head.textContent = links === 1 ? 'We found 1 link:' : 'We found ' + links + ' links:';
+      var ol = document.createElement('ol');
+      bits.forEach(function (b) {
+        var li = document.createElement('li');
+        if (looksLikeLink.test(b)) {
+          li.textContent = b.replace(/^https?:\/\/(www\.)?/i, '');
+        } else {
+          // Usually half of a link split by a stray Enter or space ("si=…" from a YouTube
+          // share link): say so while it can still be joined back up.
+          li.className = 'mw__notlink';
+          li.textContent = '“' + b + '” is not a whole link. If it belongs to the link above, remove the space or line break before it.';
+        }
+        ol.appendChild(li);
+      });
+      out.appendChild(head);
+      out.appendChild(ol);
+      out.hidden = false;
+    };
+    // An answered optional question says "Next question", not "Next — or skip".
+    var label = function (t) {
+      var step = t.closest('[data-mw-step]');
+      var btn = step && step.querySelector('[data-mw-next][data-mw-filled]');
+      if (btn) btn.textContent = t.value.trim() ? btn.getAttribute('data-mw-filled') : btn.getAttribute('data-mw-empty');
+    };
+    form.querySelectorAll('textarea.mw__in').forEach(function (t) {
+      grow(t);
+      if (t.hasAttribute('data-mw-links')) listLinks(t);
+    });
+    form.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t.classList || !t.classList.contains('mw__in')) return;
+      if (t.tagName === 'TEXTAREA') grow(t);
+      if (t.hasAttribute('data-mw-links')) listLinks(t);
+      label(t);
+    });
+    // A step shown after load had no height to measure while hidden.
+    form.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-mw-next],[data-mw-back],[data-mw-goto]')) return;
+      var t = steps[at] && steps[at].querySelector('textarea.mw__in');
+      if (t) grow(t);
+    });
   }
 
   // ── recording (dictation and the introduction share it) ────────────────────

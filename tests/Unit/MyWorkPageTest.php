@@ -181,6 +181,41 @@ final class MyWorkPageTest extends TestCase
         $this->assertStringNotContainsString('type="url"', $html);
     }
 
+    /**
+     * Every step but the last can be left forwards, and the map reaches every step.
+     *
+     * The last QUESTION had no Next, while the works and the send step come after it — so a
+     * nominee who answered everything stood on the last question with only Back, and "Send to
+     * the judges" was unreachable by any button (reported 8 Dec 2026: "no submit button").
+     */
+    public function test_send_can_always_be_reached(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);   // past the brief, to the questions
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+        preg_match_all('~<fieldset[^>]*data-mw-step[^>]*>(.*?)</fieldset>~s', $html, $m);
+        $steps = $m[1];
+        $this->assertGreaterThan(2, count($steps));
+        foreach (array_slice($steps, 0, -1) as $i => $body) {
+            $this->assertStringContainsString('data-mw-next', $body, 'step ' . ($i + 1) . ' has no way forward');
+        }
+        $this->assertStringContainsString('value="submit"', end($steps), 'the last step does not send');
+        $this->assertSame(count($steps), substr_count($html, 'data-mw-goto='), 'the map does not reach every step');
+    }
+
+    public function test_the_links_box_lists_what_it_found(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);   // past the brief, to the questions
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+        $this->assertMatchesRegularExpression('~<textarea[^>]*inputmode="url"[^>]*data-mw-links~', $html);
+        $this->assertStringContainsString('data-mw-links-list', $html);
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertStringContainsString('is not a whole link', $js);
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/components/my-work.css');
+        $this->assertMatchesRegularExpression('~textarea\.mw__in\{[^}]*field-sizing:content~', $css, 'the box scrolls inside itself again');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

@@ -38,6 +38,11 @@ final class AnnouncementsTest extends TestCase
     {
         parent::setUp();
         \AfricaGates\Services\SupporterSpotlight::$ttl = 0;
+        // The welcome card in the time-of-day voice: these tests find it by "Good …", and the
+        // casual lines (Support\Greeting) are picked by date — so the suite would pass or fail
+        // by the day it ran. GreetingTest owns the casual lines.
+        DB::table('gates_settings')->insert(['key_name' => \AfricaGates\Support\Greeting::SETTING, 'value' => '0']);
+        \AfricaGates\Support\Greeting::reset();
         DB::table('gates_award_programmes')->insertOrIgnore(['id' => self::P, 'slug' => 'joy-award', 'title' => 'Joy Award', 'is_active' => 1]);
         DB::table('gates_award_cycles')->insertOrIgnore(['id' => self::Y, 'programme_id' => self::P, 'year' => (int) date('Y'), 'status' => 'voting',
             'voting_open' => date('Y-m-d H:i:s', strtotime('-10 days')), 'voting_close' => date('Y-m-d H:i:s', strtotime('+5 days'))]);
@@ -205,10 +210,6 @@ final class AnnouncementsTest extends TestCase
     public function test_welcome_back_is_the_lowest_personal_card_and_at_most_once_a_week(): void
     {
         $uid = $this->member();
-        // The time-of-day voice, so the order reads the same on every day (GreetingTest owns the
-        // casual lines).
-        DB::table('gates_settings')->insert(['key_name' => \AfricaGates\Support\Greeting::SETTING, 'value' => '0']);
-        \AfricaGates\Support\Greeting::reset();
         $this->vote('bisi@example.com');
         for ($i = 0; $i < 11; $i++) $this->vote("w$i@example.com");          // a real moment: her vote helped reach 10
         $this->staff(['title' => 'For members', 'audience' => 'members', 'frequency' => 'once']);

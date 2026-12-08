@@ -33,7 +33,15 @@
 .mw__req{ margin:0; font-size:var(--ag-fs-13); color:var(--ag-soft) }
 .mw__look{ margin:0; padding:10px 12px; border-radius:var(--ag-r-12); background:var(--ag-ground); font-size:var(--ag-fs-14); line-height:1.5; color:var(--ag-ink-2) }
 .mw__in{ width:100%; min-height:52px; padding:12px 14px; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-14); background:var(--ag-surface); color:var(--ag-ink); font:inherit; font-size:var(--ag-fs-16); line-height:1.5 }
-textarea.mw__in{ min-height:160px; resize:vertical }
+/* A box GROWS with what is in it, rather than scrolling inside itself: on a phone a fixed box
+   hid the first links behind its own scrollbar (8 Dec 2026). field-sizing where the browser has
+   it; my-work.js sets the height where it does not. */
+textarea.mw__in{ min-height:160px; resize:vertical; field-sizing:content; overflow-wrap:anywhere }
+.mw__links{ display:flex; flex-direction:column; gap:6px; margin:0; font-size:var(--ag-fs-14); color:var(--ag-ink-2) }
+.mw__links p{ margin:0; font-weight:600 }
+.mw__links ol{ margin:0; padding-left:22px; display:flex; flex-direction:column; gap:4px }
+.mw__links li{ overflow-wrap:anywhere; line-height:1.4 }
+.mw__links .mw__notlink{ color:var(--ag-error) }
 .mw__lbl{ display:flex; flex-direction:column; gap:6px; font-weight:600; font-size:var(--ag-fs-14) }
 .mw__mic{ align-self:flex-start }
 .mw__nav,
@@ -42,6 +50,7 @@ textarea.mw__in{ min-height:160px; resize:vertical }
 .mw__map ol{ display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none }
 .mw__map button{ width:44px; height:44px; border-radius:50%; border:1px solid var(--ag-line-2); background:var(--ag-surface); color:var(--ag-ink-2); font:inherit; font-weight:700; cursor:pointer }
 .mw__map button.is-done{ background:var(--ag-green-wash); border-color:var(--ag-green-edge); color:var(--ag-green-deep) }
+.mw__map button.mw__map-w{ width:auto; padding:0 14px; border-radius:var(--ag-r-pill) }
 .mw__map button[aria-current]{ border:2px solid var(--ag-ink); color:var(--ag-ink) }
 .mw__work{ display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:var(--ag-r-16); background:var(--ag-ground) }
 .mw__file{ margin:0; font-size:var(--ag-fs-13-5); color:var(--ag-green-deep) }
