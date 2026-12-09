@@ -154,6 +154,15 @@ final class MyWorkInterviewPageTest extends TestCase
         $this->assertSame(1, substr_count($rail[1] ?? '', 'iv__seg iv__seg--unmet'), 'the rail is not one segment per outcome');
         $this->assertDoesNotMatchRegularExpression('~\d+% covered~', $html, 'the rail is a guide, not a score');
         $this->assertStringContainsString('0 of 1', $html);
+
+        // Each fact is a single grid item beside its number. A bare <b> and a text node are two,
+        // and the sentence then wrapped under the number with the heading pushed aside (9 Dec 2026).
+        preg_match('~<ol class="iv__facts">(.*?)</ol>~s', $html, $facts);
+        preg_match_all('~<li>(.*?)</li>~s', $facts[1] ?? '', $items);
+        $this->assertCount(4, $items[1]);
+        foreach ($items[1] as $li) {
+            $this->assertMatchesRegularExpression('~^<span>.*</span>$~s', trim($li), 'a fact is split across the grid again');
+        }
     }
 
     public function test_the_way_to_the_form_is_on_every_screen(): void

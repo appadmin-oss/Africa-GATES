@@ -262,11 +262,14 @@
     <p class="mw__kicker">{{ form.programme }}{% if form.category %} · {{ form.category }}{% endif %}</p>
     <h1 class="iv__big" id="iv-welcome-h">{{ 'Tell the judges about your work.'|trans }}</h1>
     <p class="mw__p">{{ 'A short conversation instead of a form.'|trans }}</p>
+    {# Each fact is ONE span: the li is a two-column grid (the counter, then the words), and a
+       bare <b> beside a text node made two grid items — the heading took the words' column
+       and the sentence wrapped under the number (9 Dec 2026). #}
     <ol class="iv__facts">
-      <li><b>{{ 'You are talking to an AI.'|trans }}</b> {{ 'It asks; you answer.'|trans }}</li>
-      <li><b>{{ 'About 10 minutes.'|trans }}</b> {{ 'Saved as you go.'|trans }}</li>
-      <li><b>{{ 'Nothing is sent until you send it.'|trans }}</b>{% if deadline %} {{ 'Due %d%.'|trans({'%d%': deadline}) }}{% endif %}</li>
-      <li><b>{{ 'Switch to the form any time.'|trans }}</b> {{ 'Nothing is lost.'|trans }}</li>
+      <li><span><b>{{ 'You are talking to an AI.'|trans }}</b> {{ 'It asks; you answer.'|trans }}</span></li>
+      <li><span><b>{{ 'About 10 minutes.'|trans }}</b> {{ 'Saved as you go.'|trans }}</span></li>
+      <li><span><b>{{ 'Nothing is sent until you send it.'|trans }}</b>{% if deadline %} {{ 'Due %d%.'|trans({'%d%': deadline}) }}{% endif %}</span></li>
+      <li><span><b>{{ 'Switch to the form any time.'|trans }}</b> {{ 'Nothing is lost.'|trans }}</span></li>
     </ol>
     <button type="button" class="ag-btn ag-btn--primary iv__go" data-iv-start>{{ 'Start the conversation'|trans }}</button>
     {{ ivm.way_out(token, csrf_token, 'Fill in the form instead'|trans) }}
