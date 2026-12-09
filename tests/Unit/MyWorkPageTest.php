@@ -256,6 +256,42 @@ final class MyWorkPageTest extends TestCase
         }
     }
 
+    /**
+     * The design pass of 9 Dec 2026, held where each part can silently regress:
+     *  - the eleven step buttons filled the first screen of a small phone, so the numbers fold
+     *    behind "Question n of N" and only Works and Send stay out;
+     *  - the send step named a COUNT of missing questions and not which, so there was nothing
+     *    to review before pressing Send — it lists them now, as links;
+     *  - iOS autocorrected and capitalised the link fields;
+     *  - only one blank work was drawn, with no way to add a second short of saving.
+     */
+    public function test_the_page_fits_a_phone_and_the_send_step_is_a_review(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+
+        $this->assertMatchesRegularExpression('~<details class="mw__jump"[^>]*>\s*<summary[^>]*>Question 1 of \d+</summary>\s*<ol>.*?data-mw-goto="0"~s', $html,
+            'the question numbers are out on the page again, filling the first screen');
+
+        preg_match('~<fieldset class="mw__q mw__send".*?</fieldset>~s', $html, $send);
+        $this->assertNotEmpty($send);
+        $this->assertMatchesRegularExpression('~still need an answer:.*?<li data-mw-needs="a-[a-z0-9_]+"><a href="#q-[a-z0-9_]+">~s', $send[0],
+            'the send step counts the missing questions without naming them');
+
+        preg_match_all('~<(?:input|textarea)[^>]*inputmode="url"[^>]*>~', $html, $urls);
+        $this->assertNotEmpty($urls[0]);
+        foreach ($urls[0] as $f) {
+            $this->assertStringContainsString('autocorrect="off"', $f, 'a link field autocorrects');
+            $this->assertStringContainsString('autocapitalize="none"', $f, 'a link field capitalises');
+        }
+
+        $this->assertMatchesRegularExpression('~data-mw-more data-mw-max="\d+"~', $html, 'no way to add a second work');
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertStringContainsString("querySelector('[data-mw-more]')", $js);
+        $this->assertStringContainsString("querySelectorAll('[data-mw-needs]')", $js, 'the review is not recomputed from the boxes');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

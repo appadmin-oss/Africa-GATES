@@ -114,12 +114,17 @@
          Upload button now sits before Send. This one comes first, so Enter saves. #}
       <button type="submit" name="action" value="save" class="ag-sr" tabindex="-1" aria-hidden="true" formnovalidate>{{ 'Save'|trans }}</button>
 
+      {# One button per STEP, in step order (my-work.js pairs them by index): the questions,
+         then the works and the send step, so "Send" is always one tap away. The numbers fold
+         behind "Question n of N" (9 Dec 2026): eleven round buttons filled the first screen of
+         a small phone, and the page opened with no question on it. #}
       <nav class="mw__map" data-mw-map hidden aria-label="{{ 'Questions'|trans }}">
-        {# One button per STEP, in step order (my-work.js pairs them by index): the questions,
-           then the works and the send step, so "Send" is always one tap away. #}
-        <ol>{% for q in form.questions %}<li><button type="button" data-mw-goto="{{ loop.index0 }}" aria-label="{{ 'Question %n%'|trans({'%n%': loop.index}) }}">{{ loop.index }}</button></li>{% endfor %}
-          <li><button type="button" class="mw__map-w" data-mw-goto="{{ form.questions|length }}">{{ 'Works'|trans }}</button></li>
-          <li><button type="button" class="mw__map-w" data-mw-goto="{{ form.questions|length + 1 }}">{{ 'Send'|trans }}</button></li></ol>
+        <details class="mw__jump" data-mw-jump>
+          <summary data-mw-where data-mw-of="{{ 'Question %n% of %t%'|trans({'%t%': form.questions|length}) }}" data-mw-works="{{ 'Your works'|trans }}" data-mw-sending="{{ 'Sending'|trans }}">{{ 'Question %n% of %t%'|trans({'%n%': 1, '%t%': form.questions|length}) }}</summary>
+          <ol>{% for q in form.questions %}<li><button type="button" data-mw-goto="{{ loop.index0 }}" aria-label="{{ 'Question %n%'|trans({'%n%': loop.index}) }}">{{ loop.index }}</button></li>{% endfor %}</ol>
+        </details>
+        <button type="button" class="mw__map-w" data-mw-goto="{{ form.questions|length }}">{{ 'Works'|trans }}</button>
+        <button type="button" class="mw__map-w mw__map-send" data-mw-goto="{{ form.questions|length + 1 }}">{{ 'Send'|trans }}</button>
       </nav>
 
       {% for q in form.questions %}
@@ -136,7 +141,7 @@
           {% elseif q.kind == 'url' %}
             {# A textarea, not <input type=url>: people paste two or three links here, and
                a url input both strips the line breaks between them and refuses to post. #}
-            <textarea class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" rows="3" inputmode="url" placeholder="https://" data-mw-links{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>{{ _v }}</textarea>
+            <textarea class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" rows="3" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="https://" data-mw-links{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>{{ _v }}</textarea>
             {# What the box holds, one link a row (reported 8 Dec 2026 from a phone: three links
                in a narrow box wrap mid-address, and nobody can tell where one ends and the next
                begins — or that a line is half of a link split by a stray Enter). Filled by
@@ -173,7 +178,7 @@
         <p class="mw__help">{{ 'Links, documents, photos, awards or press. Up to %n% items.'|trans({'%n%': form.max_works}) }}</p>
         {% set _rows = _works|length < form.max_works ? _works|merge([{uid: 'w' ~ (_works|length + 1)}]) : _works %}
         {% for w in _rows %}
-          <div class="mw__work">
+          <div class="mw__work" data-mw-work>
             <input type="hidden" name="w[{{ loop.index0 }}][uid]" value="{{ w.uid ?? ('w' ~ loop.index) }}">
             <label class="mw__lbl">{{ 'Title'|trans }}<input class="mw__in" name="w[{{ loop.index0 }}][title]" value="{{ w.title ?? '' }}" maxlength="200"></label>
             <label class="mw__lbl">{{ 'What is it?'|trans }}
@@ -183,11 +188,14 @@
               </select>
             </label>
             <label class="mw__lbl">{{ 'Year'|trans }}<input class="mw__in" name="w[{{ loop.index0 }}][year]" value="{{ w.year ?? '' }}" maxlength="40" inputmode="numeric"></label>
-            <label class="mw__lbl">{{ 'Link'|trans }}<input class="mw__in" type="text" inputmode="url" name="w[{{ loop.index0 }}][link]" value="{{ w.link ?? '' }}" maxlength="600" placeholder="https://"></label>
+            <label class="mw__lbl">{{ 'Link'|trans }}<input class="mw__in" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" name="w[{{ loop.index0 }}][link]" value="{{ w.link ?? '' }}" maxlength="600" placeholder="https://"></label>
             <label class="mw__lbl">{{ 'A line about it'|trans }}<textarea class="mw__in" name="w[{{ loop.index0 }}][description]" rows="2" maxlength="1500">{{ w.description ?? '' }}</textarea></label>
             {% if w.file_name ?? '' %}<p class="mw__file">{{ 'Attached: %f%'|trans({'%f%': w.file_name}) }}</p>{% endif %}
           </div>
         {% endfor %}
+        {# Only one blank item is drawn, and another used to appear only after a save, while the
+           help above says "up to N" (9 Dec 2026). my-work.js copies the blank one, renumbered. #}
+        <button type="button" class="ag-btn ag-btn--secondary mw__more" data-mw-more data-mw-max="{{ form.max_works }}" hidden>{{ 'Add another work'|trans }}</button>
 
         <div class="mw__up">
           <h3 class="mw__h2" id="mw-up">{{ 'Attach a file'|trans }}</h3>
@@ -210,17 +218,27 @@
       <fieldset class="mw__q mw__send" id="mw-send" data-mw-step>
         <legend class="mw__qh">{{ 'Send it to the judges'|trans }}</legend>
         <p class="mw__help">{{ 'Nothing is sent until you press send. Your full name confirms it is true.'|trans }}</p>
-        <p class="mw__ready" role="status">
-          {%- if readiness.ready %}{{ 'Everything the panel needs is here.'|trans }}{% else %}{{ readiness.missing|length == 1 ? 'One question still needs an answer.'|trans : '%n% questions still need an answer.'|trans({'%n%': readiness.missing|length}) }}{% endif %}
-          {{ '%w% works listed, %f% files attached.'|trans({'%w%': readiness.works, '%f%': readiness.files}) }}
-        </p>
+        {# The review BEFORE the send, not only after a refused one (9 Dec 2026): it named a
+           count and not the questions, so there was nothing to review. Every required question
+           is listed and the answered ones are hidden — by the server from what was saved, then
+           by my-work.js from what is in the boxes now. Same rule as QuestionnaireChat::readiness(). #}
+        <div class="mw__ready" role="status" data-mw-ready data-mw-none="{{ 'Everything the panel needs is here.'|trans }}" data-mw-one="{{ 'One question still needs an answer:'|trans }}" data-mw-many="{{ '%n% questions still need an answer:'|trans }}">
+          <p class="mw__ready-h" data-mw-ready-h>
+            {%- if readiness.ready %}{{ 'Everything the panel needs is here.'|trans }}{% else %}{{ readiness.missing|length == 1 ? 'One question still needs an answer:'|trans : '%n% questions still need an answer:'|trans({'%n%': readiness.missing|length}) }}{% endif -%}
+          </p>
+          <ul class="mw__todo"{% if readiness.ready %} hidden{% endif %} data-mw-todo>
+            {%- for q in form.questions|filter(q => q.is_required) %}<li data-mw-needs="a-{{ q.slug }}"{% if q.label not in readiness.missing %} hidden{% endif %}><a href="#q-{{ q.slug }}">{{ q.label }}</a></li>{% endfor -%}
+          </ul>
+          <p class="mw__ready-w">{{ '%w% works listed, %f% files attached.'|trans({'%w%': readiness.works, '%f%': readiness.files}) }}</p>
+        </div>
         <label class="mw__lbl" for="declared_name">{{ 'Your full name'|trans }}</label>
         <input class="mw__in" id="declared_name" name="declared_name" value="{{ form.declared_name }}" maxlength="200" autocomplete="name">
-        <div class="mw__do">
-          <button type="submit" name="action" value="submit" class="ag-btn ag-btn--primary">{{ 'Send to the judges'|trans }}</button>
-          <button type="submit" name="action" value="save" class="ag-btn ag-btn--secondary" formnovalidate>{{ 'Save and finish later'|trans }}</button>
+        {# Send is the whole width, then Back and Save in the row every other step uses. #}
+        <button type="submit" name="action" value="submit" class="ag-btn ag-btn--primary mw__go">{{ 'Send to the judges'|trans }}</button>
+        <div class="mw__nav">
+          <button type="button" class="ag-btn ag-btn--secondary" data-mw-back data-mw-nav hidden>{{ '← Back'|trans }}</button>
+          <button type="submit" name="action" value="save" class="ag-btn ag-btn--secondary mw__later" formnovalidate>{{ 'Save and finish later'|trans }}</button>
         </div>
-        <div class="mw__nav" data-mw-nav hidden><button type="button" class="ag-btn ag-btn--secondary" data-mw-back>{{ '← Back'|trans }}</button></div>
       </fieldset>
     </form>
 

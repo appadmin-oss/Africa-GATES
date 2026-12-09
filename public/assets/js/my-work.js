@@ -22,10 +22,36 @@
     steps.forEach(function (s, i) { if (s.id && s.id === hash) at = i; });
     // Which step a save or an upload should bring the person back to (MyWorkController).
     var atField = form.querySelector('[data-mw-at]');
+    // The map's one line: "Question n of N", or which of the two last steps this is.
+    var jump = form.querySelector('[data-mw-jump]');
+    var where = form.querySelector('[data-mw-where]');
+    var nq = steps.length - 2;
+    // The send step's review, recomputed from the boxes as they are now — the server's copy is
+    // from the last save. Same rule as QuestionnaireChat::readiness(): required and empty.
+    var ready = form.querySelector('[data-mw-ready]');
+    var review = function () {
+      if (!ready) return;
+      var left = 0;
+      ready.querySelectorAll('[data-mw-needs]').forEach(function (li) {
+        var f = document.getElementById(li.getAttribute('data-mw-needs'));
+        li.hidden = !!(f && f.value.trim());
+        if (!li.hidden) left++;
+      });
+      var h = ready.querySelector('[data-mw-ready-h]');
+      if (h) h.textContent = left === 0 ? ready.getAttribute('data-mw-none')
+        : left === 1 ? ready.getAttribute('data-mw-one')
+        : ready.getAttribute('data-mw-many').replace('%n%', String(left));
+      var ul = ready.querySelector('[data-mw-todo]');
+      if (ul) ul.hidden = left === 0;
+    };
     var show = function (n, focus) {
       at = Math.max(0, Math.min(steps.length - 1, n));
       steps.forEach(function (s, i) { s.hidden = i !== at; });
       if (atField) atField.value = steps[at].id || '';
+      if (where) where.textContent = at < nq ? where.getAttribute('data-mw-of').replace('%n%', String(at + 1))
+        : where.getAttribute(at === nq ? 'data-mw-works' : 'data-mw-sending');
+      if (jump) jump.open = false;
+      if (at === steps.length - 1) review();
       for (var d = 0; d < dots.length; d++) {
         var f = steps[d] && steps[d].querySelector('textarea, input:not([type=hidden]), select');
         dots[d].classList.toggle('is-done', !!(f && f.value.trim()));
@@ -43,6 +69,31 @@
       else show(parseInt(b.getAttribute('data-mw-goto'), 10) || 0, true);
     });
     show(at, false);
+
+    // "Add another work": only one blank item is drawn, so copy it, renumbered, up to the cap.
+    var more = form.querySelector('[data-mw-more]');
+    if (more) {
+      var max = parseInt(more.getAttribute('data-mw-max'), 10) || 0;
+      var works = function () { return form.querySelectorAll('[data-mw-work]'); };
+      var sync = function () { more.hidden = works().length >= max; };
+      more.addEventListener('click', function () {
+        var all = works(), last = all[all.length - 1];
+        if (!last || all.length >= max) return;
+        var n = all.length, copy = last.cloneNode(true);
+        copy.querySelectorAll('[name]').forEach(function (f) {
+          f.name = f.name.replace(/^w\[\d+\]/, 'w[' + n + ']');
+          if (/\[uid\]$/.test(f.name)) f.value = 'w' + (n + 1) + '-' + Date.now().toString(36);
+          else if (f.tagName === 'SELECT') f.selectedIndex = 0;
+          else f.value = '';
+        });
+        copy.querySelectorAll('.mw__file').forEach(function (x) { x.remove(); });
+        last.parentNode.insertBefore(copy, last.nextSibling);
+        sync();
+        var first = copy.querySelector('input:not([type=hidden])');
+        if (first) first.focus();
+      });
+      sync();
+    }
     // A link to a question ON this page — "these still need an answer" after a refused send —
     // only changes the hash, and the step it names is hidden, so the link did nothing (9 Dec
     // 2026). The click opens the step and focuses its question; the browser's own jump is held
