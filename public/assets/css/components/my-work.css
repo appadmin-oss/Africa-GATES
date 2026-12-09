@@ -47,6 +47,8 @@ textarea.mw__in{ min-height:160px; resize:vertical; field-sizing:content; overfl
 .mw__nav,
 .mw__do{ display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between }
 .mw__nav [data-mw-next]{ margin-inline-start:auto }
+.mw__tosend{ margin:0; text-align:end; font-size:var(--ag-fs-14-5) }
+.mw__tosend a{ display:inline-flex; align-items:center; min-height:44px; color:var(--ag-green-deep); font-weight:600 }
 .mw__map ol{ display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none }
 .mw__map button{ width:44px; height:44px; border-radius:50%; border:1px solid var(--ag-line-2); background:var(--ag-surface); color:var(--ag-ink-2); font:inherit; font-weight:700; cursor:pointer }
 .mw__map button.is-done{ background:var(--ag-green-wash); border-color:var(--ag-green-edge); color:var(--ag-green-deep) }

@@ -236,6 +236,26 @@ final class MyWorkPageTest extends TestCase
             'a link to a hidden question changes the URL and shows nothing');
     }
 
+    /**
+     * Send sits two steps past the last question, so a nominee part-way through could not see
+     * that it existed (9 Dec 2026). Every question carries a way to it, and the link points at
+     * a step that exists, so the click handler above has something to open.
+     */
+    public function test_every_question_offers_review_and_send(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+
+        $this->assertStringContainsString('id="mw-send"', $html);
+        preg_match_all('~<fieldset class="mw__q" id="q-[^"]+".*?</fieldset>~s', $html, $m);
+        $this->assertGreaterThan(1, count($m[0]), 'no question steps rendered');
+        foreach ($m[0] as $step) {
+            $this->assertStringContainsString('<a href="#mw-send">', $step,
+                'a question step has no way to the send step');
+        }
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));
