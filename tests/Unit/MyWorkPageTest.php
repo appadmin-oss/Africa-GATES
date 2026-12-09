@@ -317,6 +317,19 @@ final class MyWorkPageTest extends TestCase
             'Return in an answer saves and reloads again');
     }
 
+    /**
+     * The guided form is a flow page: the tab bar took a ninth of a small phone and offered
+     * four ways to leave half-way through (9 Dec 2026). The interview already was one.
+     */
+    public function test_the_form_has_no_tab_bar(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+        $this->assertStringContainsString('data-mw-form', $html);
+        $this->assertStringNotContainsString('class="ag-tabbar"', $html, 'the tab bar is back on the questionnaire');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

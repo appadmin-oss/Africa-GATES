@@ -36,6 +36,10 @@
 {% set colour_tier = '2' %}
 {# No share button: the URL carries the nominee's token, which is their whole credential. #}
 {% set app_bar = {variant: 'child', title: 'Your work'|trans, share: false} %}
+{# A flow page: no tab bar (9 Dec 2026). It took a ninth of a small phone's screen on the one
+   page with a single job, and offered Nominate, Pulse and Discover as ways to leave half-way
+   through describing your own work — the reason hide_chrome already drops the footer here. #}
+{% set flow_page = true %}
 {% set _a = form ? form.answers : {} %}
 {% set _works = form ? form.works : [] %}
 
@@ -120,7 +124,7 @@
          a small phone, and the page opened with no question on it. #}
       <nav class="mw__map" data-mw-map hidden aria-label="{{ 'Questions'|trans }}">
         <details class="mw__jump" data-mw-jump>
-          <summary data-mw-where data-mw-of="{{ 'Question %n% of %t%'|trans({'%t%': form.questions|length}) }}" data-mw-works="{{ 'Your works'|trans }}" data-mw-sending="{{ 'Sending'|trans }}">{{ 'Question %n% of %t%'|trans({'%n%': 1, '%t%': form.questions|length}) }}</summary>
+          <summary data-mw-where data-mw-of="{{ 'Question %n% of %t%'|trans({'%t%': form.questions|length}) }}" data-mw-all="{{ 'Questions'|trans }}">{{ 'Question %n% of %t%'|trans({'%n%': 1, '%t%': form.questions|length}) }}</summary>
           <ol>{% for q in form.questions %}<li><button type="button" data-mw-goto="{{ loop.index0 }}" aria-label="{{ 'Question %n%'|trans({'%n%': loop.index}) }}">{{ loop.index }}</button></li>{% endfor %}</ol>
         </details>
         <button type="button" class="mw__map-w" data-mw-goto="{{ form.questions|length }}">{{ 'Works'|trans }}</button>

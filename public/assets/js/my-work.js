@@ -22,7 +22,8 @@
     steps.forEach(function (s, i) { if (s.id && s.id === hash) at = i; });
     // Which step a save or an upload should bring the person back to (MyWorkController).
     var atField = form.querySelector('[data-mw-at]');
-    // The map's one line: "Question n of N", or which of the two last steps this is.
+    // The map's one line: "Question n of N", or "Questions" on the works and send steps, whose
+    // own buttons beside it already say where the person is.
     var jump = form.querySelector('[data-mw-jump]');
     var where = form.querySelector('[data-mw-where]');
     var nq = steps.length - 2;
@@ -49,7 +50,7 @@
       steps.forEach(function (s, i) { s.hidden = i !== at; });
       if (atField) atField.value = steps[at].id || '';
       if (where) where.textContent = at < nq ? where.getAttribute('data-mw-of').replace('%n%', String(at + 1))
-        : where.getAttribute(at === nq ? 'data-mw-works' : 'data-mw-sending');
+        : where.getAttribute('data-mw-all');   // Works and Send are the buttons beside it
       if (jump) jump.open = false;
       if (at === steps.length - 1) review();
       for (var d = 0; d < dots.length; d++) {

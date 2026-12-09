@@ -66,6 +66,13 @@ textarea.mw__in{ min-height:160px; resize:vertical; field-sizing:content; overfl
 .mw__map button[aria-current]{ border:2px solid var(--ag-ink); color:var(--ag-ink) }
 .mw__work{ display:flex; flex-direction:column; gap:10px; padding:14px; border-radius:var(--ag-r-16); background:var(--ag-ground) }
 .mw__fields{ display:flex; flex-direction:column; gap:10px }
+.mw__work textarea.mw__in{ min-height:88px }
+/* Room for two fields a row: the kind beside the year, so one work is half the height. */
+@media (min-width:600px){
+  .mw__fields{ display:grid; grid-template-columns:1fr 1fr; gap:10px 12px }
+  .mw__fields > *{ grid-column:1 / -1 }
+  .mw__fields > .mw__lbl:nth-of-type(2), .mw__fields > .mw__lbl:nth-of-type(3){ grid-column:auto }
+}
 .mw__fold > summary{ display:grid; grid-template-columns:1fr auto; column-gap:12px; row-gap:2px; align-content:center; min-height:44px; cursor:pointer; list-style:none }
 .mw__fold > summary::-webkit-details-marker{ display:none }
 .mw__fold > summary::after{ content:""; grid-column:2; grid-row:1 / span 2; align-self:center; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg) }
