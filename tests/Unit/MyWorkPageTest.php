@@ -378,6 +378,28 @@ final class MyWorkPageTest extends TestCase
         $this->assertMatchesRegularExpression("~data-mw-next\],\[data-mw-back\],\[data-mw-goto\]'\);\s*if \(b\) autosave\(false\)~", $js, 'a step change does not save');
     }
 
+    /**
+     * maxlength stops taking letters and says nothing, so on a phone the limit read as a broken
+     * keyboard (9 Dec 2026). Every long answer with a limit has a counter the box points at,
+     * which my-work.js fills from 80% of the limit and turns into a plain sentence at it.
+     */
+    public function test_a_long_answer_shows_how_close_it_is_to_its_limit(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+
+        preg_match_all('~<textarea class="mw__in" id="a-([a-z0-9_]+)"[^>]*maxlength="(\d+)"[^>]*>~', $html, $boxes, PREG_SET_ORDER);
+        $this->assertNotEmpty($boxes);
+        foreach ($boxes as [$tag, $slug, $max]) {
+            $this->assertMatchesRegularExpression('~aria-describedby="[^"]*\bc-' . $slug . '\b~', $tag, $slug . ' does not point at its counter');
+            $this->assertStringContainsString('<p class="mw__count" id="c-' . $slug . '" data-mw-count="' . $max . '" hidden></p>', $html, $slug . ' has no counter');
+        }
+        $this->assertStringContainsString('data-mw-full="That is the limit: %m% characters.', $html);
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertMatchesRegularExpression("~c\.hidden = !max \|\| n < max \* 0\.8~", $js, 'the counter never shows');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

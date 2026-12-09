@@ -62,10 +62,42 @@
         dots[d].classList.toggle('is-done', !!(f && f.value.trim()));
         if (d === at) dots[d].setAttribute('aria-current', 'step'); else dots[d].removeAttribute('aria-current');
       }
-      if (focus) { var l = steps[at].querySelector('legend'); if (l) { l.tabIndex = -1; l.focus(); } }
+      if (focus) {
+        // Land the same way every time: when the person has scrolled past the step row (Next at
+        // the foot of a long answer), bring the row to the top of the screen. Focusing the
+        // heading alone scrolled only as far as the heading, and left half a line of the intro
+        // hanging under the app bar (9 Dec 2026). Already in view: nothing moves.
+        var top = map && !map.hidden ? map : steps[at];
+        var sc = form.closest('.ag-main');
+        var edge = sc ? sc.getBoundingClientRect().top : 0;
+        // By distance, not scrollIntoView: that honours the shell's 64px scroll-padding, which is
+        // room for a sticky toolbar this page does not have, and parks the row under the intro.
+        var off = top.getBoundingClientRect().top - edge;
+        if (off < 0) { if (sc) sc.scrollTop += off - 12; else window.scrollBy(0, off - 12); }
+        var l = steps[at].querySelector('legend');
+        if (l) { l.tabIndex = -1; l.focus({ preventScroll: true }); }
+      }
     };
     form.querySelectorAll('[data-mw-nav]').forEach(function (n) { n.hidden = false; });
     if (map) map.hidden = false;
+    // ── how close a long answer is to its limit ──
+    var near = form.getAttribute('data-mw-near') || '', full = form.getAttribute('data-mw-full') || '';
+    var counted = function (c) {
+      var f = document.getElementById(c.id.replace(/^c-/, 'a-'));
+      if (!f) return;
+      var max = parseInt(c.getAttribute('data-mw-count'), 10) || 0, n = f.value.length;
+      var fmt = function (x) { return x.toLocaleString(); };
+      c.hidden = !max || n < max * 0.8;
+      c.classList.toggle('is-full', n >= max);
+      c.textContent = (n >= max ? full : near).replace('%n%', fmt(n)).replace('%m%', fmt(max));
+    };
+    var counts = form.querySelectorAll('[data-mw-count]');
+    counts.forEach(counted);
+    form.addEventListener('input', function (e) {
+      var c = e.target.id ? document.getElementById(e.target.id.replace(/^a-/, 'c-')) : null;
+      if (c && c.hasAttribute('data-mw-count')) counted(c);
+    });
+
     // ── saving in the background ──
     // Nothing was kept until "Save and finish later" was pressed, so a phone that discarded the
     // tab — a call, a camera, ten minutes in another app — discarded the answers with it
