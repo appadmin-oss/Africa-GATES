@@ -330,6 +330,23 @@ final class MyWorkPageTest extends TestCase
         $this->assertStringNotContainsString('class="ag-tabbar"', $html, 'the tab bar is back on the questionnaire');
     }
 
+    /**
+     * On a phone the header and the badge cost the first screen its question (9 Dec 2026): the
+     * name moved from the three-line headline into the kicker, and the badge repeating "Question
+     * n of N" is hidden while the map shows — but kept where the map is off, with no script.
+     */
+    public function test_the_header_and_the_badge_leave_room_for_the_question(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+        $this->assertMatchesRegularExpression('~<p class="mw__kicker">[^<]+ · [^<]+</p>\s*(?:\{#.*?#\}\s*)?<h1 class="mw__h1">Tell the judges about your work</h1>~s', $html,
+            'the nominee\'s name is back in the phone headline');
+        $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/components/my-work.css');
+        $this->assertStringContainsString('.mw__map:not([hidden]) ~ .mw__q .mw__qn{ display:none }', $css,
+            'the question number is drawn twice again');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

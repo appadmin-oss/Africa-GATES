@@ -30,6 +30,10 @@
 .mw__qh{ display:flex; gap:12px; align-items:flex-start; padding:0; font-weight:700; font-size:var(--ag-fs-19); line-height:1.35 }
 .mw__qh:focus{ outline:none }
 .mw__qn{ flex:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--ag-green-wash); color:var(--ag-green-deep); font-size:var(--ag-fs-14) }
+/* With the map showing "Question n of N" the badge is the same number twice, and on a phone it
+   took 44px off every line of the question. It stays where the map is off (no script: every
+   question on the page at once, and the number is the only one there is). */
+.mw__map:not([hidden]) ~ .mw__q .mw__qn{ display:none }
 .mw__req{ margin:0; font-size:var(--ag-fs-13); color:var(--ag-soft) }
 .mw__look{ margin:0; padding:10px 12px; border-radius:var(--ag-r-12); background:var(--ag-ground); font-size:var(--ag-fs-14); line-height:1.5; color:var(--ag-ink-2) }
 .mw__in{ width:100%; min-height:52px; padding:12px 14px; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-14); background:var(--ag-surface); color:var(--ag-ink); font:inherit; font-size:var(--ag-fs-16); line-height:1.5 }
@@ -90,6 +94,9 @@ textarea.mw__in{ min-height:160px; resize:vertical; field-sizing:content; overfl
 .mw__up{ display:flex; flex-direction:column; gap:10px; align-items:flex-start; padding-top:18px; border-top:1px solid var(--ag-line) }
 .mw__audio{ width:100% }
 .mw__resume{ display:flex; justify-content:center }
+/* A phone: a little less air around and inside the card, so the question and its box share the
+   first screen. 16px inside still clears the card's 20px corner. */
+@media (max-width:599.98px){ .mw{ padding-top:12px; gap:14px } .mw__form{ gap:14px } .mw__card, .mw__q{ padding:16px } .mw__head{ gap:6px } }
 @media (min-width:600px){ .mw{ padding-top:32px } .mw__h1{ font-size:var(--ag-fs-36) } .mw__card, .mw__q{ padding:28px } }
 
 /* ── the interview (templates/pages/my-work/interview.twig) ──────────────────

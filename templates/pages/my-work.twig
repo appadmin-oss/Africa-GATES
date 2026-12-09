@@ -60,8 +60,10 @@
   {% if form.is_test %}<p class="mw__test" role="status">{{ 'This is a test link. Nothing typed here reaches a judge.'|trans }}</p>{% endif %}
 
   <header class="mw__head">
-    <p class="mw__kicker">{{ form.programme }}{% if form.category %} · {{ form.category }}{% endif %}</p>
-    <h1 class="mw__h1">{{ '%n% — tell the judges about your work'|trans({'%n%': form.nominee}) }}</h1>
+    {# The name rides in the kicker, not the headline (9 Dec 2026): "<name> — tell the judges
+       about your work" set three lines of display type over every step of a phone screen. #}
+    <p class="mw__kicker">{{ form.nominee }} · {{ form.programme }}{% if form.category %} · {{ form.category }}{% endif %}</p>
+    <h1 class="mw__h1">{{ 'Tell the judges about your work'|trans }}</h1>
     {% if form.deadline %}<p class="mw__p">{{ 'Please send it by %d%.'|trans({'%d%': form.deadline}) }} {{ 'Nothing here costs money.'|trans }}</p>{% else %}<p class="mw__p">{{ 'Nothing here costs money.'|trans }}</p>{% endif %}
   </header>
 
