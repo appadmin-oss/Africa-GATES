@@ -235,8 +235,10 @@
               <option value="w{{ _works|length + 1 }}">{{ 'A new work (named after the file)'|trans }}</option>
             </select>
           </label>
-          <label class="mw__lbl">{{ 'File'|trans }}<input class="mw__in" type="file" name="file" accept=".pdf,image/*"></label>
-          <button type="submit" class="ag-btn ag-btn--secondary" formaction="/my-work/{{ token }}/upload" formenctype="multipart/form-data" formnovalidate>{{ 'Upload'|trans }}</button>
+          <label class="mw__lbl">{{ 'File'|trans }}<input class="mw__in" type="file" name="file" accept=".pdf,image/*" data-max-bytes="{{ form.max_file_mb * 1048576 }}"></label>
+          {# Filled by my-work.js when the chosen file is over the limit, before anything is posted. #}
+          <p class="mw__flash mw__flash--err" role="alert" data-mw-upload-msg hidden></p>
+          <button type="submit" class="ag-btn ag-btn--secondary" data-mw-upload formaction="/my-work/{{ token }}/upload" formenctype="multipart/form-data" formnovalidate>{{ 'Upload'|trans }}</button>
         </div>
         <div class="mw__nav" data-mw-nav hidden>
           <button type="button" class="ag-btn ag-btn--secondary" data-mw-back>{{ '← Back'|trans }}</button>

@@ -400,6 +400,23 @@ final class MyWorkPageTest extends TestCase
         $this->assertMatchesRegularExpression("~c\.hidden = !max \|\| n < max \* 0\.8~", $js, 'the counter never shows');
     }
 
+    /**
+     * A file over the limit is stopped in the browser, before it is posted (9 Dec 2026). A post
+     * over `post_max_size` is discarded whole by PHP, the answers riding with the file included.
+     */
+    public function test_an_oversized_file_is_stopped_before_it_is_posted(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+        $this->assertStringContainsString('data-max-bytes="' . (Q::MAX_FILE_MB * 1048576) . '"', $html);
+        $this->assertMatchesRegularExpression('/<button[^>]*data-mw-upload[^>]*formaction="\/my-work\/' . $token . '\/upload"/', $html);
+        $this->assertStringContainsString('data-mw-upload-msg', $html);
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertStringContainsString("querySelector('[data-mw-upload]')", $js);
+        $this->assertStringContainsString('f.size > max', $js);
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

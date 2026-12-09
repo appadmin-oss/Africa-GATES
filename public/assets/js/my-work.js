@@ -209,6 +209,31 @@
       if (history.replaceState) history.replaceState(history.state, '', '#' + steps[i].id);
     });
 
+    // ── a file too big to keep is refused HERE, before it costs anything ───────
+    // A post over the server's limit is DISCARDED by PHP — the answers travelling with the file
+    // included — and the person lands on "Nothing from this submission was saved"; a file over
+    // the per-file limit is refused after the trip. A phone video does either easily, on a slow
+    // connection, after minutes of uploading (9 Dec 2026). So the size is checked before posting.
+    var upBtn = form.querySelector('[data-mw-upload]');
+    var picker = form.querySelector('input[type=file][data-max-bytes]');
+    var upMsg = form.querySelector('[data-mw-upload-msg]');
+    if (upBtn && picker) {
+      upBtn.addEventListener('click', function (e) {
+        var f = picker.files && picker.files[0];
+        var max = parseInt(picker.getAttribute('data-max-bytes'), 10) || 0;
+        if (f && max && f.size > max) {
+          e.preventDefault();
+          if (upMsg) {
+            upMsg.textContent = '\u201c' + f.name + '\u201d is ' + (f.size / 1048576).toFixed(1) + ' MB, and the limit is '
+              + Math.round(max / 1048576) + ' MB. Put it online and paste the link in a work\u2019s Link box, or choose a smaller file. Nothing you typed was lost.';
+            upMsg.hidden = false;
+          }
+          picker.focus();
+        } else if (upMsg) { upMsg.hidden = true; }
+      });
+      picker.addEventListener('change', function () { if (upMsg) upMsg.hidden = true; });
+    }
+
     // ── a box grows with its words; a links box lists what it found ────────────
     // Where field-sizing is missing, the height follows the content here instead, so the first
     // lines are never hidden behind the box's own scrollbar (8 Dec 2026, reported from a phone).
