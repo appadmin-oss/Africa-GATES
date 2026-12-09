@@ -292,6 +292,31 @@ final class MyWorkPageTest extends TestCase
         $this->assertStringContainsString("querySelectorAll('[data-mw-needs]')", $js, 'the review is not recomputed from the boxes');
     }
 
+    /**
+     * A saved work folds to one line and opens to edit; the blank one stays open (9 Dec 2026:
+     * five fields per item made the step a page per work on a phone). Folded fields are still
+     * in the form, so a save posts them. And Return in a one-line answer means Next, not a
+     * save-and-reload under a key labelled "Go".
+     */
+    public function test_saved_works_fold_and_return_moves_on(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        Q::saveDraft($token, [], [['uid' => 'w1', 'title' => 'Reading club', 'kind' => 'award', 'year' => '2024', 'link' => '', 'description' => '']]);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+
+        $this->assertMatchesRegularExpression('~<details class="mw__fold"><summary><span class="mw__fold-t">Reading club</span><span class="mw__fold-m">An award · 2024</span></summary>\s*<div class="mw__fields">.*?name="w\[0\]\[title\]" value="Reading club"~s', $html,
+            'a saved work is drawn as five open fields again');
+        preg_match_all('~<div class="mw__work" data-mw-work>(.*?)</div>\s*(?:</details>\s*)?</div>~s', $html, $rows);
+        $this->assertCount(2, $rows[1]);
+        $this->assertStringNotContainsString('mw__fold', $rows[1][1], 'the blank work is folded shut');
+
+        $this->assertMatchesRegularExpression('~<input class="mw__in" id="a-[a-z0-9_]+"[^>]*enterkeyhint="next"~', $html);
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertMatchesRegularExpression("~addEventListener\('keydown'.*?e\.key !== 'Enter'.*?\[data-mw-next\].*?preventDefault\(\)~s", $js,
+            'Return in an answer saves and reloads again');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

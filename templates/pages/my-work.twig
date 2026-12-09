@@ -153,7 +153,7 @@
               {% for opt in (q.options ?? []) %}<option value="{{ opt }}"{{ _v == opt ? ' selected' }}>{{ opt }}</option>{% endfor %}
             </select>
           {% else %}
-            <input class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" type="{{ (q.kind == 'number' ? 'number' : (q.kind == 'date' ? 'date' : 'text')) }}" value="{{ _v }}"{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>
+            <input class="mw__in" id="a-{{ q.slug }}" name="a[{{ q.slug }}]" type="{{ (q.kind == 'number' ? 'number' : (q.kind == 'date' ? 'date' : 'text')) }}" value="{{ _v }}" enterkeyhint="next"{% if q.max_len %} maxlength="{{ q.max_len }}"{% endif %}{% if q.help %} aria-describedby="h-{{ q.slug }}"{% endif %}>
           {% endif %}
           <div class="mw__nav" data-mw-nav hidden>
             {% if not loop.first %}<button type="button" class="ag-btn ag-btn--secondary" data-mw-back>{{ '← Back'|trans }}</button>{% endif %}
@@ -177,20 +177,32 @@
         <legend class="mw__qh">{{ 'Your works and evidence'|trans }}</legend>
         <p class="mw__help">{{ 'Links, documents, photos, awards or press. Up to %n% items.'|trans({'%n%': form.max_works}) }}</p>
         {% set _rows = _works|length < form.max_works ? _works|merge([{uid: 'w' ~ (_works|length + 1)}]) : _works %}
+        {% set _kinds = {document: 'A document', link: 'A link', media: 'A photo or video', award: 'An award', press: 'Press coverage'} %}
         {% for w in _rows %}
+          {# A SAVED work folds to one line — its title, kind, year and file — and opens to edit:
+             five fields per item made the step a page per work on a phone (9 Dec 2026). The
+             fields are still in the form while folded, so a save posts every one. The blank
+             item stays open: it is the one somebody is about to fill. #}
+          {% set _saved = loop.index0 < _works|length %}
           <div class="mw__work" data-mw-work>
             <input type="hidden" name="w[{{ loop.index0 }}][uid]" value="{{ w.uid ?? ('w' ~ loop.index) }}">
+            {% if _saved %}<details class="mw__fold"><summary><span class="mw__fold-t">{{ w.title ?: 'Work %n%'|trans({'%n%': loop.index}) }}</span><span class="mw__fold-m">
+              {{- [(_kinds[w.kind ?? ''] ?? '') ? (_kinds[w.kind]|trans) : '', w.year ?? '', (w.file_name ?? '') ? 'File attached'|trans : '']|filter(x => x)|join(' · ') -}}
+            </span></summary>{% endif %}
+            <div class="mw__fields">
             <label class="mw__lbl">{{ 'Title'|trans }}<input class="mw__in" name="w[{{ loop.index0 }}][title]" value="{{ w.title ?? '' }}" maxlength="200"></label>
             <label class="mw__lbl">{{ 'What is it?'|trans }}
               <select class="mw__in" name="w[{{ loop.index0 }}][kind]">
                 <option value="">{{ 'Choose one'|trans }}</option>
-                {% for k, l in {document: 'A document', link: 'A link', media: 'A photo or video', award: 'An award', press: 'Press coverage'} %}<option value="{{ k }}"{{ (w.kind ?? '') == k ? ' selected' }}>{{ l|trans }}</option>{% endfor %}
+                {% for k, l in _kinds %}<option value="{{ k }}"{{ (w.kind ?? '') == k ? ' selected' }}>{{ l|trans }}</option>{% endfor %}
               </select>
             </label>
             <label class="mw__lbl">{{ 'Year'|trans }}<input class="mw__in" name="w[{{ loop.index0 }}][year]" value="{{ w.year ?? '' }}" maxlength="40" inputmode="numeric"></label>
             <label class="mw__lbl">{{ 'Link'|trans }}<input class="mw__in" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" name="w[{{ loop.index0 }}][link]" value="{{ w.link ?? '' }}" maxlength="600" placeholder="https://"></label>
             <label class="mw__lbl">{{ 'A line about it'|trans }}<textarea class="mw__in" name="w[{{ loop.index0 }}][description]" rows="2" maxlength="1500">{{ w.description ?? '' }}</textarea></label>
             {% if w.file_name ?? '' %}<p class="mw__file">{{ 'Attached: %f%'|trans({'%f%': w.file_name}) }}</p>{% endif %}
+            </div>
+            {% if _saved %}</details>{% endif %}
           </div>
         {% endfor %}
         {# Only one blank item is drawn, and another used to appear only after a save, while the

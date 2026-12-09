@@ -70,6 +70,18 @@
     });
     show(at, false);
 
+    // Return in a one-line answer saved the whole form and reloaded the page, under a key iOS
+    // labels "Go" (9 Dec 2026). On a question it means Next, and the keyboard says so
+    // (enterkeyhint). Elsewhere it still saves — the hidden first Save — which loses nothing.
+    form.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing || e.target.tagName !== 'INPUT') return;
+      var step = e.target.closest('[data-mw-step]');
+      var next = step && step.id.indexOf('q-') === 0 ? step.querySelector('[data-mw-next]') : null;
+      if (!next) return;
+      e.preventDefault();
+      next.click();
+    });
+
     // "Add another work": only one blank item is drawn, so copy it, renumbered, up to the cap.
     var more = form.querySelector('[data-mw-more]');
     if (more) {
