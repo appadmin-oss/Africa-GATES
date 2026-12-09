@@ -216,6 +216,26 @@ final class MyWorkPageTest extends TestCase
         $this->assertMatchesRegularExpression('~textarea\.mw__in\{[^}]*field-sizing:content~', $css, 'the box scrolls inside itself again');
     }
 
+    /**
+     * A refused send lists the questions still needing an answer, each a link to `#q-<slug>`.
+     * Every question but the open one is a HIDDEN step, so a plain hash link changed the URL and
+     * showed nothing (9 Dec 2026): the list that tells somebody what is stopping them could not
+     * take them there. my-work.js opens the step a page link points into.
+     */
+    public function test_the_still_missing_list_opens_the_question_it_names(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $this->post('/my-work/' . $token, ['action' => 'submit', 'a' => [], 'declared_name' => '']);
+        $html = (string) $this->get('/my-work/' . $token)->getBody();
+
+        $this->assertMatchesRegularExpression('~still need an answer.*?<a href="#q-[a-z0-9_]+">~s', $html,
+            'a refused send no longer lists what is missing');
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertMatchesRegularExpression('~closest\(\'a\[href\^="#"\]\'\).*?closest\(\'\[data-mw-step\]\'\).*?show\(i, true\)~s', $js,
+            'a link to a hidden question changes the URL and shows nothing');
+    }
+
     public function test_a_dead_link_is_a_quiet_404(): void
     {
         $res = $this->get('/my-work/' . str_repeat('0', 32));

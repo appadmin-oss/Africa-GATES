@@ -43,6 +43,23 @@
       else show(parseInt(b.getAttribute('data-mw-goto'), 10) || 0, true);
     });
     show(at, false);
+    // A link to a question ON this page — "these still need an answer" after a refused send —
+    // only changes the hash, and the step it names is hidden, so the link did nothing (9 Dec
+    // 2026). The click opens the step and focuses its question; the browser's own jump is held
+    // back, because it would move focus to the top of the page after ours. Bound on the page's own wrapper, not the document (site-nav swaps this page).
+    var wrap = form.closest('.mw') || form;
+    wrap.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      // A question (#q-…) or a field inside one (#a-…, which the validator's summary links to).
+      var el = document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));
+      var step = el && el.closest('[data-mw-step]');
+      var i = step ? steps.indexOf(step) : -1;
+      if (i < 0) return;
+      e.preventDefault();
+      show(i, true);
+      if (history.replaceState) history.replaceState(history.state, '', '#' + steps[i].id);
+    });
 
     // ── a box grows with its words; a links box lists what it found ────────────
     // Where field-sizing is missing, the height follows the content here instead, so the first
