@@ -126,12 +126,18 @@
          a small phone, and the page opened with no question on it. #}
       <nav class="mw__map" data-mw-map hidden aria-label="{{ 'Questions'|trans }}">
         <details class="mw__jump" data-mw-jump>
-          <summary data-mw-where data-mw-of="{{ 'Question %n% of %t%'|trans({'%t%': form.questions|length}) }}" data-mw-all="{{ 'Questions'|trans }}">{{ 'Question %n% of %t%'|trans({'%n%': 1, '%t%': form.questions|length}) }}</summary>
+          {# Two spellings, one shown: below 360px "Question 10 of 12" cannot share a row with Works and
+             Send, so the short one shows and the long one stays for a screen reader. #}
+          <summary data-mw-where data-mw-of="{{ 'Question %n% of %t%'|trans({'%t%': form.questions|length}) }}" data-mw-of-short="{{ '%n% of %t%'|trans({'%t%': form.questions|length}) }}" data-mw-all="{{ 'Questions'|trans }}"><span class="mw__where-l" data-mw-where-l>{{ 'Question %n% of %t%'|trans({'%n%': 1, '%t%': form.questions|length}) }}</span><span class="mw__where-s" data-mw-where-s aria-hidden="true">{{ '%n% of %t%'|trans({'%n%': 1, '%t%': form.questions|length}) }}</span></summary>
           <ol>{% for q in form.questions %}<li><button type="button" data-mw-goto="{{ loop.index0 }}" aria-label="{{ 'Question %n%'|trans({'%n%': loop.index}) }}">{{ loop.index }}</button></li>{% endfor %}</ol>
         </details>
         <button type="button" class="mw__map-w" data-mw-goto="{{ form.questions|length }}">{{ 'Works'|trans }}</button>
         <button type="button" class="mw__map-w mw__map-send" data-mw-goto="{{ form.questions|length + 1 }}">{{ 'Send'|trans }}</button>
       </nav>
+      {# What the background save last did. Hidden until it has done something, and quiet when it
+         worked; the failure is the line that matters, because it is the one telling somebody
+         their answers exist only on this screen. #}
+      <p class="mw__saved" data-mw-saved role="status" hidden data-mw-ok="{{ 'Saved'|trans }}" data-mw-fail="{{ 'Not saved — check your connection. Your answers are still here.'|trans }}"></p>
 
       {% for q in form.questions %}
         {% set _v = _a[q.slug] ?? '' %}

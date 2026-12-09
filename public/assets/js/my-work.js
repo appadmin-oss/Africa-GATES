@@ -49,8 +49,12 @@
       at = Math.max(0, Math.min(steps.length - 1, n));
       steps.forEach(function (s, i) { s.hidden = i !== at; });
       if (atField) atField.value = steps[at].id || '';
-      if (where) where.textContent = at < nq ? where.getAttribute('data-mw-of').replace('%n%', String(at + 1))
-        : where.getAttribute('data-mw-all');   // Works and Send are the buttons beside it
+      if (where) {
+        var wl = where.querySelector('[data-mw-where-l]'), ws = where.querySelector('[data-mw-where-s]');
+        var all = where.getAttribute('data-mw-all');   // Works and Send are the buttons beside it
+        if (wl) wl.textContent = at < nq ? where.getAttribute('data-mw-of').replace('%n%', String(at + 1)) : all;
+        if (ws) ws.textContent = at < nq ? where.getAttribute('data-mw-of-short').replace('%n%', String(at + 1)) : all;
+      }
       if (jump) jump.open = false;
       if (at === steps.length - 1) review();
       for (var d = 0; d < dots.length; d++) {
@@ -62,8 +66,56 @@
     };
     form.querySelectorAll('[data-mw-nav]').forEach(function (n) { n.hidden = false; });
     if (map) map.hidden = false;
+    // ── saving in the background ──
+    // Nothing was kept until "Save and finish later" was pressed, so a phone that discarded the
+    // tab — a call, a camera, ten minutes in another app — discarded the answers with it
+    // (9 Dec 2026). The whole form is posted as a draft on every step change and whenever the
+    // page is put away, which is the last moment a phone promises to let a page do anything.
+    // FormData is built at send time, so the CSRF token is the current one (csrf-fresh.js).
+    var savedLine = form.querySelector('[data-mw-saved]');
+    var dirty = false, saving = false;
+    form.addEventListener('input', function () { dirty = true; });
+    form.addEventListener('change', function () { dirty = true; });
+    // A real submit carries the same fields; a beacon behind it would only race it.
+    form.addEventListener('submit', function () { dirty = false; });
+    var payload = function () {
+      var fd = new FormData(form);
+      fd.delete('file'); fd.delete('uid');   // the upload's own fields: a file goes by Upload
+      fd.set('action', 'autosave');
+      return fd;
+    };
+    var said = function (ok) {
+      if (!savedLine) return;
+      savedLine.hidden = false;
+      savedLine.classList.toggle('is-fail', !ok);
+      savedLine.textContent = savedLine.getAttribute(ok ? 'data-mw-ok' : 'data-mw-fail');
+    };
+    var autosave = function (leaving) {
+      if (!dirty || !token) return;
+      var url = '/my-work/' + token;
+      // Leaving: a beacon is the one request a browser keeps sending after the page has gone.
+      if (leaving && navigator.sendBeacon) {
+        if (navigator.sendBeacon(url, payload())) dirty = false;
+        return;
+      }
+      if (saving) return;
+      saving = true; dirty = false;
+      fetch(url, { method: 'POST', body: payload(), credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : { ok: false }; })
+        .then(function (j) { if (!(j && j.ok)) dirty = true; said(!!(j && j.ok)); },
+              function () { dirty = true; said(false); })
+        .then(function () { saving = false; });
+    };
+    var ag = window.agPage;
+    if (ag) {
+      ag.on(document, 'visibilitychange', function () { if (document.visibilityState === 'hidden') autosave(true); });
+      ag.on(window, 'pagehide', function () { autosave(true); });
+      ag.leave(function () { autosave(true); });   // a link followed inside the site (site-nav)
+    }
+
     form.addEventListener('click', function (e) {
       var b = e.target.closest('[data-mw-next],[data-mw-back],[data-mw-goto]');
+      if (b) autosave(false);
       if (!b) return;
       if (b.hasAttribute('data-mw-next')) show(at + 1, true);
       else if (b.hasAttribute('data-mw-back')) show(at - 1, true);

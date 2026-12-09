@@ -71,7 +71,12 @@ final class MyWorkController
         // save read as "the form keeps going back".
         $here  = $to . self::stepAnchor($body);
 
-        unset($_SESSION['mywork_notice'], $_SESSION['mywork_error'], $_SESSION['mywork_missing']);
+        // A background save from my-work.js (9 Dec 2026): on every step change and whenever the
+        // page is put away — the moment a phone discards a tab and the answers with it, since
+        // nothing else saved until "Save and finish later" was pressed. Same draft, same rules;
+        // it answers in JSON and leaves the flash alone, because nobody is looking at a reload.
+        $auto = (string) ($body['action'] ?? '') === 'autosave';
+        if (!$auto) unset($_SESSION['mywork_notice'], $_SESSION['mywork_error'], $_SESSION['mywork_missing']);
 
         $answers = is_array($body['a'] ?? null) ? $body['a'] : [];
         $works   = is_array($body['w'] ?? null) ? array_values($body['w']) : [];
@@ -90,10 +95,14 @@ final class MyWorkController
         if ($carried) {
             $saved = QuestionnaireService::saveDraft($token, $answers, $works);
             if (!($saved['ok'] ?? false)) {
+                if ($auto) return $this->json($res, ['ok' => false, 'message' => (string) $saved['message']], 422);
                 $_SESSION['mywork_error'] = (string) $saved['message'];
                 return $res->withHeader('Location', $here)->withStatus(302);
             }
         }
+
+        // Never a send: sending is a person pressing the button with their name typed.
+        if ($auto) return $this->json($res, ['ok' => $carried], $carried ? 200 : 422);
 
         if ((string) ($body['action'] ?? '') !== 'submit') {
             $_SESSION['mywork_notice'] = $carried ? (string) $saved['message'] : 'Nothing to save.';

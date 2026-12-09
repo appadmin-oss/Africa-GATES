@@ -271,7 +271,7 @@ final class MyWorkPageTest extends TestCase
         QuestionnaireIntro::markSeen($token);
         $html = (string) $this->get('/my-work/' . $token)->getBody();
 
-        $this->assertMatchesRegularExpression('~<details class="mw__jump"[^>]*>\s*<summary[^>]*>Question 1 of \d+</summary>\s*<ol>.*?data-mw-goto="0"~s', $html,
+        $this->assertMatchesRegularExpression('~<details class="mw__jump"[^>]*>\s*<summary[^>]*><span class="mw__where-l" data-mw-where-l>Question 1 of \d+</span><span class="mw__where-s" data-mw-where-s aria-hidden="true">1 of \d+</span></summary>\s*<ol>.*?data-mw-goto="0"~s', $html,
             'the question numbers are out on the page again, filling the first screen');
 
         preg_match('~<fieldset class="mw__q mw__send".*?</fieldset>~s', $html, $send);
@@ -345,6 +345,37 @@ final class MyWorkPageTest extends TestCase
         $css = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/css/components/my-work.css');
         $this->assertStringContainsString('.mw__map:not([hidden]) ~ .mw__q .mw__qn{ display:none }', $css,
             'the question number is drawn twice again');
+    }
+
+    /**
+     * The guided form saved nothing until "Save and finish later" was pressed, so a phone that
+     * discarded the tab discarded the answers (9 Dec 2026). my-work.js posts the draft as
+     * `autosave` on every step change and when the page is put away. It stores the same
+     * draft, answers in JSON rather than a redirect, never sends, and leaves the flash for the
+     * page the person is actually looking at.
+     */
+    public function test_the_form_saves_itself_in_the_background(): void
+    {
+        $token = $this->open();
+        QuestionnaireIntro::markSeen($token);
+        $_SESSION['mywork_notice'] = 'pending';
+
+        $res = $this->post('/my-work/' . $token, ['a' => ['setback' => 'kept'], 'w' => [], 'action' => 'autosave', 'declared_name' => 'Bola Adeyemi']);
+        $this->assertSame(200, $res->getStatusCode());
+        $this->assertSame('', $res->getHeaderLine('Location'), 'a background save redirected');
+        $this->assertSame(['ok' => true], json_decode((string) $res->getBody(), true));
+        $this->assertSame('kept', Q::formFor($token)['answers']['setback'] ?? null, 'the draft was not stored');
+        $this->assertSame('pending', $_SESSION['mywork_notice'] ?? null, 'a background save ate the flash');
+        $this->assertNotSame('submitted', (string) Q::byToken($token)->status, 'a background save sent the form');
+
+        // Nothing carried, nothing saved — and said so, rather than reported as kept.
+        $this->assertSame(422, $this->post('/my-work/' . $token, ['action' => 'autosave'])->getStatusCode());
+
+        $js = (string) file_get_contents(dirname(__DIR__, 2) . '/public/assets/js/my-work.js');
+        $this->assertStringContainsString("fd.set('action', 'autosave')", $js);
+        $this->assertStringContainsString("ag.on(document, 'visibilitychange'", $js, 'nothing saves when the page is put away');
+        $this->assertStringContainsString('navigator.sendBeacon', $js);
+        $this->assertMatchesRegularExpression("~data-mw-next\],\[data-mw-back\],\[data-mw-goto\]'\);\s*if \(b\) autosave\(false\)~", $js, 'a step change does not save');
     }
 
     public function test_a_dead_link_is_a_quiet_404(): void
