@@ -5,7 +5,7 @@ namespace AfricaGates\Admin\Controllers;
 
 use AfricaGates\Admin\Services\{AuditService, UploadService};
 use AfricaGates\Admin\Support\Permissions;
-use AfricaGates\Services\{OrgAuth, OrgCampaign, PartnerOrg, PaymentService, RegistryCheck};
+use AfricaGates\Services\{GiftShop, OrgAuth, OrgCampaign, PartnerOrg, PaymentService, RegistryCheck};
 use Illuminate\Database\Capsule\Manager as DB;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -146,6 +146,7 @@ final class PartnerOrgsController
             'may_decide'  => $this->mayDecide(),
             'campaigns'   => $this->campaignRows($id),
             'camp_states' => OrgCampaign::STATUSES,
+            'shop_featured' => (string) (DB::table('gates_settings')->where('key_name', GiftShop::FEATURED)->value('value') ?? ''),
             'shortfall'   => OrgCampaign::SHORTFALL,
         ]);
     }
@@ -156,7 +157,8 @@ final class PartnerOrgsController
         $out = [];
         foreach (OrgCampaign::allFor($orgId) as $c) {
             $out[] = ['row' => $c, 'progress' => OrgCampaign::progress((int) $c->id),
-                      'open' => OrgCampaign::isOpen($c)];
+                      'open' => OrgCampaign::isOpen($c),
+                      'shop' => GiftShop::of($c) !== null];
         }
         return $out;
     }
@@ -203,6 +205,56 @@ final class PartnerOrgsController
         $r = OrgCampaign::close($id, $this->adminId());
         $_SESSION[$r['ok'] ? 'flash_ok' : 'flash_error'] = $r['message'];
         if ($r['ok']) $this->audit->record($this->adminId(), 'campaign.close', 'campaign', $id);
+        return $this->back($res, $to);
+    }
+
+    /**
+     * An appeal's gift shop: `install` puts the Love Exchange Christmas catalogue on it (the
+     * prices from the coordinators' market list), `remove` takes it off, `feature` makes it
+     * the appeal /love-exchange/christmas opens, `unfeature` clears that.
+     *
+     * Installing never overwrites a catalogue that is already there — somebody may have
+     * corrected a price on it — so a second press is refused rather than resetting it.
+     */
+    public function giftShop(Request $req, Response $res, array $args = []): Response
+    {
+        $id = (int) ($args['id'] ?? 0);
+        $c  = OrgCampaign::find($id);
+        $to = '/admin/partner-orgs' . ($c ? '/' . (int) $c->org_id : '');
+        if (!$c) return $this->back($res, '/admin/partner-orgs');
+        if (!$this->mayDecide()) {
+            $_SESSION['flash_error'] = 'Only an admin can change what an appeal sells.';
+            return $this->back($res, $to);
+        }
+        $org = DB::table('gates_partner_orgs')->where('id', (int) $c->org_id)->first(['slug']);
+        $do  = (string) (((array) $req->getParsedBody())['do'] ?? '');
+
+        if ($do === 'install') {
+            if (trim((string) ($c->gift_shop_json ?? '')) !== '') {
+                $_SESSION['flash_error'] = 'This appeal already has a gift shop. Remove it first to start again from the default list.';
+                return $this->back($res, $to);
+            }
+            $n = GiftShop::normalise(GiftShop::loveExchangeChristmas());
+            DB::table('gates_org_campaigns')->where('id', $id)->update(['gift_shop_json' => json_encode($n['shop'], JSON_UNESCAPED_UNICODE)]);
+            $this->audit->record($this->adminId(), 'campaign.shop_install', 'campaign', $id);
+            $_SESSION['flash_ok'] = 'Gift shop added. Donors now choose gifts on this appeal instead of typing an amount.';
+        } elseif ($do === 'remove') {
+            DB::table('gates_org_campaigns')->where('id', $id)->update(['gift_shop_json' => null]);
+            $this->audit->record($this->adminId(), 'campaign.shop_remove', 'campaign', $id);
+            $_SESSION['flash_ok'] = 'Gift shop removed. The appeal takes a typed amount again.';
+        } elseif ($do === 'feature' && $org) {
+            if (GiftShop::of($c) === null) {
+                $_SESSION['flash_error'] = 'Add a gift shop to this appeal before featuring it.';
+                return $this->back($res, $to);
+            }
+            DB::table('gates_settings')->updateOrInsert(['key_name' => GiftShop::FEATURED], ['value' => $org->slug . '/' . $c->slug]);
+            $this->audit->record($this->adminId(), 'campaign.shop_feature', 'campaign', $id);
+            $_SESSION['flash_ok'] = '/love-exchange/christmas now opens this appeal' . (OrgCampaign::isOpen($c) ? '.' : ' — once it is published and inside its dates.');
+        } elseif ($do === 'unfeature') {
+            DB::table('gates_settings')->where('key_name', GiftShop::FEATURED)->delete();
+            $this->audit->record($this->adminId(), 'campaign.shop_unfeature', 'campaign', $id);
+            $_SESSION['flash_ok'] = '/love-exchange/christmas now opens the Love Exchange page.';
+        }
         return $this->back($res, $to);
     }
 

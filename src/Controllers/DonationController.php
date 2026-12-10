@@ -83,6 +83,10 @@ final class DonationController
         'closed'      => 'That appeal has closed and is no longer accepting donations. Nothing was charged.',
         // A specific appeal that closed while somebody had its page open. Distinct from
         // `closed` so the message can say the organisation is still collecting.
+        // A gift shop's basket (GiftShop::quote): nothing in it, or no place chosen. The
+        // place is where the gift is delivered, so it is asked for rather than guessed.
+        'basket_empty'  => 'Your basket is empty. Add a package, an item or a cash gift. Nothing was charged.',
+        'basket_place'  => 'Choose the community your gift should go to. Nothing was charged.',
         'appeal_closed' => 'That appeal closed before your gift went through, so nothing was '
                          . 'charged. This organisation is still accepting donations.',
     ];
@@ -185,6 +189,41 @@ final class DonationController
         // re-validates every URL and video id in it; two calls would be two documents that
         // could differ if a write landed between them, on the page a gift is made from.
         $brand = $org ? \AfricaGates\Services\OrgBrand::of($org) : null;
+
+        // ── AN APPEAL WITH A GIFT SHOP IS ONE PAGE: PICK, THEN PAY ───────────
+        //
+        // GiftShop, Love Exchange's Christmas first (10 Dec 2026). The basket and the
+        // checkout share one form, because the basket IS the gift: there is no amount to
+        // carry from a first screen to a second. Every figure on it comes from GiftShop and
+        // the checkout prices the basket again on what is posted.
+        $shop = $campaign ? \AfricaGates\Services\GiftShop::of($campaign) : null;
+        if ($shop !== null) {
+            $q = $req->getQueryParams();
+            return $this->view->render($res, 'pages/giving/shop.twig', [
+                'error'            => self::GIVE_REASONS[trim((string) ($q['give'] ?? ''))] ?? null,
+                'page_title'       => $campaign->title . ' — ' . $org->name,
+                'meta_description' => trim((string) ($campaign->summary ?? '')) !== ''
+                    ? (string) $campaign->summary
+                    : ('Give a package, an item or a cash gift through ' . $org->name . '.'),
+                'gates_page'       => 'donate',
+                'providers'        => $this->payments->enabledProviders(),
+                'org'              => $org,
+                'campaign'         => $campaign,
+                'shop'             => \AfricaGates\Services\GiftShop::view($shop),
+                'progress'         => \AfricaGates\Services\OrgCampaign::progress((int) $campaign->id),
+                'days_left'        => \AfricaGates\Services\OrgCampaign::daysLeft($campaign),
+                'shortfall_text'   => \AfricaGates\Services\OrgCampaign::SHORTFALL[$campaign->shortfall_policy] ?? '',
+                'min_naira'        => self::MIN_NAIRA,
+                'max_naira'        => self::MAX_NAIRA,
+                'fee'              => self::feeView(),
+                'org_fee_bps'      => (int) ($org->platform_fee_bps ?? 0),
+                'platform_tip'     => [
+                    'offered' => \AfricaGates\Services\PlatformTip::offeredFor($org),
+                    'options' => \AfricaGates\Services\PlatformTip::options(),
+                    'default' => \AfricaGates\Services\PlatformTip::DEFAULT_PCT,
+                ],
+            ]);
+        }
 
         // ── WHICH VIEW: THE CASE, OR THE CHECKOUT ────────────────────────────
         //
@@ -601,6 +640,19 @@ final class DonationController
             : GivingUrl::page();
         $bail = fn(string $why) => $this->redirect($res, $this->base($req) . $back . '?give=' . urlencode($why));
 
+        // ── A GIFT SHOP PRICES THE BASKET, NOT THE FORM ──────────────────────
+        //
+        // On an appeal with a shop the gift IS the basket, priced here by GiftShop::quote()
+        // from the appeal's own catalogue. Any `amount` the form also carried is discarded:
+        // the page's running total is a display of this same arithmetic, never an input to it.
+        $shop = $campaign ? \AfricaGates\Services\GiftShop::of($campaign) : null;
+        $gift = null;
+        if ($shop !== null) {
+            $gift = \AfricaGates\Services\GiftShop::quote($shop, (array) ($b['b'] ?? []));
+            if (!$gift['ok']) return $bail('basket_' . $gift['error']);
+            $baseAmt = $gift['total'];
+        }
+
         if (!$this->payments->isEnabled($provider))                          return $bail('unavailable');
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL))     return $bail('email');
         if ($baseAmt < self::MIN_NAIRA)                                      return $bail('low');
@@ -701,8 +753,11 @@ final class DonationController
             // and the paid-vote outage that rule was written after.
             DB::table('gates_donations')->insert(
                 \AfricaGates\Support\OptionalColumn::filter(
-                    'gates_donations', $row + ['fee_cover_naira' => $coverN],
-                    ['platform_tip_naira', 'fee_cover_naira', 'gateway_fee_naira']));
+                    'gates_donations', $row + ['fee_cover_naira' => $coverN]
+                        // The basket as priced at this moment: the receipt and the station's
+                        // buying list read it, and a later price change cannot restate it.
+                        + ($gift !== null ? ['gift_list_json' => \AfricaGates\Services\GiftShop::record($shop, $gift)] : []),
+                    ['platform_tip_naira', 'fee_cover_naira', 'gateway_fee_naira', 'gift_list_json']));
         } catch (\Throwable $e) {
             $this->log?->error('[donate] could not persist pending donation', ['err' => $e->getMessage()]);
             return $bail('error');

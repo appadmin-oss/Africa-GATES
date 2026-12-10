@@ -96,6 +96,7 @@
       <div class="lx-ctas">
         <a class="lx-btn lx-btn--go" href="/love-exchange/needs">{{ 'I want to give'|trans }}</a>
         <a class="lx-btn lx-btn--line" href="/love-exchange/ask">{{ 'I need help'|trans }}</a>
+        {% if gift_shop_open() %}<a class="lx-btn lx-btn--line" href="/love-exchange/christmas">{{ 'Give a Christmas gift'|trans }}</a>{% endif %}
       </div>
     </div>
   </section>

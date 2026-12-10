@@ -5,8 +5,11 @@ Your {{ amount }} is now with {{ to_name }}. {{ impact_line }}
 {% if progress %}
 {{ progress.raised }} of {{ progress.goal }} — {{ progress.caption }}
 {% endif %}
-{{ stop_url ? 'Gift · monthly' : 'Gift' }}: {{ amount }}
-Receipt reference: {{ reference }}
+{% if basket %}{% if basket_place %}Your gifts go to families in {{ basket_place }}. {{ to_name }} buys, packs and delivers them.
+{% endif %}{% for r in basket %}{{ r[0] }}: {{ r[1] }}
+{% endfor %}Total: {{ amount }}
+{% else %}{{ stop_url ? 'Gift · monthly' : 'Gift' }}: {{ amount }}
+{% endif %}Receipt reference: {{ reference }}
 {% if stop_url %}
 This is a MONTHLY gift of {{ amount }}. Stop it at any time, no sign-in needed:
 {{ stop_url }}

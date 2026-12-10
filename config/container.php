@@ -284,6 +284,13 @@ return [
             'tile_style',
             [\AfricaGates\Support\Accent::class, 'tileStyle']
         ));
+        // Whether a season's gift shop is open right now (Services\GiftShop::featuredUrl), so
+        // a page links /love-exchange/christmas only when that link lands on a shop rather
+        // than bouncing straight back to the page it was clicked on.
+        $twig->getEnvironment()->addFunction(new \Twig\TwigFunction(
+            'gift_shop_open',
+            static fn (): bool => \AfricaGates\Services\GiftShop::featuredUrl() !== null
+        ));
         // A programme's identity colour, for a spine.
         $twig->getEnvironment()->addFunction(new \Twig\TwigFunction(
             'programme_style',

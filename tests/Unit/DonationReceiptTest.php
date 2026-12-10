@@ -190,6 +190,33 @@ final class DonationReceiptTest extends TestCase
             'a one-off gift was offered a way to stop a monthly charge it does not have');
     }
 
+    /**
+     * A basket from an appeal's gift shop is itemised on the receipt, and its rows add up to
+     * the charge: whatever the donor put on top is one remainder line, never lost.
+     */
+    public function test_a_gift_shop_basket_is_itemised_on_its_receipt(): void
+    {
+        $shop  = \AfricaGates\Services\GiftShop::normalise(\AfricaGates\Services\GiftShop::loveExchangeChristmas())['shop'];
+        $quote = \AfricaGates\Services\GiftShop::quote($shop, ['place' => 'Alimosho', 'p' => ['christmas-joy' => '1']]);
+        $this->assertTrue($quote['ok']);
+        $ref = 'AFG-GIVE-' . bin2hex(random_bytes(4));
+        $this->gift($ref, $quote['total'] + 300);
+        DB::table('gates_donations')->where('payment_ref', $ref)
+            ->update(['gift_list_json' => \AfricaGates\Services\GiftShop::record($shop, $quote)]);
+
+        $this->browserReturn($this->gateway([$ref => ['amount' => $quote['total'] + 300]]), $ref);
+        $this->drain();
+
+        $mails = $this->toDonor();
+        $this->assertCount(1, $mails);
+        $html = $mails[0]['html'];
+        $this->assertStringContainsString('Christmas Joy', $html);
+        $this->assertStringContainsString('Alimosho', $html);
+        $this->assertStringContainsString('₦' . number_format($quote['handling']), $html);
+        $this->assertStringContainsString('Fees and tip you added', $html);
+        $this->assertStringContainsString('₦300', $html);
+    }
+
     // ══ the confirmation rule ════════════════════════════════════════════════
 
     /**

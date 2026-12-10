@@ -2586,6 +2586,13 @@ return function(App $app) {
         // reserved words is how one of them comes to be missing the word that matters.
         $reservedGiving = implode('$|', \AfricaGates\Support\GivingUrl::RESERVED) . '$';
 
+        // The season's gift shop, by a name a flyer can carry. 302, never 301: next season
+        // it points at a different appeal, and a browser keeps a 301 for ever. With nothing
+        // featured (or the appeal closed) it lands on Love Exchange itself, not a 404 —
+        // whoever typed it off a poster is owed the programme, not an error.
+        $g->get('/love-exchange/christmas', fn($req, $res) => $res
+            ->withHeader('Location', \AfricaGates\Services\GiftShop::featuredUrl() ?? '/love-exchange')
+            ->withStatus(302));
         $g->get('/giving/{slug:(?!' . $reservedGiving . ')[a-z0-9][a-z0-9-]{1,118}}',
                 DonationController::class.':page');
         // A specific appeal inside that organisation. Two segments, because a campaign slug
@@ -4804,6 +4811,10 @@ return function(App $app) {
         // the organisation itself.
         $a->post('/partner-orgs/appeal/{id:[0-9]+}/publish', $P.':publishCampaign');
         $a->post('/partner-orgs/appeal/{id:[0-9]+}/close',   $P.':closeCampaign');
+        // The appeal's gift shop (Services\GiftShop): put the catalogue on, take it off, or make
+        // it the one /love-exchange/christmas opens. Same gate as publishing: it decides what a
+        // donor is charged for.
+        $a->post('/partner-orgs/appeal/{id:[0-9]+}/shop',    $P.':giftShop');
 
         $a->get('/partners',                     AdminPartnersController::class.':index');
         $a->post('/partners/{id:[0-9]+}/{status}', AdminPartnersController::class.':setStatus');

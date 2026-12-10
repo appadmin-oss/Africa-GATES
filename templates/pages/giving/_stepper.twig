@@ -1,0 +1,10 @@
+{#
+  A quantity stepper: − [n] +. The input IS the control, so with no script a donor types the
+  number and the form still posts it; gift-shop.js only wires the two buttons. 44px targets.
+  Expects: name, label, labelled (the id of the heading that names the thing), max.
+#}
+<div class="gs-step" data-gs-step>
+  <button type="button" class="gs-step__b" data-gs-dec aria-label="{{ 'One fewer %x%'|trans({'%x%': label}) }}" hidden>−</button>
+  <input class="gs-step__n" type="number" name="{{ name }}" value="0" min="0" max="{{ max }}" inputmode="numeric" aria-labelledby="{{ labelled }}" data-gs-qty>
+  <button type="button" class="gs-step__b gs-step__b--add" data-gs-inc aria-label="{{ 'Add %x%'|trans({'%x%': label}) }}">+</button>
+</div>

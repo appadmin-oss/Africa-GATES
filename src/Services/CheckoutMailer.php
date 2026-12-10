@@ -370,6 +370,8 @@ final class CheckoutMailer
             } catch (\Throwable) {}
         }
 
+        $basket = GiftShop::recorded($don);
+
         return [
             'key'  => 'gift',
             'kind' => $stop === '' ? 'gift' : 'monthly',
@@ -382,6 +384,10 @@ final class CheckoutMailer
                 'stop_url'     => $stop,
                 'progress'     => $progress,
                 'campaign_url' => $campaignUrl,
+                // A basket from an appeal's gift shop is itemised: the receipt is the
+                // document the donor checks what they bought against.
+                'basket'       => GiftShop::receiptRows($basket, (int) $don->amount_naira),
+                'basket_place' => $basket !== null ? (string) ($basket['place'] ?? '') : '',
             ],
         ];
     }

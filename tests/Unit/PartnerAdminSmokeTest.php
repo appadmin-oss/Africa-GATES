@@ -234,4 +234,48 @@ class PartnerAdminSmokeTest extends TestCase
         $this->assertSame(1, (int) $org->checked_by);
         $this->assertNotNull($org->checked_at);
     }
+
+    /**
+     * The gift shop is switched on, featured and taken off from the appeal's row, and the
+     * page draws each state. Installing twice never resets a catalogue somebody corrected.
+     */
+    public function test_an_appeal_gets_a_gift_shop_and_is_featured_from_the_console(): void
+    {
+        $this->asAdmin();
+        $orgId = $this->seed(['status' => PartnerOrg::STATUS_APPROVED]);
+        $slug  = (string) DB::table('gates_partner_orgs')->where('id', $orgId)->value('slug');
+        $cid   = (int) DB::table('gates_org_campaigns')->insertGetId([
+            'org_id' => $orgId, 'slug' => 'christmas', 'title' => 'Christmas', 'target_naira' => 1000000,
+            'shortfall_policy' => 'same_purpose', 'status' => 'live', 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $post = function (string $do) use ($cid) {
+            $req = (new ServerRequestFactory())->createServerRequest('POST', '/admin/partner-orgs/appeal/' . $cid . '/shop')
+                ->withParsedBody(['do' => $do]);
+            return $this->ctrl()->giftShop($req, new Response(), ['id' => $cid]);
+        };
+        $show = fn () => (string) $this->ctrl()->show((new ServerRequestFactory())->createServerRequest('GET', '/admin/partner-orgs/' . $orgId), new Response(), ['id' => $orgId])->getBody();
+
+        $this->assertStringContainsString('Add gift shop', $show());
+        $post('install');
+        $this->assertNotNull(\AfricaGates\Services\GiftShop::of(\AfricaGates\Services\OrgCampaign::find($cid)));
+
+        // A corrected price survives a second install.
+        $doc = json_decode((string) DB::table('gates_org_campaigns')->where('id', $cid)->value('gift_shop_json'), true);
+        $doc['handling_pct'] = 12;
+        DB::table('gates_org_campaigns')->where('id', $cid)->update(['gift_shop_json' => json_encode($doc)]);
+        $post('install');
+        $this->assertStringContainsString('already has a gift shop', (string) ($_SESSION['flash_error'] ?? ''));
+        $this->assertSame(12, \AfricaGates\Services\GiftShop::of(\AfricaGates\Services\OrgCampaign::find($cid))['handling_pct']);
+
+        $post('feature');
+        $this->assertSame('/giving/' . $slug . '/christmas', \AfricaGates\Services\GiftShop::featuredUrl());
+        $this->assertStringContainsString('Gift shop · featured', $show());
+
+        $post('remove');
+        $this->assertNull(\AfricaGates\Services\GiftShop::featuredUrl(), 'a shop taken off is no longer where the flyer lands');
+
+        $this->asAdmin('editor');
+        $post('install');
+        $this->assertNull(DB::table('gates_org_campaigns')->where('id', $cid)->value('gift_shop_json'), 'only an admin decides what an appeal sells');
+    }
 }

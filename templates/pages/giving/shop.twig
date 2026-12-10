@@ -1,0 +1,247 @@
+{% extends 'layout/shell.twig' %}
+{#
+  ══════════════════════════════════════════════════════════════════════════════
+  A GIFT SHOP ON AN APPEAL — Services\GiftShop (Love Exchange Christmas, 10 Dec 2026)
+  ══════════════════════════════════════════════════════════════════════════════
+
+  One page, one form: where the gift goes, packages, single items, a cash gift, then the
+  basket and paying. The basket IS the gift, so there is no amount to carry between screens.
+
+  RULES, each because its absence costs somebody money or trust:
+  · Every figure is GiftShop's. The template prints what GiftShop::view() worked out and
+    gift-shop.js repeats the same arithmetic for the running total; the checkout prices
+    the basket again on what is posted and ignores any total the browser sends.
+  · Buying, packing and delivery is shown on every card and as its own line, never folded
+    into an item's price (a market price that is not the market price is a false claim).
+  · Works with no script: steppers are number inputs, sizes and cash are radios, and the
+    server says what was wrong. Script adds the running basket and catches mistakes early.
+  · The place is asked for, never defaulted: it is a promise about where the gift goes.
+  · "₦0 raised" is never printed beside an ask (the same rule as the giving page).
+  · Prices are estimates until somebody records the date they were checked, and the page
+    says which they are.
+
+  Colour tier 2, as the giving page: green is the give action and the progress; gold marks
+  the season (the kicker and the banner's ornaments), never a button.
+#}
+{% set colour_tier = '2' %}
+{% set flow_page = true %}
+{% set _base = '/giving/' ~ org.slug ~ '/' ~ campaign.slug %}
+{% set _give = providers is not empty %}
+{% set _p = progress %}
+{% set app_bar = {variant: 'child', title: shop.kicker ?: 'Appeal'|trans, back: '/love-exchange'} %}
+{% macro ngn(n) %}₦{{ n|number_format }}{% endmacro %}
+{% import _self as m %}
+
+{% block head_styles %}
+  <link rel="stylesheet" href="{{ asset('/assets/css/components/gift-shop.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="gs">
+
+  {# ══ THE BANNER ═══════════════════════════════════════════════════════════ #}
+  <header class="gs-hero">
+    <div class="gs-hero__in">
+      {% if shop.kicker %}<p class="gs-hero__k">{{ shop.kicker }}</p>{% endif %}
+      <h1 class="gs-hero__h">{{ shop.headline ?: campaign.title }}</h1>
+      {% if shop.line %}<p class="gs-hero__l">{{ shop.line }}</p>{% endif %}
+      <p class="gs-hero__by">{{ campaign.title }} · {{ org.name }}</p>
+      <ul class="gs-hero__facts">
+        {% if _p.count > 0 %}<li><b>{{ m.ngn(_p.raised) }}</b> {{ 'given by %n%'|trans({'%n%': _p.count ~ ' ' ~ (_p.count == 1 ? 'person'|trans : 'people'|trans)}) }}</li>{% endif %}
+        {% if days_left is not null %}<li><b>{{ days_left }}</b> {{ days_left == 1 ? 'day left'|trans : 'days left'|trans }}</li>{% endif %}
+        {% if shop.places %}<li>{{ shop.places|join(' · ') }}</li>{% endif %}
+      </ul>
+      {% if _give %}<a class="gs-btn gs-btn--light" href="#gs-packages">{{ 'Choose a gift'|trans }}</a>{% endif %}
+    </div>
+    {# The season, drawn: baubles and a ribboned gift in the house's gold and green. Decorative. #}
+    <svg class="gs-hero__art" viewBox="0 0 320 220" aria-hidden="true" focusable="false">
+      <path class="gs-a-string" d="M70 0v46M150 0v28M240 0v58M292 0v22"/>
+      <circle class="gs-a-gold" cx="70" cy="62" r="18"/><rect class="gs-a-cap" x="64" y="40" width="12" height="7" rx="2"/>
+      <circle class="gs-a-wash" cx="150" cy="40" r="12"/><rect class="gs-a-cap" x="146" y="25" width="8" height="5" rx="1.5"/>
+      <circle class="gs-a-gold" cx="240" cy="76" r="20"/><rect class="gs-a-cap" x="234" y="52" width="12" height="7" rx="2"/>
+      <circle class="gs-a-wash" cx="292" cy="32" r="10"/>
+      <rect class="gs-a-box" x="150" y="128" width="104" height="80" rx="8"/>
+      <rect class="gs-a-lid" x="142" y="112" width="120" height="24" rx="6"/>
+      <rect class="gs-a-ribbon" x="194" y="112" width="16" height="96"/>
+      <path class="gs-a-bow" d="M202 112c-18-22-44-14-34 0zM202 112c18-22 44-14 34 0z"/>
+      <circle class="gs-a-dot" cx="40" cy="150" r="3"/><circle class="gs-a-dot" cx="110" cy="190" r="2.5"/><circle class="gs-a-dot" cx="290" cy="150" r="3"/><circle class="gs-a-dot" cx="20" cy="96" r="2"/>
+    </svg>
+  </header>
+
+  {% if not _give %}
+    <p class="gs-note gs-note--wide" role="status">{{ 'Giving is not open on this page yet. Please check back soon.'|trans }}</p>
+  {% else %}
+
+  <form class="gs-form" id="gs" method="post" action="/giving" novalidate data-gs
+        data-pct="{{ shop.handling_pct }}" data-min="{{ min_naira }}" data-max="{{ max_naira }}"
+        data-fee-pct="{{ fee.schedule.pct }}" data-fee-flat="{{ fee.schedule.flat }}" data-fee-from="{{ fee.schedule.flat_from }}" data-fee-cap="{{ fee.schedule.cap }}"
+        data-w-give="{{ 'Give %a%'|trans }}" data-w-empty="{{ 'Basket empty'|trans }}" data-w-one="{{ '1 gift in your basket'|trans }}" data-w-many="{{ '%n% gifts in your basket'|trans }}" data-w-busy="{{ 'Opening the secure checkout…'|trans }}"
+        data-e-place="{{ 'Choose the community your gift should go to.'|trans }}"
+        data-e-empty="{{ 'Your basket is empty. Add a package, an item or a cash gift.'|trans }}"
+        data-e-email="{{ 'Enter your email for the receipt.'|trans }}"
+        data-e-min="{{ 'The smallest gift we can process is %m%.'|trans({'%m%': m.ngn(min_naira)}) }}"
+        data-e-max="{{ 'That is above our limit here. Contact us to arrange it.'|trans }}">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <input type="hidden" name="org" value="{{ org.slug }}">
+    <input type="hidden" name="campaign" value="{{ campaign.slug }}">
+
+    {% if error %}<p class="gs-err" role="alert">{{ error|trans }}</p>{% endif %}
+
+    {# ── 1 · WHERE ─────────────────────────────────────────────────────────── #}
+    {% if shop.places %}
+    <fieldset class="gs-sec" id="gs-place">
+      <legend class="gs-sec__h"><span class="gs-sec__n">1</span>{{ 'Where should your gift go?'|trans }}</legend>
+      <div class="gs-places">
+        {% for pl in shop.places %}
+          <label class="gs-place"><input type="radio" name="b[place]" value="{{ pl }}" required data-gs-place><span>{{ pl }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endif %}
+
+    {# ── 2 · PACKAGES ──────────────────────────────────────────────────────── #}
+    <section class="gs-sec" id="gs-packages" aria-labelledby="gs-packages-h">
+      <h2 class="gs-sec__h" id="gs-packages-h"><span class="gs-sec__n">2</span>{{ 'Christmas packages'|trans }}</h2>
+      {% if shop.handling_pct > 0 %}<p class="gs-sec__l">{{ 'Each price is the goods at market prices. %p%% is added for %w%.'|trans({'%p%': shop.handling_pct, '%w%': shop.handling_label|lower}) }}</p>{% endif %}
+      <ul class="gs-cards">
+        {% for pk in shop.packages %}
+        <li class="gs-card" data-gs-line data-kind="package" data-name="{{ pk.name }}" data-detail="{{ pk.contents }}" data-goods="{{ pk.goods }}">
+          <h3 class="gs-card__h" id="gs-pk-{{ pk.key }}">{{ pk.name }}</h3>
+          <p class="gs-card__c">{{ pk.contents|capitalize }}</p>
+          <p class="gs-card__p"><b>{{ m.ngn(pk.goods) }}</b>{% if pk.handling > 0 %} <span>+ {{ m.ngn(pk.handling) }} {{ 'delivery'|trans }}</span>{% endif %}</p>
+          {% include 'pages/giving/_stepper.twig' with {name: 'b[p][' ~ pk.key ~ ']', label: pk.name, labelled: 'gs-pk-' ~ pk.key, max: shop.max_count} only %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    {# ── 3 · SINGLE ITEMS ──────────────────────────────────────────────────── #}
+    <section class="gs-sec" id="gs-items" aria-labelledby="gs-items-h">
+      <h2 class="gs-sec__h" id="gs-items-h"><span class="gs-sec__n">3</span>{{ 'Or build your own basket'|trans }}</h2>
+      {% for g in shop.groups %}
+      <div class="gs-group">
+        <h3 class="gs-group__h">{{ g.name }}</h3>
+        <ul class="gs-items">
+          {% for it in g.items %}
+          <li class="gs-item" data-gs-line data-kind="item" data-name="{{ it.name }}" data-price="{{ it.price }}">
+            <div class="gs-item__t">
+              <span class="gs-item__n" id="gs-it-{{ it.key }}">{{ it.name }}</span>
+              <span class="gs-item__u">{{ m.ngn(it.price) }} {{ 'per'|trans }} {{ it.unit }}</span>
+            </div>
+            {% if it.sizes|length > 1 %}
+            <div class="gs-sizes" role="radiogroup" aria-labelledby="gs-it-{{ it.key }}">
+              {% for sz in it.sizes %}
+                <label class="gs-size"><input type="radio" name="b[z][{{ it.key }}]" value="{{ sz.q }}"{{ loop.first ? ' checked' }} data-gs-size data-label="{{ sz.label }}"><span>{{ sz.label }}<small>{{ m.ngn(sz.goods) }}</small></span></label>
+              {% endfor %}
+            </div>
+            {% else %}
+              <input type="hidden" name="b[z][{{ it.key }}]" value="{{ it.sizes[0].q }}" data-gs-size data-label="{{ it.sizes[0].label }}">
+              <span class="gs-item__one">{{ m.ngn(it.sizes[0].goods) }}</span>
+            {% endif %}
+            {% include 'pages/giving/_stepper.twig' with {name: 'b[n][' ~ it.key ~ ']', label: it.name, labelled: 'gs-it-' ~ it.key, max: shop.max_count} only %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </section>
+
+    {# ── 4 · CASH ──────────────────────────────────────────────────────────── #}
+    {% if shop.cash %}
+    <fieldset class="gs-sec" id="gs-cash">
+      <legend class="gs-sec__h"><span class="gs-sec__n">4</span>{{ 'Add a cash gift'|trans }}</legend>
+      <p class="gs-sec__l">{{ 'Optional. Cash carries no delivery charge.'|trans }}</p>
+      <div class="gs-chips">
+        <label class="gs-chip"><input type="radio" name="b[cash_pick]" value="" checked data-gs-cash><span>{{ 'None'|trans }}</span></label>
+        {% for c in shop.cash %}
+          <label class="gs-chip"><input type="radio" name="b[cash_pick]" value="{{ c.naira }}" data-gs-cash data-name="{{ c.name }}"><span><b>{{ m.ngn(c.naira) }}</b>{% if c.name %}<small>{{ c.name }}</small>{% endif %}</span></label>
+        {% endfor %}
+      </div>
+      <label class="gs-flab" for="gsOther">{{ 'Or another amount'|trans }}</label>
+      <input class="gs-input" id="gsOther" type="text" name="b[cash_other]" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="₦" data-gs-other>
+    </fieldset>
+    {% endif %}
+
+    {# ── THE BASKET AND PAYING ─────────────────────────────────────────────── #}
+    <section class="gs-sec gs-basket" id="gs-basket" aria-labelledby="gs-basket-h">
+      <h2 class="gs-sec__h" id="gs-basket-h">{{ 'Your basket'|trans }}</h2>
+      <ul class="gs-lines" data-gs-lines aria-live="polite">
+        <li class="gs-lines__none" data-gs-none>{{ 'Nothing yet. Add a package, an item or a cash gift above.'|trans }}</li>
+      </ul>
+      <dl class="gs-sum" data-gs-sum hidden>
+        <div><dt>{{ 'Goods'|trans }}</dt><dd data-gs-goods>₦0</dd></div>
+        <div data-gs-h-row><dt>{{ shop.handling_label }} ({{ shop.handling_pct }}%)</dt><dd data-gs-handling>₦0</dd></div>
+        <div data-gs-c-row><dt>{{ 'Cash gift'|trans }}</dt><dd data-gs-cashv>₦0</dd></div>
+        <div data-gs-f-row hidden><dt>{{ 'Processing cover'|trans }}</dt><dd data-gs-fee>₦0</dd></div>
+        {% if platform_tip.offered %}<div data-gs-t-row hidden><dt>{{ 'Gift to Africa GATES'|trans }}</dt><dd data-gs-tip>₦0</dd></div>{% endif %}
+        <div class="gs-sum__t"><dt>{{ 'Total today'|trans }}</dt><dd data-gs-total>₦0</dd></div>
+      </dl>
+      <noscript><p class="gs-note">{{ 'Your total is worked out on the next screen, before you pay.'|trans }}</p></noscript>
+
+      <div class="gs-field">
+        <label class="gs-flab" for="gsEmail">{{ 'Email'|trans }}</label>
+        <input class="gs-input" id="gsEmail" type="email" name="email" required autocomplete="email" inputmode="email" maxlength="190" aria-describedby="gsEmailHint">
+        <p class="gs-hint" id="gsEmailHint">{{ 'Your receipt and the delivery update come here.'|trans }}</p>
+      </div>
+      <div class="gs-field">
+        <label class="gs-flab" for="gsName">{{ 'Full name'|trans }} <span class="gs-opt">{{ 'optional'|trans }}</span></label>
+        <input class="gs-input" id="gsName" type="text" name="name" autocomplete="name" maxlength="120" aria-describedby="gsNameHint">
+        <p class="gs-hint" id="gsNameHint">{{ 'Let someone smile in your name. Leave blank to give quietly.'|trans }}</p>
+      </div>
+
+      {% if providers|length > 1 %}
+      <fieldset class="gs-field">
+        <legend class="gs-flab">{{ 'Pay with'|trans }}</legend>
+        {% for p in providers %}
+          <label class="gs-check"><input type="radio" name="provider" value="{{ p.id }}"{{ loop.first ? ' checked' }}><span>{{ p.label }}</span></label>
+        {% endfor %}
+      </fieldset>
+      {% else %}
+        <input type="hidden" name="provider" value="{{ providers[0].id }}">
+      {% endif %}
+
+      <label class="gs-check">
+        <input type="checkbox" name="cover_fees" value="1" data-gs-cover>
+        <span>{{ 'Add %c% to cover the payment processing fee, so the whole basket reaches the family.'|trans|replace({'%c%': '<b data-gs-cover-amt>₦0</b>'})|raw }}</span>
+      </label>
+
+      {% if platform_tip.offered %}
+      <fieldset class="gs-field">
+        <legend class="gs-flab">{{ 'Add a gift to Africa GATES?'|trans }}</legend>
+        <p class="gs-hint">{{ 'This never reduces what %o% receives.'|trans({'%o%': org.name}) }}</p>
+        <div class="gs-chips">
+          {% for pct in platform_tip.options %}
+            <label class="gs-chip"><input type="radio" name="platform_tip" value="{{ pct }}"{{ pct == 0 ? ' checked' }} data-gs-tipp><span>{{ pct == 0 ? 'No thanks'|trans : pct ~ '%' }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
+      <p class="gs-err" data-gs-err role="alert" hidden></p>
+      <button type="submit" class="gs-btn gs-btn--go" data-gs-go>{{ 'Give'|trans }}</button>
+
+      <ul class="gs-fine">
+        <li>{{ 'You pay on the gateway’s secure page, and a receipt comes by email with your gift list.'|trans }}</li>
+        <li>{{ shop.prices_checked
+              ? 'Prices were checked at local markets on %d%.'|trans({'%d%': shop.prices_checked|date('j F Y')})
+              : 'Prices are estimates and are being checked at local markets.'|trans }}{% if shop.price_note %} {{ shop.price_note }}{% endif %}</li>
+        {% if shortfall_text %}<li>{{ 'If the appeal falls short: %s%.'|trans({'%s%': shortfall_text|lower}) }}</li>{% endif %}
+        <li>{{ 'A donation buys no votes and changes no score.'|trans }} <a href="/integrity">{{ 'How that is kept true'|trans }}</a></li>
+      </ul>
+    </section>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{# On a phone the total and a way to the basket stay in reach while the donor scrolls. #}
+{% block bottom_bar %}
+  {% if _give %}
+  <div class="gs-bar" data-bottom-ui role="region" aria-label="{{ 'Your basket'|trans }}">
+    <span class="gs-bar__sum"><b data-gs-total>₦0</b><span data-gs-count>{{ 'Basket empty'|trans }}</span></span>
+    <a class="gs-btn gs-btn--go" href="#gs-basket">{{ 'Review and give'|trans }}</a>
+  </div>
+  {% endif %}
+{% endblock %}
+
+{% block foot_scripts %}<script defer src="{{ asset('/assets/js/gift-shop.js') }}" data-nav="rerun"></script>{% endblock %}

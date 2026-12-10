@@ -1,6 +1,7 @@
 {#- Gift thank-you · Giving. Sender: CheckoutMailer::receipt (gift).
     Variables: first_name, amount, to_name, impact_line, reference, stop_url (monthly only),
-    progress (null or {raised, goal, pct, caption}), campaign_url.
+    progress (null or {raised, goal, pct, caption}), campaign_url,
+    basket (rows from GiftShop::receiptRows, [] for an ordinary gift), basket_place.
     Design: Email Templates.dc.html → "Gift", corrected to the live site (owner, 19 Oct 2026):
     the progress bar is drawn only above the low-data thresholds (DisplayThreshold, the same
     rules as the campaign page), and "fees covered by you" is not a line this receipt can
@@ -17,7 +18,8 @@
 {{ b.h1("Thank you, #{first_name}") }}
 {{ b.p("Your #{amount} is now with #{to_name}. #{impact_line}") }}
 {% if progress %}{{ b.progress(progress.raised, "of #{progress.goal}", progress.caption, progress.pct ~ '%') }}{% endif %}
-{{ b.receipt([[stop_url ? 'Gift · monthly' : 'Gift', amount]], amount) }}
+{% if basket %}{% if basket_place %}{{ b.p("Your gifts go to families in #{basket_place}. #{to_name} buys, packs and delivers them.") }}{% endif %}
+{{ b.receipt(basket, amount) }}{% else %}{{ b.receipt([[stop_url ? 'Gift · monthly' : 'Gift', amount]], amount) }}{% endif %}
 {{ b.ref('Receipt reference', reference) }}
 {% if stop_url %}{{ b.warn("This is a monthly gift of #{amount}, and you can stop it at any time — no sign-in needed. Keep this email; the link stays valid.", 'Monthly') }}
 {{ b.link('Stop my monthly gift', stop_url) }}{% endif %}
