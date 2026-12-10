@@ -72,13 +72,12 @@
     <p class="gs-note gs-note--wide" role="status">{{ 'Giving is not open on this page yet. Please check back soon.'|trans }}</p>
   {% else %}
 
-  <form class="gs-form" id="gs" method="post" action="/giving" novalidate data-gs
+  <form class="gs-form" id="gs" method="post" action="/giving" novalidate data-ag-validate data-gs
         data-pct="{{ shop.handling_pct }}" data-min="{{ min_naira }}" data-max="{{ max_naira }}"
         data-fee-pct="{{ fee.schedule.pct }}" data-fee-flat="{{ fee.schedule.flat }}" data-fee-from="{{ fee.schedule.flat_from }}" data-fee-cap="{{ fee.schedule.cap }}"
         data-w-give="{{ 'Give %a%'|trans }}" data-w-empty="{{ 'Basket empty'|trans }}" data-w-one="{{ '1 gift in your basket'|trans }}" data-w-many="{{ '%n% gifts in your basket'|trans }}" data-w-busy="{{ 'Opening the secure checkout…'|trans }}"
         data-e-place="{{ 'Choose the community your gift should go to.'|trans }}"
         data-e-empty="{{ 'Your basket is empty. Add a package, an item or a cash gift.'|trans }}"
-        data-e-email="{{ 'Enter your email for the receipt.'|trans }}"
         data-e-min="{{ 'The smallest gift we can process is %m%.'|trans({'%m%': m.ngn(min_naira)}) }}"
         data-e-max="{{ 'That is above our limit here. Contact us to arrange it.'|trans }}">
     <input type="hidden" name="_token" value="{{ csrf_token }}">

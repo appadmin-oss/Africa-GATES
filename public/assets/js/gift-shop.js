@@ -125,20 +125,26 @@
   f.addEventListener('submit', function (e) {
     var b = paint();
     var place = f.querySelector('[data-gs-place]');
-    var email = f.querySelector('input[name=email]');
     var bad = '', focus = null;
     if (place && !f.querySelector('[data-gs-place]:checked')) { bad = f.getAttribute('data-e-place'); focus = place; }
     else if (b.count === 0) { bad = f.getAttribute('data-e-empty'); focus = f.querySelector('#gs-packages [data-gs-inc]'); }
     else if (b.total < min) { bad = f.getAttribute('data-e-min'); }
     else if (b.total > max) { bad = f.getAttribute('data-e-max'); }
-    else if (email && !/^\S+@\S+\.\S+$/.test(email.value.trim())) { bad = f.getAttribute('data-e-email'); focus = email; }
+    // The address is the site validator's (form-validate.js, `data-ag-validate`): one
+    // message, drawn where every other form on the site draws it.
     if (bad) {
       e.preventDefault();
       say(bad);
       if (focus) focus.focus();
       return;
     }
-    all('[data-gs-go]', function (btn) { btn.disabled = true; btn.textContent = f.getAttribute('data-w-busy'); });
+    // Only once every handler has had its say: the validator may still refuse the address,
+    // and a button left reading "Opening the secure checkout…" on a form that did not
+    // post is a dead page.
+    setTimeout(function () {
+      if (e.defaultPrevented) return;
+      all('[data-gs-go]', function (btn) { btn.disabled = true; btn.textContent = f.getAttribute('data-w-busy'); });
+    }, 0);
   });
 
   // Back from the gateway restores this page from the back-forward cache with the button

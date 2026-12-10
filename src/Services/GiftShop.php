@@ -135,6 +135,28 @@ final class GiftShop
     /** The setting naming the appeal `/love-exchange/christmas` opens: "org-slug/appeal-slug". */
     public const FEATURED = 'gift_shop_featured';
 
+    /** The raw "org-slug/appeal-slug" staff named, or ''. The only reader of the key. */
+    public static function featured(): string
+    {
+        try {
+            return trim((string) \Illuminate\Database\Capsule\Manager::table('gates_settings')
+                ->where('key_name', self::FEATURED)->value('value'));
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /** Name the featured appeal, or clear it with ''. The only writer of the key. */
+    public static function feature(string $orgSlug, string $campaignSlug): void
+    {
+        $t = \Illuminate\Database\Capsule\Manager::table('gates_settings');
+        if ($orgSlug === '' || $campaignSlug === '') {
+            $t->where('key_name', self::FEATURED)->delete();
+            return;
+        }
+        $t->updateOrInsert(['key_name' => self::FEATURED], ['value' => $orgSlug . '/' . $campaignSlug]);
+    }
+
     /**
      * Where the short link goes: the featured appeal's own page, or null.
      *
@@ -146,12 +168,7 @@ final class GiftShop
      */
     public static function featuredUrl(): ?string
     {
-        try {
-            $v = trim((string) \Illuminate\Database\Capsule\Manager::table('gates_settings')
-                ->where('key_name', self::FEATURED)->value('value'));
-        } catch (\Throwable) {
-            return null;
-        }
+        $v = self::featured();
         if (!preg_match('~^([a-z0-9][a-z0-9-]{1,118})/([a-z0-9][a-z0-9-]{1,118})$~', $v, $m)) return null;
         $org = PartnerOrg::bySlug($m[1]);
         if (!$org) return null;
@@ -192,11 +209,8 @@ final class GiftShop
     {
         $err = [];
         $text = static fn ($v, int $max): string => mb_substr(trim(preg_replace('/\s+/u', ' ', (string) $v) ?? ''), 0, $max);
-        $key  = static function ($v): string {
-            $k = strtolower(trim((string) $v));
-            $k = preg_replace('/[^a-z0-9]+/', '-', $k) ?? '';
-            return substr(trim($k, '-'), 0, 40);
-        };
+        // Slug::make folds accents rather than deleting them, so "Garrí" keys as "garri".
+        $key  = static fn ($v): string => \AfricaGates\Support\Slug::make((string) $v, 40);
 
         $groups = [];
         foreach (array_slice(array_values((array) ($in['groups'] ?? [])), 0, 12) as $g) {

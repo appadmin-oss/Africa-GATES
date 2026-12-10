@@ -14,6 +14,10 @@
 .gs-hero{ position:relative; overflow:hidden; margin:0 -16px 24px; padding:28px 20px 32px; background:var(--ag-green-deep); color:var(--ag-surface) }
 .gs-hero__in{ position:relative; z-index:1; max-width:1180px; margin:0 auto; display:flex; flex-direction:column; align-items:flex-start; gap:10px }
 .gs-hero__k{ margin:0; padding:4px 12px; border-radius:var(--ag-r-pill); background:var(--ag-gold); color:var(--ag-ink); font-size:var(--ag-fs-13); font-weight:700 }
+/* Gold does not change at night and ink does (it turns light), so the kicker keeps a dark
+   word on its gold by reading the night surface, which is dark. */
+@media (prefers-color-scheme:dark){ :root:where(:not(.ag-light):not(.ag-sepia)) .gs-hero__k{ color:var(--ag-surface) } }
+:root:where(.ag-dark) .gs-hero__k{ color:var(--ag-surface) }
 .gs-hero__h{ margin:0; max-width:15ch; font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-32); line-height:1.1; text-wrap:balance }
 .gs-hero__l{ margin:0; max-width:34ch; font-size:var(--ag-fs-17); line-height:1.5 }
 .gs-hero__by{ margin:0; font-size:var(--ag-fs-14); color:var(--ag-surface); opacity:.85 }

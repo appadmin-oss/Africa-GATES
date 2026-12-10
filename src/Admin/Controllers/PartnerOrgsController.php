@@ -146,7 +146,7 @@ final class PartnerOrgsController
             'may_decide'  => $this->mayDecide(),
             'campaigns'   => $this->campaignRows($id),
             'camp_states' => OrgCampaign::STATUSES,
-            'shop_featured' => (string) (DB::table('gates_settings')->where('key_name', GiftShop::FEATURED)->value('value') ?? ''),
+            'shop_featured' => GiftShop::featured(),
             'shortfall'   => OrgCampaign::SHORTFALL,
         ]);
     }
@@ -247,11 +247,11 @@ final class PartnerOrgsController
                 $_SESSION['flash_error'] = 'Add a gift shop to this appeal before featuring it.';
                 return $this->back($res, $to);
             }
-            DB::table('gates_settings')->updateOrInsert(['key_name' => GiftShop::FEATURED], ['value' => $org->slug . '/' . $c->slug]);
+            GiftShop::feature((string) $org->slug, (string) $c->slug);
             $this->audit->record($this->adminId(), 'campaign.shop_feature', 'campaign', $id);
             $_SESSION['flash_ok'] = '/love-exchange/christmas now opens this appeal' . (OrgCampaign::isOpen($c) ? '.' : ' — once it is published and inside its dates.');
         } elseif ($do === 'unfeature') {
-            DB::table('gates_settings')->where('key_name', GiftShop::FEATURED)->delete();
+            GiftShop::feature('', '');
             $this->audit->record($this->adminId(), 'campaign.shop_unfeature', 'campaign', $id);
             $_SESSION['flash_ok'] = '/love-exchange/christmas now opens the Love Exchange page.';
         }
