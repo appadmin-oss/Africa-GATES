@@ -76,6 +76,13 @@ final class AdminPagesRenderTest extends TestCase
         // And a product, so its stock ledger (/admin/shop/products/{id}/stock) renders too.
         DB::table('gates_products')->insert(['slug' => 'render-tee', 'name' => 'Tee', 'price_naira' => 9000,
             'stock' => 4, 'is_active' => 1]);
+        // A partner's appeal carrying a gift shop, so its price editor
+        // (/admin/partner-orgs/appeal/{id}/shop) renders one rather than raising the ceiling.
+        $po = DB::table('gates_partner_orgs')->insertGetId(['slug' => 'render-partner', 'name' => 'Render Partner',
+            'status' => 'approved', 'platform_fee_bps' => 0]);
+        DB::table('gates_org_campaigns')->insert(['org_id' => $po, 'slug' => 'christmas', 'title' => 'Render Christmas',
+            'target_naira' => 100000, 'shortfall_policy' => 'same_purpose', 'status' => 'live', 'created_at' => date('Y-m-d H:i:s'),
+            'gift_shop_json' => json_encode(\AfricaGates\Services\GiftShop::loveExchangeChristmas())]);
         // An announcement card, so /admin/announcements/{id} and its preview render one.
         if (\AfricaGates\Services\Announcements\Announcements::ready()) {
             \AfricaGates\Services\Announcements\Announcements::save(['title' => 'Voting closes on Friday', 'line' => 'Two days to back your people.',
@@ -131,6 +138,8 @@ final class AdminPagesRenderTest extends TestCase
         if ($segment === 'event' || $segment === 'events') return DB::table('gates_site_events')->orderBy('id')->limit(3)->pluck('id')->all();
         // /admin/ads/{id} is a CAMPAIGN; gates_ads holds the ads inside one.
         if ($segment === 'ads') return DB::table('gates_ad_campaigns')->orderBy('id')->limit(3)->pluck('id')->all();
+        // /admin/partner-orgs/appeal/{id}/… is a partner's appeal.
+        if ($segment === 'appeal') return DB::table('gates_org_campaigns')->orderBy('id')->limit(3)->pluck('id')->all();
         $base = str_replace('-', '_', $segment);
         foreach (['gates_' . $base, 'gates_' . rtrim($base, 's'), 'gates_' . $base . 's'] as $t) {
             try {

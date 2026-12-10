@@ -1,0 +1,97 @@
+{% extends "admin/layout.twig" %}
+
+{# An appeal's gift shop: item prices, the delivery share, where gifts go, and the AI price
+   check. The check only SUGGESTS — each price is taken by a person ticking it and saving,
+   and the server takes the figure it proposed, not one posted beside the tick. #}
+
+{% block topbar_eyebrow %}<small>Gift shop · {{ org.name }}</small>{% endblock %}
+{% block topbar_title %}{{ campaign.title }}{% endblock %}
+{% block topbar_actions %}
+  <a class="ad-btn ad-btn--sm" href="/admin/partner-orgs/{{ org.id }}">← {{ org.name }}</a>
+  <a class="ad-btn ad-btn--sm" href="/giving/{{ org.slug }}/{{ campaign.slug }}" target="_blank" rel="noopener">View shop</a>
+{% endblock %}
+
+{% block content %}
+
+<div class="ad-card u-mb16">
+  <div class="ad-card__head"><div class="ad-card__title">Check prices with AI
+    <small>paste what coordinators saw in the market</small></div></div>
+  <div class="ad-card__body">
+    {% if not ai_on %}
+      <p class="u-c-ink3 u-m0">No AI provider is set up, so the price check cannot run. Edit the prices below by hand, or add a key under Settings.</p>
+    {% else %}
+      <form method="post" action="/admin/partner-orgs/appeal/{{ campaign.id }}/shop">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <label for="gsNotes">Market notes</label>
+        <textarea id="gsNotes" name="notes" rows="6" maxlength="6000"
+                  placeholder="Rice 50kg bag 78,000 at Ikotun. Palm oil 5 litres 9,500…">{{ notes }}</textarea>
+        <p class="u-fs12 u-c-ink3">The notes and the item list go to the AI provider. Suggestions appear in the table below; nothing changes until you tick and save.</p>
+        <button class="ad-btn ad-btn--sm" type="submit" name="do" value="suggest">Suggest prices</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<form method="post" action="/admin/partner-orgs/appeal/{{ campaign.id }}/shop">
+  <input type="hidden" name="_token" value="{{ csrf_token }}">
+
+  <div class="ad-card u-mb16">
+    <div class="ad-card__head"><div class="ad-card__title">Item prices
+      <small>market price for one unit; packages add up from these</small></div></div>
+    <div class="ad-card__body">
+      <div class="ad-table-wrap">
+        <table class="ad-table">
+          <caption class="sr-only">Gift shop items and their prices</caption>
+          <thead><tr>
+            <th scope="col">Item</th><th scope="col">Per</th><th scope="col">Price (₦)</th>
+            {% if suggest %}<th scope="col">Suggested</th>{% endif %}
+          </tr></thead>
+          <tbody>
+          {% for it in shop.items %}
+            {% set sg = suggest[it.key]|default(null) %}
+            <tr>
+              <td><label for="gsP{{ loop.index }}"><strong>{{ it.name }}</strong></label></td>
+              <td>{{ it.unit ?: 'unit' }}</td>
+              <td><input class="u-code" id="gsP{{ loop.index }}" name="price[{{ it.key }}]" value="{{ it.price }}" inputmode="numeric" maxlength="9" required></td>
+              {% if suggest %}
+                <td>
+                  {% if sg %}
+                    <label><input type="checkbox" name="take[{{ it.key }}]" value="1">
+                      Take <span class="u-code">₦{{ sg.price|number_format }}</span>
+                      ({{ sg.change > 0 ? '+' : '' }}{{ sg.change }}%)</label>
+                    {% if sg.flag %}<div class="u-fs12 u-c-red">More than {{ swing_pct }}% from today’s price — check the unit before taking it.</div>{% endif %}
+                    {% if sg.source %}<div class="u-fs12 u-c-ink3">From the notes: “{{ sg.source }}”</div>{% endif %}
+                  {% else %}<span class="u-c-ink3">—</span>{% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="ad-card u-mb16">
+    <div class="ad-card__head"><div class="ad-card__title">Delivery and places</div></div>
+    <div class="ad-card__body">
+      <label for="gsPct">Buying, packing and delivery (% of the goods)</label>
+      <input id="gsPct" name="handling_pct" type="number" min="0" max="30" value="{{ shop.handling_pct }}" required>
+      <label class="u-mt12 u-d-block" for="gsChecked">Prices checked on</label>
+      <input id="gsChecked" name="prices_checked" type="date" value="{{ shop.prices_checked }}">
+      <p class="u-fs12 u-c-ink3">Leave empty while prices are estimates; the page says so to donors.</p>
+      <label class="u-mt12 u-d-block" for="gsPlaces">Communities, one per line</label>
+      <textarea id="gsPlaces" name="places" rows="3" required>{{ shop.places|join("\n") }}</textarea>
+      <label class="u-mt12 u-d-block"><input type="checkbox" name="on" value="1"{{ shop.on ? ' checked' }}> The shop is open to donors</label>
+    </div>
+  </div>
+
+  {% if may_decide %}
+    <button class="ad-btn ad-btn--primary" type="submit" name="do" value="save"
+            data-confirm="Save these prices? Every package price on the public page changes with them, from the next visit.">Save prices</button>
+  {% else %}
+    <p class="u-c-ink3">Only an admin can change what an appeal sells.</p>
+  {% endif %}
+</form>
+
+{% endblock %}

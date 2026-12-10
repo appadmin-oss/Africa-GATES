@@ -4814,6 +4814,7 @@ return function(App $app) {
         // The appeal's gift shop (Services\GiftShop): put the catalogue on, take it off, or make
         // it the one /love-exchange/christmas opens. Same gate as publishing: it decides what a
         // donor is charged for.
+        $a->get ('/partner-orgs/appeal/{id:[0-9]+}/shop',    $P.':giftShopEdit');
         $a->post('/partner-orgs/appeal/{id:[0-9]+}/shop',    $P.':giftShop');
 
         $a->get('/partners',                     AdminPartnersController::class.':index');

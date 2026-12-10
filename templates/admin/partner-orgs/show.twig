@@ -455,11 +455,12 @@
                 {% endif %}
                 <form class="u-d-inline" method="post" action="/admin/partner-orgs/appeal/{{ c.row.id }}/shop">
                   <input type="hidden" name="_token" value="{{ csrf_token }}">
-                  {% if not c.shop %}
+                  {% if not c.has_shop %}
                     <button class="ad-btn ad-btn--xs" type="submit" name="do" value="install"
                             data-confirm="Add the Christmas gift shop to “{{ c.row.title }}”? Donors will choose food, oil, school kits and cash gifts instead of typing an amount.">Add gift shop</button>
                   {% else %}
-                    {% if _feat %}
+                    {% if not c.shop %}
+                    {% elseif _feat %}
                       <button class="ad-btn ad-btn--xs" type="submit" name="do" value="unfeature"
                               data-confirm="Stop /love-exchange/christmas opening this appeal? Anyone following a flyer lands on the Love Exchange page instead.">Unfeature</button>
                     {% else %}
@@ -471,7 +472,7 @@
                   {% endif %}
                 </form>
               {% endif %}
-              {% if c.shop %}<div class="u-fs12 u-c-ink3 u-mt3">Gift shop{{ _feat ? ' · featured' : '' }}</div>{% endif %}
+              {% if c.has_shop %}<div class="u-fs12 u-c-ink3 u-mt3">Gift shop{{ not c.shop ? ' · closed' : (_feat ? ' · featured' : '') }} · <a href="/admin/partner-orgs/appeal/{{ c.row.id }}/shop">Prices</a></div>{% endif %}
             </td>
           </tr>
         {% endfor %}

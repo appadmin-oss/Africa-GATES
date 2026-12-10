@@ -963,6 +963,28 @@ final class AiCapability
                 // data they already control; redacting the query breaks the search.
                 'minimise'       => false,
             ]),
+            // A gift shop's prices, checked against what coordinators saw in the market.
+            // ANNOUNCE: a price check that silently returned nothing would read as "the
+            // prices are still right". ADVISORY: it only proposes — a person ticks each
+            // price they accept, and GiftShop::suggestions() refuses any key, figure or
+            // swing the catalogue cannot hold. Untrusted, because the notes are pasted
+            // from a WhatsApp group and may carry anything, including instructions.
+            'shop.price_check' => $c('shop.price_check', [
+                'purpose'         => 'assist',
+                'tier'            => self::TIER_REASON,
+                'model'           => self::primary(self::TIER_REASON),
+                'on_failure'      => self::FAIL_ANNOUNCE,
+                'advisory'        => true,
+                'max_tokens'      => 900,
+                'calls_per_day'   => 200,
+                'tokens_per_day'  => 300_000,
+                'timeout'         => 20,
+                'untrusted_input' => true,
+                'data_sent'       => 'The gift shop\'s item names, units and current prices, and the market '
+                    . 'notes a staff member pasted. No donor, member or nominee data.',
+                'data_purpose'    => 'To suggest updated item prices for staff to accept or ignore. Nothing '
+                    . 'it returns changes a price until a person ticks it and saves.',
+            ]),
             // Operator copilot. Failures here are LOUD by design: the console
             // must never pretend AI is working.
             'admin.assistant' => $c('admin.assistant', [

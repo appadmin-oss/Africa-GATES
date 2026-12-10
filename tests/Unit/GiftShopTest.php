@@ -164,4 +164,59 @@ final class GiftShopTest extends TestCase
         $this->assertTrue($twice['ok'], implode(' ', $twice['errors']));
         $this->assertSame($once, $twice['shop']);
     }
+
+    /**
+     * The model's answer is cut to what the catalogue can hold. Each refusal is a way a
+     * model's reply goes wrong in practice: an item that is not ours, a price for the bag
+     * rather than the kilogram, a figure that is not a whole number, a repeat.
+     */
+    public function test_a_price_suggestion_is_only_what_the_catalogue_can_hold(): void
+    {
+        $shop = $this->shop();
+        $out = GiftShop::suggestions($shop, ['prices' => [
+            ['key' => 'rice', 'price' => 1600, 'source' => 'Rice 50kg bag 80,000'],
+            ['key' => 'rice', 'price' => 9999],                    // a second answer for one item
+            ['key' => 'caviar', 'price' => 50000],                 // not in the shop
+            ['key' => 'garri', 'price' => 600],                    // unchanged
+            ['key' => 'beans', 'price' => 'two thousand'],         // not a number
+            ['key' => 'spaghetti', 'price' => 2100.5],             // not whole naira
+            ['key' => 'semovita', 'price' => 0],                   // not a price
+            ['key' => 'chicken', 'price' => 65000],                // a 10kg carton read as 1kg
+        ]]);
+        $by = array_column($out, null, 'key');
+        $this->assertSame(['rice', 'chicken'], array_keys($by));
+        $this->assertSame(1600, $by['rice']['price']);
+        $this->assertSame(1500, $by['rice']['was']);
+        $this->assertSame(7, $by['rice']['change']);
+        $this->assertFalse($by['rice']['flag']);
+        $this->assertTrue($by['chicken']['flag'], 'a tenfold jump is flagged for a second look');
+    }
+
+    /** No AI provider: the check says so, and nothing about the shop changes. */
+    public function test_a_price_check_with_no_provider_changes_nothing_and_says_so(): void
+    {
+        $ai = new \AfricaGates\Services\AiService(null, null, null, null);
+        $r  = GiftShop::priceCheck($ai, $this->shop(), 'Rice 50kg bag 80,000');
+        $this->assertFalse($r['ok']);
+        $this->assertSame([], $r['suggestions']);
+        $this->assertStringContainsString('Prices are unchanged', $r['error']);
+        $this->assertFalse(GiftShop::priceCheck($ai, $this->shop(), '  ')['ok']);
+    }
+
+    /** The editor cannot save a shop the checkout could not price. */
+    public function test_an_edit_goes_back_through_the_same_rules(): void
+    {
+        $shop = $this->shop();
+        $ok = GiftShop::edit($shop, ['price' => ['rice' => '1,600'], 'handling_pct' => '12', 'places' => "Alimosho\nIlorin South\n", 'on' => '1']);
+        $this->assertTrue($ok['ok'], implode(' ', $ok['errors']));
+        $this->assertSame(1600, $ok['shop']['items']['rice']['price']);
+        $this->assertSame(12, $ok['shop']['handling_pct']);
+        $this->assertSame(['Rice ₦1,500 → ₦1,600'], $ok['changed']);
+        $this->assertSame(5 * 1600 + 6500 + 2 * 1000, GiftShop::packageGoods($ok['shop'], $ok['shop']['packages']['christmas-joy']), 'a package follows its rice');
+
+        $this->assertFalse(GiftShop::edit($shop, ['price' => ['rice' => '0'], 'on' => '1'])['ok'], 'a zero price');
+        $this->assertFalse(GiftShop::edit($shop, ['places' => "  \n", 'on' => '1'])['ok'], 'nowhere to deliver');
+        $this->assertFalse(GiftShop::edit($shop, ['handling_pct' => '45', 'on' => '1'])['ok'], 'delivery above the ceiling');
+        $this->assertFalse(GiftShop::edit($shop, [])['shop']['on'], 'an unticked box switches the shop off');
+    }
 }

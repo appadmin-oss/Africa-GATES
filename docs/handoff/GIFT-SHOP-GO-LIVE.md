@@ -32,7 +32,16 @@ existing appeal checkout, with a receipt, as plan §0 already allows.
 - Optional fee cover and optional tip to Africa GATES, the same as every appeal.
 - A receipt itemising the basket, the community chosen, and any fee or tip added.
 
-## Before Christmas
+## Keeping prices right
 
-- Coordinators confirm the prices; until then the page says prices are estimates.
-- Editing prices in the console and the AI price check are the next release.
+On the appeal's row, **Prices** opens the editor:
+
+- Change any item's price; every package that contains it changes with it.
+- Set the delivery share (0–30%), the communities, and **Prices checked on** (leave it empty
+  while prices are estimates; the page tells donors so).
+- **Check prices with AI**: paste what coordinators saw in the market ("Rice 50kg bag 80,000 at
+  Ikotun"). The AI suggests a per-unit price for each item the notes mention, quoting the words it
+  used. A change of more than 50% is flagged, usually a bag read as a kilogram. Nothing changes
+  until an admin ticks a suggestion and saves, and the server takes its own suggested figure, not
+  one typed beside the tick. Every save and every check is in the audit log.
+- Needs an AI provider key under Settings; without one the editor still works by hand.

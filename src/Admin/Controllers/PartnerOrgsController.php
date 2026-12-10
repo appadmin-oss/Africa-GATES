@@ -158,7 +158,10 @@ final class PartnerOrgsController
         foreach (OrgCampaign::allFor($orgId) as $c) {
             $out[] = ['row' => $c, 'progress' => OrgCampaign::progress((int) $c->id),
                       'open' => OrgCampaign::isOpen($c),
-                      'shop' => GiftShop::of($c) !== null];
+                      // Open to donors, and — separately — has a catalogue at all, so a shop
+                      // switched off in its editor can still be reached, edited or removed.
+                      'shop' => GiftShop::of($c) !== null,
+                      'has_shop' => trim((string) ($c->gift_shop_json ?? '')) !== ''];
         }
         return $out;
     }
@@ -250,12 +253,79 @@ final class PartnerOrgsController
             GiftShop::feature((string) $org->slug, (string) $c->slug);
             $this->audit->record($this->adminId(), 'campaign.shop_feature', 'campaign', $id);
             $_SESSION['flash_ok'] = '/love-exchange/christmas now opens this appeal' . (OrgCampaign::isOpen($c) ? '.' : ' — once it is published and inside its dates.');
+        } elseif ($do === 'save' || $do === 'suggest') {
+            $shop = GiftShop::of($c) ?? GiftShop::normalise((array) json_decode((string) ($c->gift_shop_json ?? ''), true))['shop'];
+            if (($shop['items'] ?? []) === []) {
+                $_SESSION['flash_error'] = 'This appeal has no gift shop to edit.';
+                return $this->back($res, $to);
+            }
+            $b    = (array) $req->getParsedBody();
+            $edit = '/admin/partner-orgs/appeal/' . $id . '/shop';
+            $key  = 'gift_shop_suggest_' . $id;
+
+            if ($do === 'suggest') {
+                $r = GiftShop::priceCheck(\AfricaGates\Services\AiService::boot(), $shop, (string) ($b['notes'] ?? ''));
+                $_SESSION[$key] = $r['ok'] ? $r['suggestions'] : [];
+                $_SESSION['gift_shop_notes_' . $id] = mb_substr((string) ($b['notes'] ?? ''), 0, 6000);
+                if (!$r['ok']) $_SESSION['flash_error'] = $r['error'];
+                elseif ($r['suggestions'] === []) $_SESSION['flash_ok'] = 'The notes match the current prices, or name none of these items. Nothing to change.';
+                else $_SESSION['flash_ok'] = count($r['suggestions']) . ' suggested price' . (count($r['suggestions']) === 1 ? '' : 's') . '. Tick the ones to take, check them, then save.';
+                $this->audit->record($this->adminId(), 'campaign.shop_price_check', 'campaign', $id);
+                return $this->back($res, $edit);
+            }
+
+            // A ticked suggestion is taken from what the SERVER proposed and kept, never from
+            // a figure posted beside the tick.
+            $post = $b;
+            $sugg = [];
+            foreach ((array) ($_SESSION[$key] ?? []) as $sg) $sugg[(string) $sg['key']] = (int) $sg['price'];
+            $took = 0;
+            foreach (array_keys((array) ($b['take'] ?? [])) as $k) {
+                if (isset($sugg[(string) $k])) { $post['price'][(string) $k] = $sugg[(string) $k]; $took++; }
+            }
+            $r = GiftShop::edit($shop, $post);
+            if (!$r['ok']) {
+                $_SESSION['flash_error'] = 'Not saved. ' . implode(' ', $r['errors']);
+                return $this->back($res, $edit);
+            }
+            DB::table('gates_org_campaigns')->where('id', $id)->update(['gift_shop_json' => json_encode($r['shop'], JSON_UNESCAPED_UNICODE)]);
+            unset($_SESSION[$key]);
+            $this->audit->record($this->adminId(), 'campaign.shop_save', 'campaign', $id,
+                ['changed' => $r['changed'], 'from_price_check' => $took]);
+            $_SESSION['flash_ok'] = $r['changed'] === [] ? 'Saved. No price changed.' : 'Saved. ' . implode('; ', $r['changed']) . '.';
+            return $this->back($res, $edit);
         } elseif ($do === 'unfeature') {
             GiftShop::feature('', '');
             $this->audit->record($this->adminId(), 'campaign.shop_unfeature', 'campaign', $id);
             $_SESSION['flash_ok'] = '/love-exchange/christmas now opens the Love Exchange page.';
         }
         return $this->back($res, $to);
+    }
+
+    /** The gift shop's editor: prices, delivery, places, and the AI price check. */
+    public function giftShopEdit(Request $req, Response $res, array $args = []): Response
+    {
+        $id = (int) ($args['id'] ?? 0);
+        $c  = OrgCampaign::find($id);
+        $shop = $c ? GiftShop::normalise((array) json_decode((string) ($c->gift_shop_json ?? ''), true))['shop'] : null;
+        if (!$c || ($shop['items'] ?? []) === []) return $this->back($res, '/admin/partner-orgs' . ($c ? '/' . (int) $c->org_id : ''));
+        $org = PartnerOrg::find((int) $c->org_id);
+        $sugg = [];
+        foreach ((array) ($_SESSION['gift_shop_suggest_' . $id] ?? []) as $sg) $sugg[(string) $sg['key']] = $sg;
+
+        return $this->view->render($res, 'admin/partner-orgs/gift-shop.twig', [
+            'page_title' => 'Gift shop — ' . $c->title . ' — Admin',
+            'admin_page' => 'partner-orgs',
+            'org'        => $org,
+            'campaign'   => $c,
+            'shop'       => $shop,
+            'view'       => GiftShop::view($shop),
+            'suggest'    => $sugg,
+            'notes'      => (string) ($_SESSION['gift_shop_notes_' . $id] ?? ''),
+            'swing_pct'  => GiftShop::SWING_PCT,
+            'may_decide' => $this->mayDecide(),
+            'ai_on'      => \AfricaGates\Services\AiService::boot()->configured(),
+        ]);
     }
 
     // ──────────────────────────────── create ────────────────────────────────

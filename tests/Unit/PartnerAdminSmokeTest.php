@@ -278,4 +278,50 @@ class PartnerAdminSmokeTest extends TestCase
         $post('install');
         $this->assertNull(DB::table('gates_org_campaigns')->where('id', $cid)->value('gift_shop_json'), 'only an admin decides what an appeal sells');
     }
+
+    /**
+     * The editor draws the shop's prices and a suggestion beside them; a ticked suggestion
+     * is taken at the figure the SERVER proposed, never one posted beside the tick; and an
+     * untaken suggestion changes nothing.
+     */
+    public function test_a_ticked_price_suggestion_is_taken_at_the_servers_figure(): void
+    {
+        $this->asAdmin();
+        $orgId = $this->seed(['status' => PartnerOrg::STATUS_APPROVED]);
+        $shop  = \AfricaGates\Services\GiftShop::normalise(\AfricaGates\Services\GiftShop::loveExchangeChristmas())['shop'];
+        $cid   = (int) DB::table('gates_org_campaigns')->insertGetId([
+            'org_id' => $orgId, 'slug' => 'christmas', 'title' => 'Christmas', 'target_naira' => 1000000,
+            'shortfall_policy' => 'same_purpose', 'status' => 'live', 'created_at' => date('Y-m-d H:i:s'),
+            'gift_shop_json' => json_encode($shop),
+        ]);
+        $_SESSION['gift_shop_suggest_' . $cid] = \AfricaGates\Services\GiftShop::suggestions($shop, ['prices' => [
+            ['key' => 'rice', 'price' => 1600, 'source' => 'Rice 50kg 80,000'],
+            ['key' => 'beans', 'price' => 2400],
+        ]]);
+
+        $html = (string) $this->ctrl()->giftShopEdit((new ServerRequestFactory())->createServerRequest('GET', '/'), new Response(), ['id' => $cid])->getBody();
+        $this->assertStringContainsString('name="price[rice]" value="1500"', $html);
+        $this->assertStringContainsString('name="take[rice]"', $html);
+        $this->assertStringContainsString('Rice 50kg 80,000', $html);
+
+        $prices = [];
+        foreach ($shop['items'] as $k => $it) $prices[$k] = (string) $it['price'];
+        $prices['rice'] = '1';                       // a figure posted beside the tick
+        $req = (new ServerRequestFactory())->createServerRequest('POST', '/')->withParsedBody([
+            'do' => 'save', 'price' => $prices, 'take' => ['rice' => '1'],
+            'handling_pct' => '10', 'places' => "Alimosho\nIlorin South", 'on' => '1',
+        ]);
+        $this->ctrl()->giftShop($req, new Response(), ['id' => $cid]);
+
+        $saved = \AfricaGates\Services\GiftShop::of(\AfricaGates\Services\OrgCampaign::find($cid));
+        $this->assertSame(1600, $saved['items']['rice']['price'], 'the server took its own suggestion');
+        $this->assertSame(2000, $saved['items']['beans']['price'], 'an untaken suggestion changes nothing');
+        $this->assertArrayNotHasKey('gift_shop_suggest_' . $cid, $_SESSION, 'a used set of suggestions is spent');
+
+        $this->asAdmin('editor');
+        $prices['rice'] = '9000';
+        $this->ctrl()->giftShop((new ServerRequestFactory())->createServerRequest('POST', '/')->withParsedBody([
+            'do' => 'save', 'price' => $prices, 'handling_pct' => '10', 'places' => 'Alimosho', 'on' => '1']), new Response(), ['id' => $cid]);
+        $this->assertSame(1600, \AfricaGates\Services\GiftShop::of(\AfricaGates\Services\OrgCampaign::find($cid))['items']['rice']['price'], 'only an admin changes a price');
+    }
 }
