@@ -1,0 +1,125 @@
+<!--
+  AFRICA GATES — "Congratulations, Champion: come and collect your gift"
+  ============================================================================
+  A hand-sent email from Afrovanguard to the announced champions (Champion of
+  the Day, of the Week, of the Award), in the house email style: it is the
+  platform's own shell (templates/emails/_shell.twig) and blocks
+  (_blocks.html.twig), rendered once, with the trophy illustration.
+
+  HOW TO USE
+  ----------
+  1. Open /admin/champions and pick the edition. Each row has the name, email,
+     title, votes, nominee and claim code.
+  2. Copy this file, then find-and-replace every token:
+
+      {{FIRST_NAME}}      first name, or "Champion" if you have none
+      {{CHAMPION_TITLE}}  Champion of the Day / Champion of the Week / Champion of the Award
+      {{EDITION}}         e.g. "Africa GATES Awards 2026"
+      {{VOTES}}           their counted votes, e.g. 1,240
+      {{NOMINEE}}         the nominee they backed
+      {{PERIOD}}          "on Monday 16 November 2026" / "in the week of 16 November 2026" /
+                          "across the whole award"
+      {{GIFT}}            what they receive, e.g. "Africa GATES souvenirs and a funfair ticket"
+      {{CLAIM_CODE}}      from the admin page, e.g. CD42-3F9A1C0B7E
+      {{OFFICE_ADDRESS}}  the office's full street address
+      {{VISIT_HOURS}}     e.g. "Monday to Friday, 10am to 4pm"
+      {{OFFICE_PHONE}}    the number they should call
+      {{SITE}}            https://afg.afrovanguard.org.ng   (no trailing slash)
+
+  3. Subject line:  Congratulations, Champion! Afrovanguard has a gift for you
+  4. Paste as HTML (Gmail: open the file in a browser, select all, copy, paste
+     into a new message; or use your mail tool's "insert HTML").
+
+  Images load from the live site (logo and trophy). The "Confirm my visit"
+  button opens a reply to gates@afrovanguard.org.ng with the claim code in the
+  subject. Anyone can check a claim code at {{SITE}}/champions/{{CLAIM_CODE}}.
+-->
+<!DOCTYPE html>
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Congratulations, Champion! Afrovanguard has a gift for you</title>
+  <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+  <style>
+    a[x-apple-data-detectors] {
+      color:inherit !important; text-decoration:none !important; font-size:inherit !important;
+      font-family:inherit !important; font-weight:inherit !important; line-height:inherit !important;
+    }
+    p, td, a, h1, h2, div { mso-line-height-rule:exactly; }
+    @media only screen and (max-width:620px) {
+      .ag-outer { padding:20px 10px !important; }
+      .ag-pad { padding-left:22px !important; padding-right:22px !important; padding-top:28px !important; }
+      .ag-h1 { font-size:26px !important; line-height:31px !important; }
+      .ag-btn { display:block !important; width:100% !important; }
+      .ag-fk { width:92px !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .ag-ground { background-color:#fafbf8 !important; }
+      .ag-head   { background-color:#fafbf8 !important; }
+      .ag-card   { background-color:#ffffff !important; }
+      .ag-body   { background-color:#ffffff !important; color:#3a4a4c !important; }
+      .ag-foot   { background-color:#fafbf8 !important; color:#626a6e !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#fafbf8;font-family:Arial,Helvetica,sans-serif">
+  <div style="display:none;max-height:0;max-width:0;font-size:1px;line-height:1px;opacity:0;overflow:hidden;mso-hide:all">You are {{CHAMPION_TITLE}} in {{EDITION}}. Come to our office to collect your gift.&#x200A;&zwnj;&#x200A;&zwnj;&#x200A;&zwnj;&#x200A;&zwnj;&#x200A;&zwnj;&#x200A;&zwnj;&#x200A;&zwnj;</div>
+  <table role="presentation" class="ag-ground" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#fafbf8" style="background:#fafbf8">
+    <tr><td class="ag-outer" align="center" style="padding:28px 12px">
+      <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px"><tr><td><![endif]-->
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;max-width:600px">
+        <tr><td class="ag-head" style="padding:0 8px 20px;background:#fafbf8">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td valign="middle" width="40" align="center" bgcolor="#ffffff" style="width:38px;height:38px;border:1px solid #d6d4cc;border-radius:8px;background:#ffffff;">
+              <img src="https://afg.afrovanguard.org.ng/assets/img/logo-mark.png" width="26" height="26" alt="Africa GATES" style="display:block;width:26px;height:26px;border:0;outline:none;text-decoration:none;font-family:'Playfair Display',Georgia,serif;font-size:12px;font-weight:700;color:#237b22">
+            </td>
+            <td align="left" valign="middle" style="padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:20px;font-weight:700;color:#10292c">Africa GATES</td>
+            <td align="right" valign="middle" style="font-family:Arial,Helvetica,sans-serif;font-size:11.5px;line-height:16px;font-weight:700;color:#10292c">Champions</td>          </tr></table>
+        </td></tr>
+        <tr><td style="padding:0">
+          <table role="presentation" class="ag-card" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">
+            <tr><td style="padding:0;font-size:0;line-height:0;background:#fbfbfa"><img src="https://afg.afrovanguard.org.ng/assets/img/illustrations/illo-trophy.jpg" alt="" width="600" height="343" style="display:block;width:100%;max-width:600px;height:auto;border:0"></td></tr>            <tr><td class="ag-pad ag-body" style="padding:40px 44px 22px;background:#ffffff;color:#3a4a4c;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.7">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 0 12px;font-family:Arial,Helvetica,sans-serif;"><div style="font-size:11.5px;line-height:16px;font-weight:700;color:#237b22;">{{CHAMPION_TITLE}} · {{EDITION}}</div></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><h1 class="ag-h1" style="margin:0;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:31px;line-height:37px;font-weight:700;color:#10292c;">Congratulations, {{FIRST_NAME}}!</h1></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;line-height:25px;color:#3a4a4c;">You are {{CHAMPION_TITLE}} in {{EDITION}}. You gave {{VOTES}} votes for {{NOMINEE}} {{PERIOD}}, more than anyone else. That is a remarkable show of belief in African talent, and it did not go unnoticed.</p></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;line-height:25px;color:#3a4a4c;">Everyone at Afrovanguard is proud of what you did. We would like to celebrate you in person and hand you a gift to say thank you.</p></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #eeece6;"><tr><td class="ag-fk" width="120" valign="top" style="width:120px;padding:12px 16px 12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#626a6e;">Your title</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#10292c;font-weight:700;">{{CHAMPION_TITLE}}</td></tr><tr><td class="ag-fk" width="120" valign="top" style="width:120px;padding:12px 16px 12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#626a6e;">Your gift</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#10292c;">{{GIFT}}</td></tr><tr><td class="ag-fk" width="120" valign="top" style="width:120px;padding:12px 16px 12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#626a6e;">Claim code</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#10292c;font-family:'Courier New',Courier,monospace;">{{CLAIM_CODE}}</td></tr></table></td></tr>
+
+<tr><td style="padding:10px 0 12px;font-family:Arial,Helvetica,sans-serif;"><h2 style="margin:0;font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:19px;line-height:25px;font-weight:700;color:#10292c;">Come and collect it at our office</h2></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #eeece6;"><tr><td class="ag-fk" width="120" valign="top" style="width:120px;padding:12px 16px 12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#626a6e;">Where</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#10292c;">{{OFFICE_ADDRESS}}</td></tr><tr><td class="ag-fk" width="120" valign="top" style="width:120px;padding:12px 16px 12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#626a6e;">When</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#10292c;">{{VISIT_HOURS}}</td></tr><tr><td class="ag-fk" width="120" valign="top" style="width:120px;padding:12px 16px 12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#626a6e;">Bring</td><td valign="top" style="padding:12px 0;border-bottom:1px solid #eeece6;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:20px;color:#10292c;">This email or your claim code, and a photo ID</td></tr></table></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#fcf4de" style="background:#fcf4de;border-radius:12px;padding:16px 18px;font-family:Arial,Helvetica,sans-serif;"><div style="margin-bottom:4px;font-size:11.5px;line-height:16px;font-weight:700;color:#7a5600;">Plan your visit</div><div style="font-size:14.5px;line-height:23px;color:#10292c;">Let us know before you come. Reply to this email or call {{OFFICE_PHONE}} with the day that suits you, so we are ready to welcome you.</div></td></tr></table></td></tr>
+
+<tr><td style="padding:6px 0 18px;font-family:Arial,Helvetica,sans-serif;"><!--[if mso]><v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="mailto:gates@afrovanguard.org.ng?subject=Champion%20visit%20{{CLAIM_CODE}}" style="height:50px;v-text-anchor:middle;width:300px;" arcsize="50%" stroke="f" fillcolor="#237b22"><w:anchorlock/><center style="color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">Confirm my visit</center></v:roundrect><![endif]--><!--[if !mso]><!--><a class="ag-btn" href="mailto:gates@afrovanguard.org.ng?subject=Champion%20visit%20{{CLAIM_CODE}}" style="display:inline-block;box-sizing:border-box;padding:15px 30px;border-radius:999px;background:#237b22;color:#ffffff;font-size:15px;line-height:20px;font-weight:700;text-decoration:none;text-align:center;">Confirm my visit</a><!--<![endif]--></td></tr>
+
+<tr><td style="padding:4px 0 18px;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:13.5px;line-height:22px;color:#626a6e;">Your title is genuine and anyone can check it at {{SITE}}/champions/{{CLAIM_CODE}}. Share it with pride.</p></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;line-height:25px;color:#3a4a4c;">Thank you for standing with {{NOMINEE}}. We cannot wait to meet you.</p></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;line-height:25px;color:#3a4a4c;">With gratitude,</p></td></tr>
+
+<tr><td style="padding:0 0 18px;font-family:Arial,Helvetica,sans-serif;"><p style="margin:0;font-size:15px;line-height:25px;font-weight:700;color:#10292c;">The Afrovanguard &amp; Africa GATES team</p></td></tr>
+</table>
+            </td></tr>
+          </table>
+        </td></tr>
+        <!-- Footer -->
+        <tr><td class="ag-foot" align="center" style="padding:20px 12px 4px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:19px;color:#626a6e">
+          You were announced {{CHAMPION_TITLE}} in {{EDITION}}. Champions are decided by counted votes, never by draw.<br>          &copy; 2026 Africa GATES, an Afrovanguard initiative &middot; Afrovanguard, Lagos, Nigeria<br>
+          <a href="https://afg.afrovanguard.org.ng/help" style="color:#626a6e;text-decoration:underline">Help</a> &nbsp;&middot;&nbsp; <a href="https://afg.afrovanguard.org.ng/privacy" style="color:#626a6e;text-decoration:underline">Privacy</a>        </td></tr>
+      </table>
+      <!--[if mso]></td></tr></table><![endif]-->
+    </td></tr>
+  </table>
+</body>
+</html>
