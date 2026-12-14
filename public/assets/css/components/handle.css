@@ -2,15 +2,19 @@
    `/@handle` — A NOMINEE'S PROFILE, THE WAY AN ACCOUNT IS A PAGE ON X
    ══════════════════════════════════════════════════════════════════════════════
 
-   Written 14 Dec 2026 (templates/pages/handle.twig). One column, X's proportions: a cover,
+   Written 14 Dec 2026 (templates/pages/handle.twig). On a phone, one column in X's proportions: a cover,
    the avatar overlapping it with the actions on the right, name, @handle, bio, a meta row,
-   the counts, then a tab bar and the current tab.
+   the counts, then a tab bar and the current tab. From 1024px the column becomes a card
+   beside a sticky sidebar (vote, at a glance, the shop, trust), as LinkedIn lays out a profile.
 
    COLOUR: Accent tokens only; translucent ink is color-mix, never a typed rgba.
    TYPE: `--ag-fs-*` steps in rem, Playfair only for the name, no mono, no capitals.
    ══════════════════════════════════════════════════════════════════════════════ */
 
-.hp{ max-width:640px; margin:0 auto; padding:0 0 40px; background:var(--ag-surface); min-height:100% }
+.hp{ max-width:640px; margin:0 auto; padding:0 0 40px }
+.hp-main{ background:var(--ag-surface); min-height:100% }
+/* The sidebar is a desktop's extra column; every fact in it is also in the main column. */
+.hp-side{ display:none }
 
 /* ── Head ─────────────────────────────────────────────────────────────────── */
 .hp-head{ padding:0 16px 4px }
@@ -146,7 +150,8 @@
 .hp-empty p{ margin:0 0 14px }
 
 @media (min-width:700px){
-  .hp{ margin-top:16px; border:1px solid var(--ag-line); border-radius:var(--ag-r-16); overflow:hidden; min-height:0 }
+  .hp{ padding-top:16px }
+  .hp-main{ border:1px solid var(--ag-line); border-radius:var(--ag-r-16); overflow:clip; min-height:0 }
   .hp-cover{ height:200px }
   .hp-av{ width:134px; height:134px }
   .hp-bar{ margin-top:-67px }
@@ -159,7 +164,7 @@
 .hp-shop__top{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap }
 .hp-shop__top .hp-link{ margin-top:0 }
 .hp-shop__grid{ list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px }
-@media (min-width:720px){ .hp-shop__grid{ grid-template-columns:repeat(4, minmax(0, 1fr)) } }
+@media (min-width:560px){ .hp-shop__grid{ grid-template-columns:repeat(3, minmax(0, 1fr)) } }
 .hp-prod{ display:flex; flex-direction:column; gap:3px; height:100%; padding:8px 8px 12px; border:1px solid var(--ag-line); border-radius:var(--ag-r-14); background:var(--ag-surface); color:var(--ag-ink); text-decoration:none }
 .hp-prod:hover .hp-prod__n{ text-decoration:underline; text-underline-offset:3px }
 .hp-prod__img{ display:block; aspect-ratio:1 / 1; margin-bottom:6px; border-radius:var(--ag-r-10); overflow:hidden; background:var(--ag-tint) }
@@ -167,3 +172,61 @@
 .hp-prod__n{ font-size:var(--ag-fs-15); font-weight:700; overflow-wrap:anywhere }
 .hp-prod__s{ font-size:var(--ag-fs-13); color:var(--ag-soft) }
 .hp-prod__p{ margin-top:auto; padding-top:4px; font-size:var(--ag-fs-14-5); color:var(--ag-ink-2) }
+
+/* A product with no photograph: the shop's bag mark, centred, instead of an empty box. */
+.hp-prod__img{ display:grid; place-items:center; color:var(--ag-soft) }
+.hp-prod__img .hp-bag{ width:34%; height:34% }
+
+/* ── Desktop: the profile card and its sidebar ────────────────────────────── */
+.hp-scard{
+  display:block; padding:16px 18px; border:1px solid var(--ag-line); border-radius:var(--ag-r-16);
+  background:var(--ag-surface); color:var(--ag-ink); text-decoration:none;
+}
+.hp-scard .hp-link{ margin-top:12px }
+.hp-scard__h{ margin:0; font-size:var(--ag-fs-16); font-weight:700 }
+.hp-scard--vote{ display:flex; flex-direction:column; gap:2px; border-color:var(--ag-green-edge); background:var(--ag-green-wash) }
+.hp-scard__t{ margin-top:4px; font-size:var(--ag-fs-16); font-weight:700; overflow-wrap:anywhere }
+.hp-scard__s{ font-size:var(--ag-fs-14-5); color:var(--ag-ink-2) }
+.hp-scard__go{ justify-content:center; height:44px; margin-top:14px; font-size:var(--ag-fs-15) }
+.hp-scard--vote:hover .hp-scard__go{ background:var(--ag-green-deep) }
+.hp-glance{ margin:10px 0 0; display:grid }
+.hp-glance div{ display:flex; justify-content:space-between; gap:16px; padding:9px 0; border-bottom:1px solid var(--ag-line) }
+.hp-glance div:last-child{ border-bottom:0; padding-bottom:0 }
+.hp-glance dt{ color:var(--ag-soft); font-size:var(--ag-fs-14-5) }
+.hp-glance dd{ margin:0; font-size:var(--ag-fs-14-5); font-weight:700; text-align:end; overflow-wrap:anywhere }
+.hp-glance a{ color:var(--ag-green-deep) }
+.hp-mini{ list-style:none; margin:12px 0 0; padding:0; display:grid; gap:10px }
+.hp-mini__a{ display:flex; align-items:center; gap:12px; color:var(--ag-ink); text-decoration:none }
+.hp-mini__a:hover .hp-mini__n{ text-decoration:underline; text-underline-offset:3px }
+.hp-mini__img{ display:grid; place-items:center; width:56px; height:56px; flex:none; border-radius:var(--ag-r-10); overflow:hidden; background:var(--ag-tint); color:var(--ag-soft) }
+.hp-mini__img img{ width:100%; height:100%; object-fit:cover }
+.hp-mini__img .hp-bag{ width:26px; height:26px }
+.hp-mini__t{ display:flex; flex-direction:column; min-width:0 }
+.hp-mini__n{ font-size:var(--ag-fs-15); font-weight:700; overflow-wrap:anywhere }
+.hp-mini__p{ font-size:var(--ag-fs-14); color:var(--ag-soft) }
+
+@media (min-width:1024px){
+  .hp{
+    max-width:1180px; display:grid; grid-template-columns:minmax(0, 1fr) 340px; gap:24px; align-items:start;
+    padding:24px var(--ag-gutter) 64px;
+  }
+  .hp-main{ min-height:0; border:1px solid var(--ag-line); border-radius:var(--ag-r-20); overflow:clip }
+  .hp-head{ padding:0 32px 8px }
+  .hp-cover{ height:240px; margin:0 -32px }
+  .hp-bar{ margin-top:-72px }
+  .hp-av{ width:152px; height:152px; border-width:5px }
+  .hp-who{ margin-top:16px }
+  .hp-name{ font-size:var(--ag-fs-36) }
+  .hp-handle{ font-size:var(--ag-fs-16) }
+  .hp-bio{ max-width:60ch; font-size:var(--ag-fs-17) }
+  .hp-counts{ font-size:var(--ag-fs-15) }
+  /* The vote card moves to the sidebar, where it stays in view while the tabs change. */
+  .hp-vote--head{ display:none }
+  .hp-tabs{ margin-top:12px; padding:0 16px }
+  .hp-tab{ flex:0 0 auto }
+  .hp-body{ padding:8px 32px 32px }
+  .hp-feed{ margin:0 -32px }
+  .hp-post{ padding:16px 32px }
+  .hp-shop__grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px }
+  .hp-side{ display:grid; gap:16px; position:sticky; top:24px }
+}

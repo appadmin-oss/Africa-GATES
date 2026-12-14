@@ -22,6 +22,8 @@
 {% set _avatar = sp.avatar ? sp.avatar|media_url : '' %}
 {% set _cover = sp.cover ? sp.cover|media_url : '' %}
 {% set _here = '/@' ~ sp.handle %}
+{# A product with no photograph gets the shop's own bag mark, not an empty box. #}
+{% set _bag = '<svg class="hp-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>' %}
 {% set _status = {winner: ['Winner', 'gold'], runner_up: ['Runner-up', 'green'], approved: ['Nominee', 'plain']} %}
 {% set app_bar = {variant: 'child', title: _name, sub: '@' ~ sp.handle, back: '/discover?tab=people', share: false} %}
 
@@ -29,6 +31,7 @@
 
 {% block content %}
 <div class="hp">
+ <div class="hp-main">
   <header class="hp-head">
     <div class="hp-cover hp-cover--{{ sp.family }}">{% if _cover %}{% include 'partials/photo.twig' with {kind: 'thing', src: _cover, name: _name, title: false, eager: true} only %}{% endif %}</div>
 
@@ -70,7 +73,7 @@
     </p>
 
     {% if sp.vote_now %}
-      <a class="hp-vote" href="{{ sp.vote_now.url }}">
+      <a class="hp-vote hp-vote--head" href="{{ sp.vote_now.url }}">
         <span class="hp-vote__t"><span class="hp-vote__k">{{ 'Voting is open'|trans }}</span><span class="hp-vote__n">{{ sp.vote_now.category }} · {{ sp.vote_now.programme }} {{ sp.vote_now.year }}</span></span>
         <span class="hp-vote__go">{{ 'Vote for %f%'|trans({'%f%': _first}) }}</span>
       </a>
@@ -154,7 +157,7 @@
             {% for i in sp.shop %}
               <li>
                 <a class="hp-prod" href="{{ i.url }}">
-                  <span class="hp-prod__img">{% if i.cover %}<img src="{{ i.cover|media_url }}" alt="" loading="lazy" decoding="async" width="320" height="320">{% endif %}</span>
+                  <span class="hp-prod__img">{% if i.cover %}<img src="{{ i.cover|media_url }}" alt="" loading="lazy" decoding="async" width="320" height="320">{% else %}{{ _bag|raw }}{% endif %}</span>
                   <span class="hp-prod__n">{{ i.name }}</span>
                   {% if i.subtitle %}<span class="hp-prod__s">{{ i.subtitle }}</span>{% endif %}
                   <span class="hp-prod__p">₦{{ i.price_naira|number_format }}{% if i.sold_out %} · {{ 'Sold out'|trans }}{% endif %}</span>
@@ -222,5 +225,60 @@
       </section>
     {% endif %}
   </div>
+ </div>
+
+  {# ── The desktop sidebar ─────────────────────────────────────────────────────
+     A wide screen gets what LinkedIn and X put beside a profile: the call to vote, the
+     figures at a glance, what they sell, and why to trust it — always in view while the
+     tabs change. Every fact is one the main column already states (the About tab, the
+     head, the Business tab), so the sidebar is display:none below the breakpoint rather
+     than repeated on a phone; nothing is only here. #}
+  <aside class="hp-side" aria-label="{{ 'About this profile at a glance'|trans }}">
+    {% if sp.vote_now %}
+      <a class="hp-scard hp-scard--vote" href="{{ sp.vote_now.url }}">
+        <span class="hp-vote__k">{{ 'Voting is open'|trans }}</span>
+        <span class="hp-scard__t">{{ sp.vote_now.category }}</span>
+        <span class="hp-scard__s">{{ sp.vote_now.programme }} {{ sp.vote_now.year }}</span>
+        <span class="hp-vote__go hp-scard__go">{{ 'Vote for %f%'|trans({'%f%': _first}) }}</span>
+      </a>
+    {% endif %}
+
+    <section class="hp-scard" aria-labelledby="hp-glance-h">
+      <h2 class="hp-scard__h" id="hp-glance-h">{{ 'At a glance'|trans }}</h2>
+      <dl class="hp-glance">
+        <div><dt>{{ 'Profile'|trans }}</dt><dd>{{ sp.kind_label|trans }}</dd></div>
+        {% if sp.place %}<div><dt>{{ 'Based in'|trans }}</dt><dd>{{ sp.place }}</dd></div>{% endif %}
+        {% if sp.org %}<div><dt>{{ 'Organisation'|trans }}</dt><dd>{{ sp.org }}</dd></div>{% endif %}
+        <div><dt>{{ 'Nominations'|trans }}</dt><dd>{{ sp.counts.entries }}</dd></div>
+        {% if sp.counts.wins %}<div><dt>{{ 'Wins'|trans }}</dt><dd>{{ sp.counts.wins }}</dd></div>{% endif %}
+        {% if sp.counts.votes %}<div><dt>{{ 'Votes received'|trans }}</dt><dd>{{ sp.counts.votes|number_format }}</dd></div>{% endif %}
+        {% if sp.counts.impact %}<div><dt>{{ 'Verified impact'|trans }}</dt><dd><a href="{{ _here }}?tab=impact">{{ sp.counts.impact }}</a></dd></div>{% endif %}
+        {% if sp.record.cpi and sp.record.cpi.score > 0 %}<div><dt>{{ 'Cultural Power Index'|trans }}</dt><dd>{{ sp.record.cpi.score }}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    {% if sp.shop and tab != 'business' %}
+      <section class="hp-scard" aria-labelledby="hp-sshop-h">
+        <h2 class="hp-scard__h" id="hp-sshop-h">{{ 'In the shop'|trans }}</h2>
+        <ul class="hp-mini" role="list">
+          {% for i in sp.shop|slice(0, 3) %}
+            <li><a class="hp-mini__a" href="{{ i.url }}">
+              <span class="hp-mini__img">{% if i.cover %}<img src="{{ i.cover|media_url }}" alt="" loading="lazy" decoding="async" width="56" height="56">{% else %}{{ _bag|raw }}{% endif %}</span>
+              <span class="hp-mini__t"><span class="hp-mini__n">{{ i.name }}</span><span class="hp-mini__p">₦{{ i.price_naira|number_format }}</span></span>
+            </a></li>
+          {% endfor %}
+        </ul>
+        <a class="hp-link" href="{{ _here }}?tab=business">{{ 'See everything %f% sells'|trans({'%f%': _first}) }}</a>
+      </section>
+    {% endif %}
+
+    <section class="hp-scard" aria-labelledby="hp-strust-h">
+      <h2 class="hp-scard__h" id="hp-strust-h">{{ 'Why you can trust this profile'|trans }}</h2>
+      <ul class="hp-trust">
+        {% for t in sp.record.trust %}<li><strong>{{ t.title|trans }}</strong> <span>{{ t.detail|trans }}</span></li>{% endfor %}
+      </ul>
+      <a class="hp-link" href="/integrity">{{ 'How Africa GATES checks profiles'|trans }}</a>
+    </section>
+  </aside>
 </div>
 {% endblock %}
