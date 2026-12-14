@@ -49,7 +49,9 @@ final class BusinessController
     {
         $row = DB::table('gates_profiles')->where('slug', (string) ($args['slug'] ?? ''))->where('status', 'approved')->first(['id', 'slug']);
         if (!$row) throw new \Slim\Exception\HttpNotFoundException($req);
-        return $this->enquire($req, $res, 'profile', (int) $row->id, '/registry/' . rawurlencode((string) $row->slug));
+        // Back to the profile, at its handle, on the tab the form is on.
+        $h = \AfricaGates\Services\Social\Handles::forProfile((int) $row->id);
+        return $this->enquire($req, $res, 'profile', (int) $row->id, $h !== null ? '/@' . $h . '?tab=business' : '/registry/' . rawurlencode((string) $row->slug));
     }
 
     private function enquire(Request $req, Response $res, string $type, int $id, string $back): Response

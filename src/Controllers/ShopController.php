@@ -360,6 +360,9 @@ class ShopController
             'related'          => $related,
             'delivery_regions' => $deliveryRegions,
             'detail_sections'  => ShopCatalogue::detailSections((string) ($p['details'] ?? '')),
+            // Who made it, when a nominee did (Social\ShopMakers) — checked live, so a maker
+            // who is no longer public is simply not named and the product sells as ours.
+            'maker'            => \AfricaGates\Services\Social\ShopMakers::of((array) $product),
         ] + $this->common($region, $mults, $cur, $curEnabled, $rate, $sym));
 
         return self::remember($req, $view, $ch['set']);

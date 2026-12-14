@@ -219,6 +219,10 @@ class ProductsController
                 'subtitle', 'details', 'variant_axis', 'ships_free', 'is_featured',
             ]),
             'variants_ready' => DB::schema()->hasTable('gates_product_variants'),
+            // Who made it (Social\ShopMakers): shown as the @handle it resolves to today, so a
+            // handle that moved since the save is shown as the one the profile now answers to.
+            'makers_ready' => \AfricaGates\Services\Social\ShopMakers::ready(),
+            'maker_value'  => $id ? \AfricaGates\Services\Social\ShopMakers::editorValue($row) : '',
             // Its own flag, because the gallery lives in its own table. The editor used to gate
             // the whole photographs section on `variants_ready`, so a deployment that had run the
             // images migration but not the variants one showed no gallery at all — for no reason
@@ -280,6 +284,23 @@ class ProductsController
         $data = \AfricaGates\Support\OptionalColumn::filter('gates_products', $data, [
             'subtitle', 'details', 'variant_axis', 'variant_axis2', 'ships_free', 'is_featured',
         ]);
+
+        // Who made it — resolved from the @handle once, stored as the holder it names
+        // (Social\ShopMakers). A handle that names nobody public is refused out loud and the
+        // previous maker kept, rather than silently cleared: a typo must not detach a product
+        // from somebody's profile.
+        if (\AfricaGates\Services\Social\ShopMakers::ready() && array_key_exists('maker', $b)) {
+            $makerRaw = trim((string) $b['maker']);
+            if ($makerRaw === '') {
+                $data['maker_type'] = null;
+                $data['maker_id'] = null;
+            } elseif (($m = \AfricaGates\Services\Social\ShopMakers::fromInput($makerRaw)) !== null) {
+                $data['maker_type'] = $m['type'];
+                $data['maker_id'] = $m['id'];
+            } else {
+                $_SESSION['flash_error'] = 'No public profile answers to ' . mb_substr($makerRaw, 0, 60) . ' — "Made by" was left as it was; everything else was saved.';
+            }
+        }
 
         // Optional cover image — validated + re-encoded; keeps the old one if none sent.
         $cover = $req->getUploadedFiles()['cover'] ?? null;

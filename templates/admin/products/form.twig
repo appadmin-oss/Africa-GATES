@@ -158,6 +158,13 @@
             <input type="text" name="subtitle" id="f-subtitle" maxlength="200" value="{{ row.subtitle|default('') }}" placeholder="Heavyweight cotton, embroidered gate mark.">
           </div>
         {% endif %}
+        {% if makers_ready %}
+          <div>
+            <label for="f-maker">Made by<span class="af-opt">a nominee's @handle — blank for an Africa GATES product</span></label>
+            <input type="text" name="maker" id="f-maker" maxlength="120" value="{{ maker_value }}" placeholder="@handle" autocomplete="off" spellcheck="false" aria-describedby="f-maker-hint">
+            <small id="f-maker-hint" class="u-d-block">The product appears on the Business tab of their profile, and its page links back to them. A handle that names nobody public is refused and the rest is saved.</small>
+          </div>
+        {% endif %}
 
         <div>
           <label for="f-description">Description</label>

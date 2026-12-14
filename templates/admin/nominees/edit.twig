@@ -8,7 +8,7 @@
   'nominee.merge': 'Merged', 'nominee.unmerge': 'Unmerged',
   'nominee.impact.verify': 'Evidence checked',
   'nominee.impact.show': 'Evidence shown publicly', 'nominee.impact.hide': 'Evidence taken off the public page',
-  'nominee.impact.add': 'Public record added'} %}
+  'nominee.impact.add': 'Public record added', 'nominee.profile_kind': 'Profile type changed'} %}
 <p class="u-m0 u-mb12"><a href="/admin/nominees?category={{ n.category_id }}">← {{ n.category }}</a></p>
 <div class="nm-edit">
   <div class="ad-card">
@@ -59,6 +59,25 @@
   {# Their documented impact (Services\PublicImpact). One small form per action, each its own
      element — never inside the details form above: a nested form is deleted by the parser
      and its button posts to the outer action (CLAUDE.md). #}
+  {# Their public profile at /@handle (Social\Handles) and what kind it reads as (Social\ProfileKind). #}
+  {% if social %}
+  <div class="ad-card" id="public-profile">
+    <div class="ad-card__head"><div class="ad-card__title">Public profile<small>Their page at @{{ social.handle }}, laid out for the kind of nominee they are</small></div></div>
+    <div class="ad-card__body">
+      <p class="nm-edit__meta"><a href="/@{{ social.handle }}" target="_blank" rel="noopener noreferrer">/@{{ social.handle }}<span class="sr-only"> (opens in a new tab)</span></a> · reads as <strong>{{ social.label }}</strong>{{ social.stored ? ' (set by staff)' : ' (worked out from their category, organisation and tagline)' }}. The type decides which tab leads, what their posts are called, and how search engines are told what they are.</p>
+      <form method="post" action="/admin/nominees/{{ n.id }}/profile-kind" class="u-d-flex u-gap8">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <label class="sr-only" for="nm-kind">Profile type</label>
+        <select id="nm-kind" name="archetype">
+          <option value="">Work it out from the nomination</option>
+          {% for k, l in social.options %}<option value="{{ k }}"{{ social.stored == k ? ' selected' }}>{{ l }}</option>{% endfor %}
+        </select>
+        <button class="ad-btn ad-btn--sm" type="submit">Save type</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
   <div class="ad-card" id="impact">
     <div class="ad-card__head"><div class="ad-card__title">Documented impact<small>What judges read, and what you choose to show on their public page</small></div></div>
     <div class="ad-card__body">

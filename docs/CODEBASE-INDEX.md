@@ -2568,3 +2568,46 @@ than a dropdown.
 **`.sr-only` in an admin template, `.ag-sr` on a public page**: each surface loads only its own.
 `VisuallyHiddenClassTest` checks both directions. The admin direction was found when an earlier public
 fix swept `admin/love-exchange.twig` along with it and made its labels visible.
+
+## Nominee profiles at `/@handle`, documented impact, and the shop link (14 Dec 2026)
+
+Version date: 14 Dec 2026. Owner: **to be named by the product owner** (the org standard
+requires one; nobody has been assigned yet).
+
+**What it is.** Every public nominee and every approved registry profile has one address,
+`/@handle`, drawn like a social profile: cover, avatar, follow, counts, and tabs. The tabs
+depend on the profile's kind (`Social\ProfileKind`, about 25 kinds in three families:
+person, organisation, business). The kind is read from the category, organisation, tagline
+and award, and staff correct it on the nominee edit page ("Public profile" card). The
+correction stays within the family the nomination gave.
+
+- `Social\Handles` mints and resolves handles (`gates_handles`, migration
+  `2027_06_25_handles.php`). A handle is never re-issued. A nominee row with a linked profile
+  answers to the profile's handle, and the old address 301s there. `/registry/{slug}` 301s to
+  `/@handle`; only the owner's `?edit=1` screen stays.
+- `Social\SocialProfile` builds the page; `HandleController` serves it with one canonical
+  per person and `Schema::socialProfile()` as the JSON-LD (ProfilePage, the kind's schema.org
+  type, awards, `sameAs`, `subjectOf` press, `makesOffer` shop products).
+- **Documented impact** (`PublicImpact`, migration `2027_06_24_evidence_public.php`): staff
+  check a nominee's evidence at `/admin/nominees/{id}/impact` and choose what is public. Only
+  checked items appear on the Impact tab and the vote page.
+- **Search engines.** The sitemap lists `/@handle`. Google reads it and the JSON-LD. Bing,
+  Yandex, Seznam and Naver are also told through IndexNow (`Seo\IndexNow`, hourly in
+  `Maintenance`, the key served at `/indexnow/{key}.txt`). The switch is in Settings beside the
+  visitor counting. It only ever sends public profile addresses, and only from an https host
+  that is not a test or reserved name.
+- **The shop link** (`Social\ShopMakers`, migration `2027_06_26_shop_makers.php`). A product
+  can name its maker: in the product editor, set "Made by" to the @handle (a pasted
+  profile address works too). The product then shows on that profile's Business tab, and its
+  shop page links back with "Made by …". It stores the holder, not the handle text. A typo
+  is refused and the previous maker is kept. A maker who stops being public is simply not
+  named, and the product keeps selling.
+
+**Procedure — putting a nominee's product in the shop:** create the product as usual under
+Shop → Products, type the nominee's @handle in "Made by", save, and open `/@handle?tab=business`
+to check it appears.
+
+Held by `HandleProfileTest`, `PublicImpactTest` and `IndexNowTest`.
+
+**Known limit:** an unregistered person nominated in two categories has two nominee rows, so
+two handles, until staff link them to one profile or merge them.

@@ -109,11 +109,16 @@ final class DiscoverFindsEveryoneTest extends TestCase
 
     public function test_a_profile_page_is_a_profile_page_to_a_search_engine(): void
     {
-        $html = (string) ChromeRender::page('/registry/ibadan-arts-trust')->getBody();
-        $this->assertMatchesRegularExpression('~<link rel="canonical" href="[^"]+/registry/ibadan-arts-trust">~', $html);
+        // The profile lives at its handle; the registry address forwards there for good.
+        $old = ChromeRender::page('/registry/ibadan-arts-trust');
+        $this->assertSame(301, $old->getStatusCode());
+        $to = $old->getHeaderLine('Location');
+        $this->assertMatchesRegularExpression('~^/@[a-z0-9_]+$~', $to);
+        $html = (string) ChromeRender::page($to)->getBody();
+        $this->assertMatchesRegularExpression('~<link rel="canonical" href="[^"]+' . preg_quote($to, '~') . '">~', $html);
         $this->assertStringContainsString('<meta property="og:type" content="profile">', $html);
         $this->assertStringContainsString('"@type":"ProfilePage"', $html);
-        $this->assertStringContainsString('"mainEntity":{"@type":"Organization"', $html, 'an organisation is not a Person');
+        $this->assertMatchesRegularExpression('~"mainEntity":\{"@type":"(?!Person")[A-Za-z]+"~', $html, 'an organisation is not a Person');
         $this->assertStringContainsString('"@type":"BreadcrumbList"', $html);
     }
 

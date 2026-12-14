@@ -241,6 +241,7 @@ class SettingsController
             'ad_placements'     => \AfricaGates\Services\Ads\AdRules::PLACEMENTS,
             'ad_beta'           => \AfricaGates\Services\Ads\AdRules::inBeta(),
             'visits_on'         => \AfricaGates\Services\VisitTracker::enabled(),
+            'indexnow_on'       => \AfricaGates\Services\Seo\IndexNow::enabled(),
             'enquiry_limits'    => \AfricaGates\Services\Business\Enquiries::limits(),
             'press_ai_per_day'  => \AfricaGates\Services\Business\PressWriter::perDay(),
             'annc_welcome_days' => \AfricaGates\Services\Announcements\PersonalMoments::welcomeDays(),
@@ -776,6 +777,11 @@ class SettingsController
                 $min = (int) preg_replace('/[^0-9]/', '', (string) $b['views_show_min']);
                 $this->settings->set('views_show_min', (string) ($min > 0 ? min(1_000_000, $min) : \AfricaGates\Services\PageViews::SHOW_MIN), $adminId);
             }
+
+            // IndexNow (Services\Seo\IndexNow): whether new profile addresses are announced to
+            // Bing and the engines that share its feed. Gated by this section's select, which
+            // always posts — an unchecked box posts nothing, and would otherwise never turn off.
+            $this->settings->set(\AfricaGates\Services\Seo\IndexNow::ENABLED, !empty($b['indexnow_enabled']) ? '1' : '0', $adminId);
 
             $mode = strtolower(trim((string) ($b['visits_consent_mode'] ?? '')));
             $this->settings->set(\AfricaGates\Services\CookiePrefs::MODE_KEY,

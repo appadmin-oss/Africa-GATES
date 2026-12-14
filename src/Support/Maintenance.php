@@ -408,6 +408,12 @@ final class Maintenance
                 $ran[] = ['invite-reminders', $this->task('invite-reminders',
                     fn() => \AfricaGates\Services\InviteReminders::sweep())];
             }
+            // Hourly: tell the IndexNow engines (Bing, Yandex, Seznam, Naver …) about profile
+            // addresses issued since the last run (Services\Seo\IndexNow). Only for a configured
+            // public https host; a refusal leaves the bookmark, so the next hour retries.
+            if ((int)$now->minute < 15 && SiteUrl::isConfigured()) {
+                $ran[] = ['indexnow', $this->task('indexnow', fn() => \AfricaGates\Services\Seo\IndexNow::run(SiteUrl::base()))];
+            }
             // Every 6 hours: CPI recompute + tamper-evident standings snapshot
             if ($now->hour % self::CPI_EVERY_HOURS === 0 && (int)$now->minute < 15) {
                 $ran[] = ['cpi',      $this->task('cpi',      fn() => $this->recomputeCpi())];
@@ -469,6 +475,7 @@ final class Maintenance
                 'combine'       => $ran[] = ['combine',       $this->task('combine',       fn() => \AfricaGates\Services\NominationCombine::sweep())],
                 'standoffers' => $ran[] = ['standoffers', $this->task('standoffers', fn() => $this->expireStandOffers())],
                 'digest'    => $ran[] = ['digest', $this->task('digest', fn() => $this->recordDigest())],
+                'indexnow'  => $ran[] = ['indexnow', $this->task('indexnow', fn() => SiteUrl::isConfigured() ? \AfricaGates\Services\Seo\IndexNow::run(SiteUrl::base()) : 0)],
                 'qdisqualify' => $ran[] = ['qdisqualify', $this->task('qdisqualify', fn() => $this->enforceQuestionnaireDeadlines())],
                 // Addressable by name for the reason judgemaps and invite-reminders are:
                 // there is no shell here, and an organiser who has just set a deadline and

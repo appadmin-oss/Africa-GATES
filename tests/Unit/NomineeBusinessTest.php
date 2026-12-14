@@ -503,10 +503,12 @@ final class NomineeBusinessTest extends TestCase
         $this->assertSame(303, $res->getStatusCode());
         $this->assertSame('Ada’s Leather', Showcase::forProfile(self::PROFILE)['name']);
 
-        $page = \Tests\Support\ChromeRender::html('/registry/linked-person');
+        $to = \Tests\Support\ChromeRender::page('/registry/linked-person')->getHeaderLine('Location');
+        $this->assertStringStartsWith('/@', $to, 'the profile lives at its handle');
+        $page = \Tests\Support\ChromeRender::html($to . '?tab=business');
         $this->assertStringContainsString('Ada’s Leather', $page);
         $this->assertStringContainsString('action="/registry/linked-person/enquire"', $page);
-        $this->assertStringContainsString('"@graph"', $page, 'the profile and its business are not one graph');
+        $this->assertStringContainsString('"@type":"ProfilePage"', $page);
     }
 
     // ── the directory ────────────────────────────────────────────────────────────

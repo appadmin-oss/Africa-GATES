@@ -356,6 +356,96 @@ final class Schema
     }
 
     /**
+     * A `/@handle` profile: Google's ProfilePage, with the person or organisation as its main
+     * entity under the schema.org type its archetype names (Social\ProfileKind) — a school as
+     * an `EducationalOrganization`, a non-profit as an `NGO` — the handle as `alternateName`,
+     * and the counts Google's profile result reads: followers (`FollowAction`) and posts
+     * (`WriteAction`). Every award they stood in is stated whole, and coverage staff published
+     * (press, media) is `subjectOf`.
+     *
+     * Only counts this platform holds are stated — no likes, no "reach" — and a count of zero
+     * is still a statement, so it is included: a new profile with no followers says so.
+     *
+     * @param array<string,mixed> $sp from Social\SocialProfile::build()
+     * @return array<string,mixed>
+     */
+    public static function socialProfile(array $sp, string $siteUrl, string $pageUrl, string $image = ''): array
+    {
+        $type = (string) ($sp['schema_type'] ?? 'Person');
+        $isPerson = $type === 'Person';
+        $who = [
+            '@type'         => $type,
+            'name'          => self::text($sp['name'] ?? ''),
+            'alternateName' => '@' . self::text($sp['handle'] ?? ''),
+            'identifier'    => self::text($sp['handle'] ?? ''),
+            'url'           => $pageUrl,
+        ];
+        $desc = self::text($sp['bio'] ?? '');
+        if ($desc === '') $desc = self::text($sp['story'] ?? '');
+        if ($desc !== '') $who['description'] = mb_substr($desc, 0, 500);
+        if ($image !== '') $who[$isPerson ? 'image' : 'logo'] = self::absolute($image, $siteUrl);
+
+        $cc = strtoupper(trim((string) ($sp['country_code'] ?? '')));
+        if ($cc !== '') {
+            if ($isPerson) $who['nationality'] = ['@type' => 'Country', 'name' => NationsLive::name($cc)];
+            else $who['address'] = ['@type' => 'PostalAddress', 'addressCountry' => $cc];
+        }
+        $org = self::text($sp['org'] ?? '');
+        if ($isPerson && $org !== '') $who['affiliation'] = ['@type' => 'Organization', 'name' => $org];
+
+        $awards = [];
+        foreach ((array) ($sp['entries'] ?? []) as $e) {
+            $honour = match ((string) ($e['status'] ?? '')) { 'winner' => 'Winner', 'runner_up' => 'Runner-up', default => 'Nominee' };
+            $awards[] = 'Africa GATES ' . ((int) ($e['year'] ?? 0) > 0 ? (int) $e['year'] . ' ' : '') . $honour . ' — '
+                      . self::text($e['category'] ?? '') . ' (' . self::text($e['programme'] ?? '') . ')';
+        }
+        if ($awards !== []) $who['award'] = count($awards) === 1 ? $awards[0] : $awards;
+
+        $same = [];
+        foreach ((array) ($sp['links'] ?? []) as $l) if (($u = self::link((string) ($l['url'] ?? ''))) !== '') $same[] = $u;
+        if ($same !== []) $who['sameAs'] = $same;
+
+        $who['interactionStatistic'] = ['@type' => 'InteractionCounter', 'interactionType' => 'https://schema.org/FollowAction',
+                                        'userInteractionCount' => (int) ($sp['followers'] ?? 0)];
+        $who['agentInteractionStatistic'] = ['@type' => 'InteractionCounter', 'interactionType' => 'https://schema.org/WriteAction',
+                                             'userInteractionCount' => (int) ($sp['counts']['posts'] ?? 0)];
+
+        $about = [];
+        foreach ((array) ($sp['impact'] ?? []) as $c) {
+            if (!in_array($c['kind'] ?? '', ['press', 'media'], true)) continue;
+            $u = self::link((string) ($c['url'] ?? ''));
+            $t = self::text($c['title'] ?? '');
+            if ($u === '' || $t === '') continue;
+            $w = ['@type' => $c['kind'] === 'media' ? 'MediaObject' : 'NewsArticle', 'name' => $t, 'url' => $u];
+            $src = self::text($c['source'] ?? '');
+            if ($src !== '') $w['publisher'] = ['@type' => 'Organization', 'name' => $src];
+            $about[] = $w;
+            if (count($about) >= 10) break;
+        }
+        if ($about !== []) $who['subjectOf'] = $about;
+
+        // What they sell in the Africa GATES shop (Social\ShopMakers), as offers a search
+        // engine can tie to them. Naira, because the shop charges in Naira whatever the
+        // display currency; a sold-out product says so rather than being left out.
+        $offers = [];
+        foreach ((array) ($sp['shop'] ?? []) as $i) {
+            $n = self::text($i['name'] ?? '');
+            if ($n === '') continue;
+            $prod = ['@type' => 'Product', 'name' => $n, 'url' => self::absolute((string) ($i['url'] ?? ''), $siteUrl)];
+            if (($i['cover'] ?? '') !== '') $prod['image'] = self::absolute((string) \AfricaGates\Support\Media::url((string) $i['cover']), $siteUrl);
+            $offers[] = ['@type' => 'Offer', 'itemOffered' => $prod, 'price' => (string) (int) ($i['price_naira'] ?? 0),
+                         'priceCurrency' => 'NGN', 'url' => $prod['url'],
+                         'availability' => !empty($i['sold_out']) ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock'];
+        }
+        if ($offers !== []) $who['makesOffer'] = $offers;
+
+        $out = ['@context' => 'https://schema.org', '@type' => 'ProfilePage', 'url' => $pageUrl, 'mainEntity' => $who];
+        $t = strtotime((string) ($sp['since'] ?? ''));
+        if ($t) $out['dateCreated'] = date('c', $t);
+        return $out;
+    }
+
+    /**
      * Several entities in one JSON-LD block. The layout prints ONE `schema` per page, so a page
      * about a person who runs a business publishes both as an `@graph` rather than choosing.
      *

@@ -355,6 +355,15 @@ class SchemaTest extends TestCase
                  'country_code' => 'NG', 'profile_type' => 'organisation', 'registered_at' => '2026-01-01 10:00:00'],
                 'https://afg.test', 'https://afg.test/registry/x', '/uploads/p.jpg'
             ),
+            // A /@handle profile: every typed field hostile, the coverage too.
+            'socialProfile' => \AfricaGates\Support\Schema::socialProfile(
+                ['name' => $bad, 'handle' => 'ok', 'bio' => $bad, 'story' => $bad, 'org' => $bad, 'schema_type' => 'Person',
+                 'country_code' => 'NG', 'followers' => 3, 'counts' => ['posts' => 1], 'since' => '2026-01-01',
+                 'entries' => [['year' => 2026, 'status' => 'winner', 'category' => $bad, 'programme' => $bad]],
+                 'links' => [['url' => 'https://x.test/"</script>']],
+                 'impact' => [['kind' => 'press', 'title' => $bad, 'url' => 'https://n.test/a', 'source' => $bad]]],
+                'https://afg.test', 'https://afg.test/@ok', '/uploads/p.jpg'
+            ),
             'itemList' => \AfricaGates\Support\Schema::itemList(
                 $bad, [['name' => $bad, 'url' => '/x']], 'https://afg.test'
             ),

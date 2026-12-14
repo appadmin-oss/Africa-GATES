@@ -1,0 +1,338 @@
+<?php
+declare(strict_types=1);
+
+namespace AfricaGates\Services\Social;
+
+use AfricaGates\Services\Business\Showcase;
+use AfricaGates\Support\NationsLive;
+use AfricaGates\Services\NomineeClaimService;
+use AfricaGates\Services\ProfilePage;
+use AfricaGates\Services\PublicImpact;
+use AfricaGates\Services\Recognitions;
+use AfricaGates\Support\NomineeUrl;
+use AfricaGates\Support\SchemaHas;
+use Illuminate\Database\Capsule\Manager as DB;
+
+/**
+ * Everything `/@handle` shows, for a registry profile or a nominee who never registered.
+ *
+ * ══════════════════════════════════════════════════════════════════════════════
+ * ONE PERSON, EVERY NOMINATION
+ * ══════════════════════════════════════════════════════════════════════════════
+ *
+ * The ballot is a page per ENTRY — one category, one edition. A profile is the page per
+ * PERSON (or organisation): every entry they have stood in, what they posted, what staff
+ * checked and published about their impact, what verified issuers gave them, who follows
+ * them. That is what makes being nominated worth something after the voting closes, and it
+ * is what a search engine indexes as the person.
+ *
+ * Every fact comes from a table that already decides it — nothing is counted here that is
+ * not already public somewhere: a vote total is on the ballot, a win is on the results
+ * page, an impact item was published by a person (PublicImpact), a recognition came from a
+ * verified issuer (Recognitions). Posts are threads the holder wrote in the community.
+ *
+ * What KIND of profile it is — and so what leads — is ProfileKind's job.
+ */
+final class SocialProfile
+{
+    public const POSTS = 20;
+
+    /**
+     * @param array{type:'profile'|'nominee', id:int, handle:string} $who from Handles::resolve()
+     * @return array<string,mixed>|null null when the holder is not public
+     */
+    public static function build(array $who, int $viewerId = 0): ?array
+    {
+        return $who['type'] === 'profile'
+            ? self::forProfile((int) $who['id'], $who['handle'], $viewerId)
+            : self::forNominee((int) $who['id'], $who['handle'], $viewerId);
+    }
+
+    private static function forProfile(int $pid, string $handle, int $viewerId): ?array
+    {
+        $p = DB::table('gates_profiles')->where('id', $pid)->where('status', 'approved')->first();
+        if (!$p || !empty($p->merged_into)) return null;
+        $p = (array) $p;
+        $entries = self::entries(fn ($q) => $q->where('n.profile_id', $pid));
+        $ids = array_column($entries, 'id');
+
+        $family = ProfileKind::family((string) ($p['profile_type'] ?? 'individual'));
+        $owner  = ProfilePage::owns($viewerId, $pid);
+        $holders = self::claimants($ids);
+        $email = strtolower(trim((string) ($p['email'] ?? '')));
+        if ($email !== '') {
+            foreach (DB::table('gates_users')->whereRaw('LOWER(email) = ?', [$email])->where('email_verified', 1)->pluck('id') as $u) $holders[] = (int) $u;
+        }
+
+        $out = self::shape([
+            'holder'   => ['type' => 'profile', 'id' => $pid],
+            'handle'   => $handle,
+            'name'     => (string) $p['display_name'],
+            'family'   => $family,
+            'bio'      => trim(strip_tags((string) ($p['bio'] ?? ''))),
+            'tagline'  => (string) ($p['category'] ?? ''),
+            'story'    => '',
+            'avatar'   => (string) ($p['avatar_path'] ?? ''),
+            'cover'    => (string) ($p['cover_path'] ?? ''),
+            'country'  => (string) ($p['country_code'] ?? ''),
+            'city'     => (string) ($p['location_city'] ?? ''),
+            'org'      => '',
+            'since'    => (string) ($p['registered_at'] ?? ''),
+            'since_is' => 'joined',
+            'verified' => in_array((string) ($p['verification_tier'] ?? ''), ['verified', 'premium'], true),
+            'links'    => self::links($p),
+            'owner'    => $owner,
+            'edit_url' => '/registry/' . rawurlencode((string) $p['slug']) . '?edit=1',
+            'follow'   => ['profile', $pid],
+            'recognition' => Recognitions::forProfile($pid),
+            'business' => Showcase::forProfile($pid),
+            'shop'     => ShopMakers::forHolder('profile', $pid, $ids),
+            'stored_archetype' => self::storedArchetype('profile', $pid),
+            'inference_text' => ['name' => (string) ($p['display_name'] ?? ''), 'tagline' => trim((string) ($p['category'] ?? '') . ' ' . (string) ($p['bio'] ?? ''))],
+        ], $entries, array_values(array_unique($holders)), $viewerId);
+        $out['profile_row'] = $p;
+        // The registry profile's own record, as the registry page drew it (ProfilePage): the
+        // Cultural Power Index described by the basis it was computed on (ProfileCpiClaimTest's
+        // rule — a baseline is never credited to a jury), why the profile can be trusted, and
+        // the locked evidence record. Moved with the profile, not left behind at /registry.
+        $pg = ProfilePage::build($p, $viewerId);
+        $out['record'] = ['cpi' => $pg['cpi'], 'trust' => $pg['trust'], 'evidence' => $pg['evidence']];
+        return $out;
+    }
+
+    private static function forNominee(int $nid, string $handle, int $viewerId): ?array
+    {
+        $entries = self::entries(fn ($q) => $q->where('n.id', $nid));
+        if ($entries === []) return null;
+        $n = DB::table('gates_nominees')->where('id', $nid)->first();
+        if (!$n) return null;
+        $n = (array) $n;
+        $holders = self::claimants([$nid]);
+        $owner = $viewerId > 0 && in_array($viewerId, $holders, true);
+
+        return self::shape([
+            'holder'   => ['type' => 'nominee', 'id' => $nid],
+            'handle'   => $handle,
+            'name'     => (string) $n['name'],
+            'family'   => self::nomineeFamily($nid),
+            'bio'      => trim(strip_tags((string) ($n['tagline'] ?? ''))),
+            'tagline'  => (string) ($n['tagline'] ?? ''),
+            'story'    => trim(strip_tags((string) ($n['story'] ?? ''))),
+            'avatar'   => (string) ($n['photo_path'] ?? ''),
+            'cover'    => '',
+            'country'  => (string) ($n['country_code'] ?? ''),
+            'city'     => '',
+            'org'      => trim((string) ($n['organisation'] ?? '')),
+            'since'    => (string) ($n['nominated_at'] ?? ''),
+            'since_is' => 'nominated',
+            'verified' => $holders !== [],
+            'links'    => [],
+            'owner'    => $owner,
+            'edit_url' => '',
+            'follow'   => ['nominee', $nid],
+            'recognition' => Recognitions::forNominee($nid),
+            'business' => Showcase::forNominee($nid),
+            'shop'     => ShopMakers::forHolder('nominee', $nid),
+            'stored_archetype' => self::storedArchetype('nominee', $nid),
+            'inference_text' => ['organisation' => trim((string) ($n['organisation'] ?? '')), 'name' => (string) $n['name'], 'tagline' => trim((string) ($n['tagline'] ?? '') . ' ' . (string) ($n['story'] ?? ''))],
+        ], $entries, $holders, $viewerId) + ['record' => ['cpi' => null, 'evidence' => null, 'trust' => array_values(array_filter([
+            ['title' => 'Nomination reviewed', 'detail' => 'Approved by the Africa GATES team before it could appear on a ballot'],
+            $holders !== [] ? ['title' => 'Claimed', 'detail' => 'Confirmed by the nominee through their own contact details'] : null,
+        ]))]];
+    }
+
+    /** The parts both holders share. @param array<string,mixed> $b */
+    private static function shape(array $b, array $entries, array $holders, int $viewerId): array
+    {
+        $family = $b['family'];
+        $text = $b['inference_text'] + [
+            'category'  => implode(' · ', array_unique(array_column($entries, 'category'))),
+            'programme' => implode(' · ', array_unique(array_column($entries, 'programme'))),
+        ];
+        $archetype = ProfileKind::infer($family, $text, $b['stored_archetype']);
+
+        $impact = [];
+        $seen = [];
+        foreach ($entries as $e) {
+            foreach (PublicImpact::forNominee((int) $e['id']) as $i) {
+                if (isset($seen[$i['url']])) continue;
+                $seen[$i['url']] = true;
+                $impact[] = $i;
+            }
+        }
+
+        $wins = count(array_filter($entries, static fn ($e) => $e['status'] === 'winner'));
+        $votes = array_sum(array_column($entries, 'votes'));
+        $open = array_values(array_filter($entries, static fn ($e) => $e['voting']));
+        [$followers, $following] = self::followState($b['follow'][0], (int) $b['follow'][1], $viewerId);
+        $posts = self::posts($holders);
+        $cc = strtoupper(trim((string) $b['country']));
+
+        return [
+            'holder'    => $b['holder'],
+            'handle'    => $b['handle'],
+            'name'      => $b['name'],
+            'family'    => $family,
+            'archetype' => $archetype,
+            'kind_label'=> ProfileKind::label($archetype),
+            'schema_type' => ProfileKind::schemaType($archetype),
+            // The Business tab is the showcase AND the shop: either is reason enough to draw it.
+            'tabs'      => ProfileKind::tabs($archetype, $b['business'] !== null || $b['shop'] !== []),
+            'bio'       => $b['bio'],
+            'story'     => $b['story'],
+            'avatar'    => $b['avatar'],
+            'cover'     => $b['cover'],
+            'country_code' => $cc,
+            'place'     => implode(', ', array_filter([trim((string) $b['city']), $cc !== '' ? NationsLive::name($cc) : ''])),
+            'org'       => $b['org'],
+            'since'     => $b['since'] !== '' && strtotime($b['since']) ? date('Y-m-d', (int) strtotime($b['since'])) : '',
+            'since_is'  => $b['since_is'],
+            'verified'  => $b['verified'],
+            'links'     => $b['links'],
+            'owner'     => $b['owner'],
+            'edit_url'  => $b['edit_url'],
+            'followers' => $followers,
+            'following' => $following,
+            'counts'    => ['entries' => count($entries), 'wins' => $wins, 'votes' => $votes, 'impact' => count($impact), 'posts' => count($posts)],
+            'entries'   => $entries,
+            'vote_now'  => $open[0] ?? null,
+            'impact'    => $impact,
+            'posts'     => $posts,
+            'recognition' => $b['recognition'],
+            'business'  => $b['business'],
+            'shop'      => array_slice($b['shop'], 0, ShopMakers::SHOWN),
+            'shop_more' => count($b['shop']) > ShopMakers::SHOWN,
+        ];
+    }
+
+    /**
+     * Every public entry — what a ballot would show — newest edition first.
+     *
+     * @param callable(\Illuminate\Database\Query\Builder):mixed $scope
+     * @return list<array{id:int,category:string,programme:string,year:int,status:string,votes:int,voting:bool,url:string}>
+     */
+    private static function entries(callable $scope): array
+    {
+        try {
+            $q = DB::table('gates_nominees as n')
+                ->join('gates_award_categories as c', 'c.id', '=', 'n.category_id')
+                ->join('gates_award_cycles as cy', 'cy.id', '=', 'c.cycle_id')
+                ->join('gates_award_programmes as p', 'p.id', '=', 'cy.programme_id')
+                ->where('p.is_active', 1)
+                ->whereIn('n.status', Handles::PUBLIC_STATUSES)->whereNull('n.merged_into')
+                ->orderByDesc('cy.year')->orderBy('n.id');
+            $scope($q);
+            $out = [];
+            foreach ($q->get(['n.id', 'n.status', 'n.vote_count', 'c.title as category', 'p.title as programme', 'cy.year', 'cy.status as cycle_status']) as $r) {
+                $out[] = [
+                    'id'        => (int) $r->id,
+                    'category'  => (string) $r->category,
+                    'programme' => (string) $r->programme,
+                    'year'      => (int) $r->year,
+                    'status'    => (string) $r->status,
+                    'votes'     => (int) $r->vote_count,
+                    'voting'    => (string) $r->cycle_status === 'voting',
+                    'url'       => NomineeUrl::path((int) $r->id),
+                ];
+            }
+            return $out;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /** The family a nomination declared, through the details row that remembers it. */
+    private static function nomineeFamily(int $nid): string
+    {
+        try {
+            if (SchemaHas::table('gates_nominee_details') && SchemaHas::column('gates_nominations', 'nominee_kind')) {
+                $kind = DB::table('gates_nominee_details as d')
+                    ->join('gates_nominations as m', 'm.id', '=', 'd.nomination_id')
+                    ->where('d.nominee_id', $nid)->value('m.nominee_kind');
+                if ($kind !== null) return ProfileKind::family((string) $kind);
+            }
+        } catch (\Throwable) {
+        }
+        return 'person';
+    }
+
+    /** Members who hold these nominee rows through an ACTIVE claim. @return list<int> */
+    private static function claimants(array $nomineeIds): array
+    {
+        if ($nomineeIds === [] || !SchemaHas::table('gates_nominee_claims')) return [];
+        try {
+            return array_map('intval', DB::table('gates_nominee_claims')->whereIn('nominee_id', $nomineeIds)
+                ->where('status', NomineeClaimService::ST_ACTIVE)->pluck('user_id')->all());
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /** What the holder wrote in the community, newest first. @return list<array<string,mixed>> */
+    private static function posts(array $userIds): array
+    {
+        $userIds = array_values(array_filter(array_map('intval', $userIds)));
+        if ($userIds === [] || !SchemaHas::table('gates_threads')) return [];
+        try {
+            $out = [];
+            foreach (DB::table('gates_threads')->whereIn('author_user_id', $userIds)->where('status', 'approved')
+                         ->orderByDesc('created_at')->limit(self::POSTS)
+                         ->get(['slug', 'title', 'body', 'created_at', 'reply_count', 'cheer_count']) as $t) {
+                $body = trim(strip_tags((string) $t->body));
+                $out[] = [
+                    'title'   => (string) $t->title,
+                    'body'    => mb_strlen($body) > 280 ? rtrim(mb_substr($body, 0, 277)) . '…' : $body,
+                    'url'     => '/community/' . rawurlencode((string) $t->slug),
+                    'at'      => (string) $t->created_at,
+                    'replies' => (int) $t->reply_count,
+                    'cheers'  => (int) $t->cheer_count,
+                ];
+            }
+            return $out;
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /** @return array{0:int,1:bool} followers, and whether the viewer is one */
+    private static function followState(string $type, int $id, int $viewerId): array
+    {
+        if (!SchemaHas::table('gates_follows')) return [0, false];
+        try {
+            $q = DB::table('gates_follows')->where('target_type', $type)->where('target_id', $id);
+            $n = (int) (clone $q)->count();
+            return [$n, $viewerId > 0 && (clone $q)->where('user_id', $viewerId)->exists()];
+        } catch (\Throwable) {
+            return [0, false];
+        }
+    }
+
+    private static function storedArchetype(string $type, int $id): ?string
+    {
+        if (!SchemaHas::column('gates_handles', 'archetype')) return null;
+        $a = DB::table('gates_handles')->where('owner_type', $type)->where('owner_id', $id)->value('archetype');
+        return $a !== null && $a !== '' ? (string) $a : null;
+    }
+
+    /**
+     * The holder's own accounts elsewhere, from fields they typed on their profile.
+     * Checked on the way out: https only, a handle of the platform's own shape.
+     *
+     * @return list<array{label:string,url:string,text:string}>
+     */
+    private static function links(array $p): array
+    {
+        $out = [];
+        $w = trim((string) ($p['website'] ?? ''));
+        if ($w !== '' && !preg_match('~^https?://~i', $w)) $w = 'https://' . $w;
+        $host = strtolower((string) parse_url($w, PHP_URL_HOST));
+        if ($host !== '' && str_contains($host, '.') && preg_match('~^https://~i', $w) && !preg_match('/[\s<>"\']/', $w)) {
+            $out[] = ['label' => 'Website', 'url' => $w, 'text' => preg_replace('/^www\./', '', $host)];
+        }
+        foreach (['twitter_handle' => ['X', 'https://x.com/'], 'instagram_handle' => ['Instagram', 'https://www.instagram.com/']] as $col => [$label, $root]) {
+            $h = ltrim(trim((string) ($p[$col] ?? '')), '@');
+            if (preg_match('/^[A-Za-z0-9_.]{1,30}$/', $h)) $out[] = ['label' => $label, 'url' => $root . $h, 'text' => '@' . $h];
+        }
+        return $out;
+    }
+}

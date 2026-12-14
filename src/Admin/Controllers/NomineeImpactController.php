@@ -47,6 +47,30 @@ final class NomineeImpactController
         return $res->withHeader('Location', "/admin/nominees/$id/edit#impact")->withStatus(303);
     }
 
+    /**
+     * POST /admin/nominees/{id}/profile-kind — correct what kind of profile their /@handle is
+     * (Social\ProfileKind). Blank goes back to reading it from the nomination. It is saved on
+     * the HOLDER, so a registered profile's correction covers every entry it stood in.
+     */
+    public function kind(Request $req, Response $res, array $args): Response
+    {
+        $id    = (int) ($args['id'] ?? 0);
+        $admin = (int) ($_SESSION['admin_id'] ?? 0);
+        $pick  = trim((string) (((array) $req->getParsedBody())['archetype'] ?? ''));
+        $handle = \AfricaGates\Services\Social\Handles::forNominee($id);
+        $who = $handle !== null ? \AfricaGates\Services\Social\Handles::resolve($handle) : null;
+        $sp = $who !== null ? \AfricaGates\Services\Social\SocialProfile::build($who) : null;
+        $why = $sp === null ? 'This nominee has no public profile yet.'
+             : \AfricaGates\Services\Social\Handles::setArchetype($who['type'], (int) $who['id'], $pick !== '' ? $pick : null, (string) $sp['family']);
+        if ($why === null) {
+            $this->audit?->record($admin, 'nominee.profile_kind', 'nominee', $id, ['archetype' => $pick !== '' ? $pick : null]);
+            $_SESSION['flash_ok'] = $pick !== '' ? 'Profile type saved.' : 'Profile type will be worked out from the nomination again.';
+        } else {
+            $_SESSION['flash_error'] = $why;
+        }
+        return $res->withHeader('Location', "/admin/nominees/$id/edit#public-profile")->withStatus(303);
+    }
+
     /** POST /admin/nominees/{id}/impact — add a public record staff found. */
     public function add(Request $req, Response $res, array $args): Response
     {

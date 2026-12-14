@@ -940,6 +940,7 @@ class VoteController {
             'evidence'         => $evidence,
             // What staff checked and chose to publish (Services\PublicImpact); also subjectOf below.
             'impact'           => $impact,
+            'handle'           => \AfricaGates\Services\Social\Handles::forNominee((int) $nom->id),
             // Every photograph, the portrait first: the page used to draw photo_path alone.
             'photos'           => \AfricaGates\Services\NomineePortrait::gallery((int) $nom->id, (string) ($nom->photo_path ?? '')),
             'shortlisted'      => $nomShortlisted,

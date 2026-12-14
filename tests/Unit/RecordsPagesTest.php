@@ -156,6 +156,21 @@ final class RecordsPagesTest extends TestCase
         $this->assertSame('/discover?tab=people', $this->get('/profiles')->getHeaderLine('Location'), 'no chain through /registry');
     }
 
+    /**
+     * A registry profile, read where it lives now: `/registry/{slug}` is a 301 to the
+     * person's handle (Social\Handles), and the record is on the named tab.
+     */
+    private function profilePage(string $slug, string $tab): string
+    {
+        $res = $this->get('/registry/' . $slug);
+        $this->assertSame(301, $res->getStatusCode(), 'the registry address forwards to the handle');
+        $to = $res->getHeaderLine('Location');
+        $this->assertStringStartsWith('/@', $to);
+        $page = $this->get($to . '?tab=' . $tab);
+        $this->assertSame(200, $page->getStatusCode());
+        return (string) $page->getBody();
+    }
+
     /** The three bases, each described as itself (ProfileCpiClaimTest, restored). */
     public function test_the_profile_describes_its_index_by_the_basis_it_was_computed_on(): void
     {
@@ -164,14 +179,14 @@ final class RecordsPagesTest extends TestCase
         $this->profile('baseline-one', 'Baseline One', 300, 'baseline');
         $w = (new RuleEngine())->weights();
 
-        $j = (string) $this->get('/registry/judged-one')->getBody();
+        $j = $this->profilePage('judged-one', 'about');
         $this->assertStringContainsString('independent judge panel (' . (int) round($w['judge'] * 100) . '%)', $j, 'a judged profile is described as judged, with the rules\' split');
 
-        $p = (string) $this->get('/registry/pending-one')->getBody();
+        $p = $this->profilePage('pending-one', 'about');
         $this->assertStringContainsString('no panel has finished judging yet', $p, 'pending is not "never nominated"');
         $this->assertStringNotContainsString('independent judge panel (', $p);
 
-        $b = (string) $this->get('/registry/baseline-one')->getBody();
+        $b = $this->profilePage('baseline-one', 'about');
         $this->assertStringContainsString('Not yet nominated, so no jury has scored this profile', $b, 'never credited to a jury');
         $this->assertStringNotContainsString('independent judge panel (', $b);
     }
@@ -183,21 +198,22 @@ final class RecordsPagesTest extends TestCase
         DB::table('gates_nominees')->where('id', $win)->update(['profile_id' => $pid]);
         Recognitions::syncCycle($cy);
 
-        $v = (string) $this->get('/registry/ngozi')->getBody();
+        $v = $this->profilePage('ngozi', 'recognition');
         $this->assertStringContainsString('verified issuer', $v);
         $this->assertStringContainsString('STEM Educator', $v);
-        $this->assertStringContainsString('/registry/ngozi/follow', $v, 'a visitor may follow');
+        $this->assertMatchesRegularExpression('~action="/@[a-z0-9_]+/follow"~', $v, 'a visitor may follow');
         $this->assertStringNotContainsString('Edit profile', $v);
 
         $uid = (int) DB::table('gates_users')->insertGetId(['name' => 'Ngozi', 'email' => 'ngozi@x.invalid', 'status' => 'active', 'email_verified' => 1]);
         $_SESSION['user_id'] = $uid;
-        $o = (string) $this->get('/registry/ngozi')->getBody();
+        $o = $this->profilePage('ngozi', 'recognition');
         $this->assertStringContainsString('Edit profile', $o, 'the owner sees Edit profile');
-        $this->assertStringNotContainsString('/registry/ngozi/follow', $o);
+        $this->assertStringContainsString('href="/registry/ngozi?edit=1"', $o, 'and it opens the registry edit screen');
+        $this->assertDoesNotMatchRegularExpression('~action="/@[a-z0-9_]+/follow"~', $o);
 
         // An unverified account on the same address is NOT the owner.
         DB::table('gates_users')->where('id', $uid)->update(['email_verified' => 0]);
-        $this->assertStringNotContainsString('Edit profile', (string) $this->get('/registry/ngozi')->getBody());
+        $this->assertStringNotContainsString('Edit profile', $this->profilePage('ngozi', 'recognition'));
     }
 
     /**

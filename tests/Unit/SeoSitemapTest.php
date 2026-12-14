@@ -141,7 +141,11 @@ final class SeoSitemapTest extends TestCase
 
         $paths = array_column($this->svc()->urls('registry'), 'path');
 
-        $this->assertContains('/registry/live-one', $paths);
+        // Listed at its handle: /registry/{slug} is a 301 there now, and a sitemap of
+        // redirects is discounted.
+        $this->assertContains('/@liveone', $paths);
+        $this->assertNotContains('/registry/live-one', $paths);
+        $this->assertNotContains('/@waiting', $paths);
         $this->assertNotContains('/registry/waiting', $paths);
     }
 

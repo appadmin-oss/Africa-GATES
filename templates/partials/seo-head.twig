@@ -35,7 +35,11 @@
 <meta property="og:image:height" content="{{ og_image_h }}">
 <meta property="og:image:type" content="{{ og_image_type|default('image/png') }}">
 {% endif %}
+{# A profile's handle, in the Open Graph `profile` vocabulary Facebook, LinkedIn and Bing read. #}
+{% if og_type|default('') == 'profile' and og_username|default('') %}<meta property="profile:username" content="{{ og_username }}">{% endif %}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ og_title|default(page_title|default('Africa GATES')) }}">
+{% if meta_description is defined %}<meta name="twitter:description" content="{{ meta_description }}">{% endif %}
 <meta name="twitter:image" content="{{ _og_image }}">
 {% if schema is defined and schema %}
 <script nonce="{{ csp_nonce }}" type="application/ld+json">{{ schema|json_encode(constant('JSON_UNESCAPED_SLASHES') b-or constant('JSON_HEX_TAG') b-or constant('JSON_UNESCAPED_UNICODE'))|raw }}</script>

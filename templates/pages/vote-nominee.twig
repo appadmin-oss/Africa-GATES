@@ -401,7 +401,8 @@
       <h1 class="vn-head__h1">{{ n.name }}{% if profile %}<svg class="vn-head__v" width="22" height="22" viewBox="0 0 24 24" aria-label="{{ 'Registered profile'|trans }}" role="img"><path d="M12 2 4 5v6c0 5 3.4 9.6 8 11 4.6-1.4 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="var(--ag-surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif %}</h1>
       <span class="vn-head__sub">{{ [n.tagline, n.organisation|default(''), n.programme_title ~ (edition_label ? ', ' ~ edition_label)]|filter(v => v)|join(' · ') }}</span>
       <div class="vn-head__chips">
-        {% if profile and profile.slug %}<a class="vn-chip vn-chip--link" href="/registry/{{ profile.slug }}">{{ 'Full profile'|trans }}</a>{% endif %}
+        {# Their profile at their handle (Social\Handles): every nominee has one, registered or not. #}
+        {% if handle|default('') %}<a class="vn-chip vn-chip--link" href="/@{{ handle }}">@{{ handle }}</a>{% endif %}
         {% if shortlisted %}<span class="vn-chip">{{ 'Shortlisted by judges'|trans }}</span>{% endif %}
         {% if backer_count|default(0) > 0 %}<span class="vn-chip">{{ backer_count == 1 ? '1 supporter'|trans : '%n% supporters'|trans({'%n%': backer_count|number_format}) }}</span>{% endif %}
       </div>

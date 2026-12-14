@@ -114,6 +114,7 @@
           {# The category is a way back into the shop, filtered to it — not a stray grey word. #}
           {% if p.subtitle %}<span class="sp-buy__maker">{{ p.subtitle }}</span>{% elseif _cat %}<a class="sp-buy__maker sp-buy__catlink" href="/shop?c%5B%5D={{ _cat|url_encode }}">{{ _cat }}</a>{% endif %}
           <h1 class="sp-buy__h">{{ p.name }}</h1>
+          {% if maker %}<a class="sp-buy__madeby" href="/@{{ maker.handle }}?tab=business">{{ 'Made by %n%'|trans({'%n%': maker.name ?: '@' ~ maker.handle}) }} <span class="sp-buy__handle">@{{ maker.handle }}</span></a>{% endif %}
           {% if views %}<div class="ag-views-row">{% include 'partials/views-badge.twig' with {v: views, csrf_token: csrf_token} only %}</div>{% endif %}
           {% if p.subtitle and _cat %}<a class="sp-buy__cat sp-buy__catlink" href="/shop?c%5B%5D={{ _cat|url_encode }}">{{ 'More in %cat%'|trans({'%cat%': _cat}) }}</a>{% endif %}
           <span class="sp-buy__price"><b data-sp-price>{% if p.price_from %}<span class="sp-card__from">{{ 'From'|trans }} </span>{% endif %}{{ p.price_label }}</b><span class="sp-buy__gives">{{ 'Gives back'|trans }}</span></span>

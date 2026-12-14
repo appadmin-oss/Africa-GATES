@@ -1,0 +1,226 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  ══════════════════════════════════════════════════════════════════════════════
+  `/@handle` — A NOMINEE'S PROFILE, THE WAY AN ACCOUNT IS A PAGE ON X
+  ══════════════════════════════════════════════════════════════════════════════
+
+  Every fact from Services\Social\SocialProfile. What KIND of profile it is (Social\ProfileKind:
+  a creative, an educator, a school, a non-profit, a company …) decides which tab leads and
+  what the tabs are called; it never invents a figure. Tabs are `?tab=` links swapped from
+  memory by site-nav (`data-tabs`), so each is a real URL that works with no script.
+
+  · VISITOR: Follow (a form that posts), Vote when a ballot is open, Share.
+  · OWNER (a verified account on the profile, or an active claim): Edit profile, Post.
+  · Impact items were checked and published by staff (PublicImpact); links leave the site
+    with `nofollow`, because the platform vouches that the item exists, not for the host.
+#}
+
+{% set colour_tier = '2' %}
+{% set _name = sp.name %}
+{% set _first = _name|split(' ')|first %}
+{% set _avatar = sp.avatar ? sp.avatar|media_url : '' %}
+{% set _cover = sp.cover ? sp.cover|media_url : '' %}
+{% set _here = '/@' ~ sp.handle %}
+{% set _status = {winner: ['Winner', 'gold'], runner_up: ['Runner-up', 'green'], approved: ['Nominee', 'plain']} %}
+{% set app_bar = {variant: 'child', title: _name, sub: '@' ~ sp.handle, back: '/discover?tab=people', share: false} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% endblock %}
+
+{% block content %}
+<div class="hp">
+  <header class="hp-head">
+    <div class="hp-cover hp-cover--{{ sp.family }}">{% if _cover %}{% include 'partials/photo.twig' with {kind: 'thing', src: _cover, name: _name, title: false, eager: true} only %}{% endif %}</div>
+
+    <div class="hp-bar">
+      <span class="hp-av hp-av--{{ sp.family }}">{% include 'partials/photo.twig' with {kind: 'person', src: _avatar, name: _name, id: sp.holder.id, size: 128, avatar_kind: sp.family == 'person' ? 'person' : 'organisation', verified: sp.verified, alt: _avatar ? (sp.family == 'person' ? 'Portrait of %n%'|trans({'%n%': _name}) : 'Logo of %n%'|trans({'%n%': _name})) : '', eager: true} only %}</span>
+      <div class="hp-actions">
+        <button type="button" class="hp-btn" data-ag-share data-ag-copied="{{ 'Link copied'|trans }}" aria-label="{{ 'Share this profile'|trans }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5h14v-5"/></svg></button>
+        {% if sp.owner %}
+          <a class="hp-btn hp-btn--text" href="/community/new">{{ 'Post'|trans }}</a>
+          {% if sp.edit_url %}<a class="hp-btn hp-btn--text" href="{{ sp.edit_url }}">{{ 'Edit profile'|trans }}</a>{% endif %}
+        {% else %}
+          <form method="post" action="{{ _here }}/follow" class="hp-inline">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            <button type="submit" class="hp-btn hp-btn--text{{ sp.following ? '' : ' hp-btn--go' }}" aria-pressed="{{ sp.following ? 'true' : 'false' }}">{{ sp.following ? 'Following'|trans : 'Follow'|trans }}</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hp-who">
+      <h1 class="hp-name">{{ _name }}{% if sp.verified %}<svg class="hp-tick" width="19" height="19" viewBox="0 0 20 20" role="img" aria-label="{{ sp.holder.type == 'profile' ? 'Verified profile'|trans : 'Claimed by %n%'|trans({'%n%': _name}) }}"><circle cx="10" cy="10" r="9" fill="var(--ag-green)"/><path d="M5.5 10.5 8.5 13.5 14.5 7" fill="none" stroke="var(--ag-surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif %}</h1>
+      <p class="hp-handle">@{{ sp.handle }} <span class="hp-kind">{{ sp.kind_label|trans }}</span></p>
+    </div>
+
+    {% if sp.bio %}<p class="hp-bio">{{ sp.bio }}</p>{% endif %}
+
+    <ul class="hp-meta">
+      {% if sp.place %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ sp.place }}</li>{% endif %}
+      {% if sp.org %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M9 21v-5h6v5"/></svg>{{ sp.org }}</li>{% endif %}
+      {% for l in sp.links %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><a href="{{ l.url }}" rel="me nofollow noopener" target="_blank">{{ l.text }}<span class="ag-sr"> ({{ l.label|trans }}, {{ 'opens in a new tab'|trans }})</span></a></li>{% endfor %}
+      {% if sp.since %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>{{ (sp.since_is == 'joined' ? 'Joined %d%' : 'Nominated since %d%')|trans({'%d%': sp.since|date('F Y')}) }}</li>{% endif %}
+    </ul>
+
+    <p class="hp-counts">
+      <span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>
+      <span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>
+      {% if sp.counts.wins %}<span><strong>{{ sp.counts.wins }}</strong> {{ sp.counts.wins == 1 ? 'win'|trans : 'wins'|trans }}</span>{% endif %}
+      {% if sp.counts.votes %}<span><strong>{{ sp.counts.votes|number_format }}</strong> {{ sp.counts.votes == 1 ? 'vote'|trans : 'votes'|trans }}</span>{% endif %}
+    </p>
+
+    {% if sp.vote_now %}
+      <a class="hp-vote" href="{{ sp.vote_now.url }}">
+        <span class="hp-vote__t"><span class="hp-vote__k">{{ 'Voting is open'|trans }}</span><span class="hp-vote__n">{{ sp.vote_now.category }} · {{ sp.vote_now.programme }} {{ sp.vote_now.year }}</span></span>
+        <span class="hp-vote__go">{{ 'Vote for %f%'|trans({'%f%': _first}) }}</span>
+      </a>
+    {% endif %}
+  </header>
+
+  <nav class="hp-tabs" aria-label="{{ 'Profile sections'|trans }}" data-tabs="profile">
+    {% for key, word in sp.tabs %}
+      <a class="hp-tab{{ key == tab ? ' is-on' }}" href="{{ _here }}{{ loop.first ? '' : '?tab=' ~ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ word|trans }}{% if key == 'impact' and sp.counts.impact %} <span class="hp-tab__n">{{ sp.counts.impact }}</span>{% endif %}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="hp-body">
+    {% if tab == 'posts' %}
+      <section aria-label="{{ sp.tabs.posts|trans }}">
+        {% if sp.posts %}
+          <ul class="hp-feed">
+            {% for p in sp.posts %}
+              <li class="hp-post">
+                <span class="hp-post__av" aria-hidden="true">{% include 'partials/photo.twig' with {kind: 'person', src: _avatar, name: _name, id: sp.holder.id, size: 40, avatar_kind: sp.family == 'person' ? 'person' : 'organisation', alt: ''} only %}</span>
+                <div class="hp-post__b">
+                  <p class="hp-post__h"><strong>{{ _name }}</strong> <span>@{{ sp.handle }} · <time datetime="{{ p.at|date('c') }}">{{ p.at|date('j M Y') }}</time></span></p>
+                  <a class="hp-post__t" href="{{ p.url }}">{{ p.title }}</a>
+                  {% if p.body %}<p class="hp-post__x">{{ p.body }}</p>{% endif %}
+                  <p class="hp-post__n"><span>{{ p.replies == 1 ? '1 reply'|trans : '%n% replies'|trans({'%n%': p.replies}) }}</span><span>{{ p.cheers == 1 ? '1 cheer'|trans : '%n% cheers'|trans({'%n%': p.cheers}) }}</span></p>
+                </div>
+              </li>
+            {% endfor %}
+          </ul>
+        {% elseif sp.owner %}
+          <div class="hp-empty"><p>{{ 'Tell people what you are working on. Your posts appear here and in the community.'|trans }}</p><a class="hp-btn hp-btn--text hp-btn--go" href="/community/new">{{ 'Write your first post'|trans }}</a></div>
+        {% else %}
+          <p class="hp-empty">{{ '%n% has not posted yet. Follow to see their first post.'|trans({'%n%': _first}) }}</p>
+        {% endif %}
+      </section>
+
+    {% elseif tab == 'impact' %}
+      <section aria-labelledby="hp-imp-h">
+        <h2 class="ag-sr" id="hp-imp-h">{{ 'Documented impact'|trans }}</h2>
+        {% if sp.impact %}
+          <ul class="hp-list">
+            {% for i in sp.impact %}
+              <li class="hp-item">
+                <span class="hp-item__k">{{ i.kind_label|trans }}</span>
+                <a class="hp-item__t" href="{{ i.url }}" target="_blank" rel="noopener nofollow">{{ i.title }}<span class="ag-sr"> ({{ 'opens in a new tab'|trans }})</span></a>
+                <span class="hp-item__m">{{ i.source }}{% if i.checked_on %} · {{ 'checked %d%'|trans({'%d%': i.checked_on|date('j M Y')}) }}{% endif %}</span>
+                <span class="hp-chip hp-chip--green">{{ 'Verified'|trans }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="hp-note">{{ 'Each item was checked against its source by the Africa GATES team.'|trans }}</p>
+        {% else %}
+          <p class="hp-empty">{{ sp.owner ? 'Press, awards and work about you appear here once the Africa GATES team has checked them against their source.'|trans : 'No checked impact published yet.'|trans }}</p>
+        {% endif %}
+      </section>
+
+    {% elseif tab == 'recognition' %}
+      <section aria-labelledby="hp-rec-h">
+        <h2 class="ag-sr" id="hp-rec-h">{{ 'Recognition'|trans }}</h2>
+        <ul class="hp-list">
+          {% for e in sp.entries %}
+            <li><a class="hp-rec" href="{{ e.url }}"><span class="hp-rec__y">{{ e.year }}</span><span class="hp-rec__t"><span class="hp-rec__n">{{ e.category }}</span><span class="hp-rec__a">{{ e.programme }}{% if e.voting %} · {{ 'voting open'|trans }}{% endif %}</span></span><span class="hp-chip hp-chip--{{ _status[e.status][1]|default('plain') }}">{{ (_status[e.status][0]|default('Nominee'))|trans }}</span></a></li>
+          {% endfor %}
+          {% for r in sp.recognition.active %}
+            <li><a class="hp-rec" href="{{ r.award.url }}"><span class="hp-rec__y">{{ r.award.year }}</span><span class="hp-rec__t"><span class="hp-rec__n">{{ r.award.category }}</span><span class="hp-rec__a">{{ r.award.programme }}{% if r.issuer.verified %} · {{ 'verified issuer'|trans }}{% endif %}</span></span><span class="hp-chip hp-chip--gold">{{ 'Recognised'|trans }}</span></a></li>
+          {% endfor %}
+        </ul>
+        {% if sp.recognition.withdrawn %}<a class="hp-link" href="/recognitions/withdrawn">{{ 'A recognition can only be withdrawn, and every withdrawal is logged publicly'|trans }}</a>{% endif %}
+      </section>
+
+    {% elseif tab == 'business' and (sp.business or sp.shop) %}
+      {% if sp.shop %}
+        {# What they sell in the Africa GATES shop (Social\ShopMakers): bought through the
+           platform's own checkout, so a supporter can back them today, not only read about it. #}
+        <section class="hp-shop" aria-labelledby="hp-shop-h">
+          <div class="hp-shop__top">
+            <h2 class="hp-h2" id="hp-shop-h">{{ 'In the Africa GATES shop'|trans }}</h2>
+            <a class="hp-link" href="/shop">{{ 'Visit the shop'|trans }}</a>
+          </div>
+          <ul class="hp-shop__grid" role="list">
+            {% for i in sp.shop %}
+              <li>
+                <a class="hp-prod" href="{{ i.url }}">
+                  <span class="hp-prod__img">{% if i.cover %}<img src="{{ i.cover|media_url }}" alt="" loading="lazy" decoding="async" width="320" height="320">{% endif %}</span>
+                  <span class="hp-prod__n">{{ i.name }}</span>
+                  {% if i.subtitle %}<span class="hp-prod__s">{{ i.subtitle }}</span>{% endif %}
+                  <span class="hp-prod__p">₦{{ i.price_naira|number_format }}{% if i.sold_out %} · {{ 'Sold out'|trans }}{% endif %}</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if sp.shop_more %}<a class="hp-link" href="/shop">{{ 'See everything in the shop'|trans }}</a>{% endif %}
+        </section>
+      {% endif %}
+      {% if sp.business %}
+        {% include 'partials/business-showcase.twig' with {biz: sp.business, first: _first, enquire: enquire_url != ''} only %}
+        {% if enquire_url %}{% include 'partials/enquiry-form.twig' with {action: enquire_url, first: _first, state: enquiry} only %}{% endif %}
+      {% endif %}
+
+    {% else %}
+      <section class="hp-about" aria-labelledby="hp-about-h">
+        <h2 class="hp-h2" id="hp-about-h">{{ 'About %n%'|trans({'%n%': _name}) }}</h2>
+        <p>{{ sp.bio ?: (sp.owner ? 'Nothing here yet. Edit your profile to introduce yourself.'|trans : 'No introduction yet.'|trans) }}</p>
+        {% if sp.story and sp.story != sp.bio %}
+          <h3 class="hp-h3">{{ 'Why they were nominated'|trans }}</h3>
+          <p>{{ sp.story }}</p>
+        {% endif %}
+        <dl class="hp-facts">
+          <div><dt>{{ 'Profile'|trans }}</dt><dd>{{ sp.kind_label|trans }}</dd></div>
+          {% if sp.place %}<div><dt>{{ 'Based in'|trans }}</dt><dd>{{ sp.place }}</dd></div>{% endif %}
+          {% if sp.org %}<div><dt>{{ 'Organisation'|trans }}</dt><dd>{{ sp.org }}</dd></div>{% endif %}
+        </dl>
+      </section>
+
+      {# The Cultural Power Index, described by the basis it was computed on — a baseline is
+         never credited to a jury (ProfileCpiClaimTest's rule, carried from the registry page). #}
+      {% set _cpi = sp.record.cpi %}
+      {% if _cpi and _cpi.score > 0 %}
+        <section class="hp-card" aria-labelledby="hp-cpi-h">
+          <h2 class="hp-h3" id="hp-cpi-h">{{ 'Cultural Power Index'|trans }}</h2>
+          <p class="hp-cpi"><b>{{ _cpi.score }}</b> <span>{{ _cpi.tier_name|trans }}</span></p>
+          {% if _cpi.basis == 'judged' %}
+            <p class="hp-note">{{ 'Scored from verified community votes (%c%%) and an independent judge panel (%j%%).'|trans({'%c%': _cpi.weights.community, '%j%': _cpi.weights.judge}) }}</p>
+          {% elseif _cpi.basis == 'pending' %}
+            <p class="hp-note">{{ 'Nominated, and no panel has finished judging yet. This is profile strength.'|trans }}</p>
+          {% else %}
+            <p class="hp-note">{{ 'Not yet nominated, so no jury has scored this profile. This is profile strength.'|trans }}</p>
+          {% endif %}
+          <a class="hp-link" href="/leaderboard">{{ 'See the leaderboard'|trans }}</a>
+        </section>
+      {% endif %}
+
+      {% if sp.record.evidence and sp.record.evidence.kinds %}
+        <section class="hp-card" aria-labelledby="hp-ev-h">
+          <h2 class="hp-h3" id="hp-ev-h">{{ 'Evidence record'|trans }}</h2>
+          <p class="hp-note">{{ '%n% reviewed. Kept exactly as reviewed; nobody can edit or delete it.'|trans({'%n%': sp.record.evidence.reviewed}) }}</p>
+          <ul class="hp-trust">
+            {% for kind, n in sp.record.evidence.kinds %}<li>{{ n }} × {{ (constant('AfricaGates\\Services\\ProfilePage::EVIDENCE_WORDS')[kind]|default('item'))|trans }}</li>{% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <section class="hp-card" aria-labelledby="hp-trust-h">
+        <h2 class="hp-h3" id="hp-trust-h">{{ 'Why you can trust this profile'|trans }}</h2>
+        <ul class="hp-trust">
+          {% for t in sp.record.trust %}<li><strong>{{ t.title|trans }}</strong> <span>{{ t.detail|trans }}</span></li>{% endfor %}
+        </ul>
+        <a class="hp-link" href="/integrity">{{ 'How Africa GATES checks profiles'|trans }}</a>
+      </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

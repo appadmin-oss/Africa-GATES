@@ -464,16 +464,39 @@ final class SitemapService
                 DB::table('gates_profiles')->where('status', 'approved')
              )->orderByDesc('id')->limit(self::PER_FILE * 10);
 
+        // A profile's address is its HANDLE now (Social\Handles); /registry/{slug} is a 301
+        // to it, and a sitemap of redirects is discounted. Minted here if the backfill missed it.
         $out = [];
         foreach ($q->get() as $r) {
             $slug = (string) ($r->slug ?? '');
             if ($slug === '') continue;
+            $h = \AfricaGates\Services\Social\Handles::forProfile((int) $r->id);
             $out[] = array_filter([
-                'path'        => '/registry/' . rawurlencode($slug),
+                'path'        => $h !== null ? '/@' . $h : '/registry/' . rawurlencode($slug),
                 'lastmod'     => self::day($r->updated_at ?? $r->registered_at ?? null),
                 'image'       => self::media($r->avatar_path ?? null),
                 'image_title' => (string) ($r->display_name ?? ''),
             ], static fn($v) => $v !== null && $v !== '');
+        }
+
+        // And every nominee who never registered: their handle is their profile. Read from
+        // the handles already issued (the backfill and every ballot view mint them), and
+        // re-checked through the resolver so a moved or no-longer-public holder is left out.
+        if (\AfricaGates\Services\Social\Handles::ready()) {
+            $rows = DB::table('gates_handles')->where('owner_type', 'nominee')->orderByDesc('id')
+                ->limit(self::PER_FILE * 10)->get(['handle']);
+            foreach ($rows as $r) {
+                $who = \AfricaGates\Services\Social\Handles::resolve((string) $r->handle);
+                if ($who === null || $who['type'] !== 'nominee' || $who['handle'] !== (string) $r->handle) continue;
+                $n = DB::table('gates_nominees')->where('id', $who['id'])->first(['name', 'photo_path', 'nominated_at']);
+                if (!$n) continue;
+                $out[] = array_filter([
+                    'path'        => '/@' . $who['handle'],
+                    'lastmod'     => self::day($n->nominated_at ?? null),
+                    'image'       => self::media($n->photo_path ?? null),
+                    'image_title' => (string) $n->name,
+                ], static fn($v) => $v !== null && $v !== '');
+            }
         }
         return $out;
     }

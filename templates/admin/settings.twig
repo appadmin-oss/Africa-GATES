@@ -1059,6 +1059,13 @@
       <div class="u-mt10"><label for="f-visits_days">Keep arrivals for <small>days — long enough to compare one campaign against the last</small></label>
         <input type="number" name="visits_days" id="f-visits_days" value="{{ visits_days_value }}" min="7" max="730"></div>
 
+      <label class="u-d-flex u-gap8 u-ai-start u-pointer u-mt10">
+        <input class="u-mt3" type="checkbox" name="indexnow_enabled" id="f-indexnow_enabled" value="1"{% if indexnow_on %} checked{% endif %}>
+        <span>Tell Bing and other search engines about new nominee profiles
+          <small class="u-d-block u-fw-normal">Hourly, through IndexNow — shared by Bing, Yandex, Seznam and Naver. Google reads the sitemap instead. Only public profile addresses are sent; nothing about visitors.</small>
+        </span>
+      </label>
+
       {# The posture, and it is a legal position rather than a preference. Both are
          defensible and only one can be running, so the /cookies page is generated from
          whichever this is — a page describing the wrong one is the fault the generated

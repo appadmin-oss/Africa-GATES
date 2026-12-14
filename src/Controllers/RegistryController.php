@@ -57,9 +57,17 @@ class RegistryController {
         $p    = $this->profiles->getBySlug($slug);
         if (!$p) throw new \Slim\Exception\HttpNotFoundException($req);
 
+        // The profile lives at the person's handle now (owner, 14 Dec 2026: "/@handle"; one
+        // profile per person). This address stays only as the owner's EDIT screen — `?edit=1`
+        // — and forwards everybody else, permanently, so every link already shared still lands.
+        $wantsEdit = ($req->getQueryParams()['edit'] ?? '') === '1';
+        if (!$wantsEdit && ($h = \AfricaGates\Services\Social\Handles::forProfile((int) $p['id'])) !== null) {
+            return $res->withHeader('Location', '/@' . $h)->withStatus(301);
+        }
+
         $viewer = (int) ($_SESSION['user_id'] ?? 0);
         $pg     = ProfilePage::build($p, $viewer);
-        $editing = $pg['owner'] && ($req->getQueryParams()['edit'] ?? '') === '1';
+        $editing = $pg['owner'] && $wantsEdit;
 
         $bio  = trim(strip_tags((string) ($p['bio'] ?? '')));
         $meta = $p['display_name'] . ($p['category'] ? ' · ' . $p['category'] : '') . ' on Africa GATES'

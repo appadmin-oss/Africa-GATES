@@ -1905,6 +1905,19 @@ return function(App $app) {
         $g->get('/ads/go/{token:[0-9]+\.[a-z_]+\.[0-9]{8}\.[a-f0-9]{12}\.[a-f0-9]{32}}', \AfricaGates\Controllers\AdsController::class.':go');
         $g->get('/discover/count', \AfricaGates\Controllers\DiscoverController::class.':count');
         $g->get('/registry/{slug}',RegistryController::class.':profile');
+        // The IndexNow key (Services\Seo\IndexNow): the engines fetch it to confirm a
+        // submission came from this site. Only the current key answers.
+        $g->get('/indexnow/{key:[a-f0-9]{32}}.txt', function ($req, $res, $args) {
+            if (!\AfricaGates\Services\Seo\IndexNow::enabled() || !hash_equals(\AfricaGates\Services\Seo\IndexNow::key(), (string) $args['key'])) {
+                throw new \Slim\Exception\HttpNotFoundException($req);
+            }
+            $res->getBody()->write((string) $args['key']);
+            return $res->withHeader('Content-Type', 'text/plain; charset=utf-8');
+        });
+        // A nominee's profile at their handle, the way an account is a page on X
+        // (Social\Handles, Social\SocialProfile). /registry/{slug} forwards here.
+        $g->get('/@{handle:[A-Za-z0-9_]{2,30}}',         \AfricaGates\Controllers\HandleController::class.':show');
+        $g->post('/@{handle:[A-Za-z0-9_]{2,30}}/follow', \AfricaGates\Controllers\HandleController::class.':follow');
         // The profile's two writes (Phase 6): the owner's About, and a member's Follow.
         // Plain forms that post and redirect back — both work without script. Owner checks
         // are ProfilePage::owns(), the one answer the page itself uses.
@@ -4567,6 +4580,7 @@ return function(App $app) {
         // checking touches only unchecked rows, and showing/hiding writes its own table.
         // Before the catch-all `/nominees/{id}/{action}` below.
         $a->post('/nominees/{id:[0-9]+}/impact', \AfricaGates\Admin\Controllers\NomineeImpactController::class.':add');
+        $a->post('/nominees/{id:[0-9]+}/profile-kind', \AfricaGates\Admin\Controllers\NomineeImpactController::class.':kind');
         $a->post('/nominees/{id:[0-9]+}/impact/{eid:[0-9]+}/{action:verify|show|hide}', \AfricaGates\Admin\Controllers\NomineeImpactController::class.':act');
         $a->post('/nominees/{id:[0-9]+}/delete',   AdminNomineesController::class.':delete');
         $a->post('/nominees/{id:[0-9]+}/{action}', AdminNomineesController::class.':action');

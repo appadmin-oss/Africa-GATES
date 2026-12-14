@@ -314,6 +314,8 @@ class NomineesController
             // (Services\PublicImpact). The card that writes `verified`, which nothing did before.
             'impact'       => \AfricaGates\Services\PublicImpact::forStaff($id),
             'impact_ready' => \AfricaGates\Services\PublicImpact::ready(),
+            // Their profile at /@handle, what kind it reads as, and staff's correction of that.
+            'social'       => self::social($id),
             'impact_kinds' => array_combine(\AfricaGates\Services\PublicImpact::ADDABLE_KINDS,
                                   array_map([\AfricaGates\Services\PublicImpact::class, 'kindLabel'], \AfricaGates\Services\PublicImpact::ADDABLE_KINDS)),
         ]);
@@ -697,6 +699,26 @@ class NomineesController
         $this->audit->record((int)$_SESSION['admin_id'], 'nominee.photo.delete', 'nominee', $id, ['path' => $path]);
         $_SESSION['flash_ok'] = 'Photo removed.';
         return $res->withHeader('Location', $back)->withStatus(302);
+    }
+
+    /**
+     * The nominee's public profile for the edit page: its handle, the kind it reads as, and
+     * the kinds staff may choose from (Social\ProfileKind, within the nomination's family).
+     *
+     * @return array{handle:string,kind:string,label:string,stored:?string,options:array<string,string>}|null
+     */
+    private static function social(int $id): ?array
+    {
+        $h = \AfricaGates\Services\Social\Handles::forNominee($id);
+        $who = $h !== null ? \AfricaGates\Services\Social\Handles::resolve($h) : null;
+        $sp = $who !== null ? \AfricaGates\Services\Social\SocialProfile::build($who) : null;
+        if ($sp === null) return null;
+        $stored = \AfricaGates\Support\SchemaHas::column('gates_handles', 'archetype')
+            ? DB::table('gates_handles')->where('owner_type', $who['type'])->where('owner_id', $who['id'])->value('archetype') : null;
+        $opts = [];
+        foreach (\AfricaGates\Services\Social\ProfileKind::forFamily((string) $sp['family']) as $k) $opts[$k] = \AfricaGates\Services\Social\ProfileKind::label($k);
+        return ['handle' => (string) $sp['handle'], 'kind' => (string) $sp['archetype'], 'label' => (string) $sp['kind_label'],
+                'stored' => $stored !== null && $stored !== '' ? (string) $stored : null, 'options' => $opts];
     }
 
     /**
