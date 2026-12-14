@@ -910,6 +910,8 @@ class VoteController {
             }
         } catch (\Throwable) {}
 
+        $impact = \AfricaGates\Services\PublicImpact::forNominee((int) $nom->id);
+
         $nomShortlisted = isset(\AfricaGates\Services\ShortlistService::shortlistedIn((int) $nom->cycle_id)[(int) $nom->id]);
 
         // What this person does for a living (Services\Business\Showcase), "work with me", and
@@ -936,6 +938,8 @@ class VoteController {
             'voice'            => \AfricaGates\Services\NomineeVoice::forNominee((int) $nom->id),
             'updates'          => \AfricaGates\Services\NomineeUpdates::shown((int) $nom->id),
             'evidence'         => $evidence,
+            // What staff checked and chose to publish (Services\PublicImpact); also subjectOf below.
+            'impact'           => $impact,
             // Every photograph, the portrait first: the page used to draw photo_path alone.
             'photos'           => \AfricaGates\Services\NomineePortrait::gallery((int) $nom->id, (string) ($nom->photo_path ?? '')),
             'shortlisted'      => $nomShortlisted,
@@ -1042,6 +1046,7 @@ class VoteController {
                     'website'        => (string) ($profile->website ?? ''),
                     'twitter_handle' => (string) ($profile->twitter_handle ?? ''),
                     'instagram_handle' => (string) ($profile->instagram_handle ?? ''),
+                    'coverage'       => $impact,
                 ],
                 \AfricaGates\Support\SiteUrl::base($req),
                 \AfricaGates\Support\SiteUrl::base($req) . $nomPath,

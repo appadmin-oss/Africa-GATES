@@ -168,6 +168,24 @@ final class Schema
         }
         if ($same !== []) $out['sameAs'] = $same;
 
+        // Independent coverage of them, as staff checked and chose to publish it
+        // (Services\PublicImpact). Press and media only: an award listing or a link to their
+        // own work is not something written ABOUT them. This is the signal a search engine
+        // cannot get from markup about our own page — that somebody else wrote about this person.
+        $about = [];
+        foreach ((array) ($p['coverage'] ?? []) as $c) {
+            if (!in_array($c['kind'] ?? '', ['press', 'media'], true)) continue;
+            $u = self::link((string) ($c['url'] ?? ''));
+            $t = self::text($c['title'] ?? '');
+            if ($u === '' || $t === '') continue;
+            $w = ['@type' => ($c['kind'] === 'media') ? 'MediaObject' : 'NewsArticle', 'name' => $t, 'url' => $u];
+            $src = self::text($c['source'] ?? '');
+            if ($src !== '') $w['publisher'] = ['@type' => 'Organization', 'name' => $src];
+            $about[] = $w;
+            if (count($about) >= 10) break;
+        }
+        if ($about !== []) $out['subjectOf'] = $about;
+
         return $out;
     }
 

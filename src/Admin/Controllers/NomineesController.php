@@ -310,6 +310,12 @@ class NomineesController
             'has_story'  => \AfricaGates\Support\SchemaHas::column('gates_nominees', 'story'),
             'has_org'    => \AfricaGates\Support\SchemaHas::column('gates_nominees', 'organisation'),
             'url'        => \AfricaGates\Support\NomineeUrl::path((int)$n->id),
+            // Their dossier, with whether each line may go on their public page and why not
+            // (Services\PublicImpact). The card that writes `verified`, which nothing did before.
+            'impact'       => \AfricaGates\Services\PublicImpact::forStaff($id),
+            'impact_ready' => \AfricaGates\Services\PublicImpact::ready(),
+            'impact_kinds' => array_combine(\AfricaGates\Services\PublicImpact::ADDABLE_KINDS,
+                                  array_map([\AfricaGates\Services\PublicImpact::class, 'kindLabel'], \AfricaGates\Services\PublicImpact::ADDABLE_KINDS)),
         ]);
     }
 

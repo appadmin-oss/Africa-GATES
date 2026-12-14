@@ -5,7 +5,10 @@
 {% set labels = {'nominee.edit': 'Details changed', 'nominee.approve': 'Approved', 'nominee.remove': 'Returned to pending',
   'nominee.winner': 'Marked as winner', 'nominee.runner_up': 'Marked as runner-up', 'nominee.photo.add': 'Photo added',
   'nominee.photo.primary': 'Main photo changed', 'nominee.photo.delete': 'Photo removed', 'nominee.link': 'Profile link changed',
-  'nominee.merge': 'Merged', 'nominee.unmerge': 'Unmerged'} %}
+  'nominee.merge': 'Merged', 'nominee.unmerge': 'Unmerged',
+  'nominee.impact.verify': 'Evidence checked',
+  'nominee.impact.show': 'Evidence shown publicly', 'nominee.impact.hide': 'Evidence taken off the public page',
+  'nominee.impact.add': 'Public record added'} %}
 <p class="u-m0 u-mb12"><a href="/admin/nominees?category={{ n.category_id }}">← {{ n.category }}</a></p>
 <div class="nm-edit">
   <div class="ad-card">
@@ -51,6 +54,48 @@
         {% endfor %}
       </ol>
       {% else %}<p class="nm-edit__meta">Nothing has been changed since they were entered.</p>{% endif %}
+    </div>
+  </div>
+  {# Their documented impact (Services\PublicImpact). One small form per action, each its own
+     element — never inside the details form above: a nested form is deleted by the parser
+     and its button posts to the outer action (CLAUDE.md). #}
+  <div class="ad-card" id="impact">
+    <div class="ad-card__head"><div class="ad-card__title">Documented impact<small>What judges read, and what you choose to show on their public page</small></div></div>
+    <div class="ad-card__body">
+      <p class="nm-edit__meta">Check each item against its source — once checked it stays checked, because it is part of what the panel was shown. Press, awards, video and links to their work can then be shown on their public page and told to search engines, which is what makes a nominee findable. Interviews, documents and the nomination itself stay with the panel.</p>
+      {% if not impact_ready %}<p class="nm-edit__meta"><strong>Run the latest database update</strong> to show items publicly; checking still works.</p>{% endif %}
+      {% if impact %}
+      <ol class="nm-log">
+        {% for e in impact %}
+        <li><strong>{{ e.title }}</strong> — {{ e.kind_label }}{% if e.source_label %} · {{ e.source_label }}{% endif %}
+          {% if e.link %} · <a href="{{ e.link }}" target="_blank" rel="noopener noreferrer">Open the source<span class="sr-only"> (opens in a new tab)</span></a>{% endif %}
+          <span class="nm-log__time">{{ e.provenance_label }} · {{ e.verified ? 'Checked' ~ (e.verified_at ? ' ' ~ e.verified_at|date('j M Y') : '') : 'Not checked yet' }}{% if e.shown %} · <strong>On their public page</strong>{% endif %}</span>
+          <span class="u-d-flex u-gap8 u-mt4">
+            {% if not e.verified %}<form method="post" action="/admin/nominees/{{ n.id }}/impact/{{ e.id }}/verify" data-confirm="Mark this as checked? Once checked it stays checked — it is part of what the panel was shown."><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm" type="submit">Mark as checked</button></form>{% endif %}
+            {% if e.shown %}
+            <form method="post" action="/admin/nominees/{{ n.id }}/impact/{{ e.id }}/hide"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm" type="submit">Take off public page</button></form>
+            {% elseif impact_ready and e.refusal is null %}
+            <form method="post" action="/admin/nominees/{{ n.id }}/impact/{{ e.id }}/show"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--sm ad-btn--primary" type="submit">Show on public page</button></form>
+            {% endif %}
+          </span>
+          {% if not e.shown and e.refusal and e.kind in impact_kinds|keys %}<span class="nm-log__time">{{ e.refusal }}</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="nm-edit__meta">Nothing in their record yet. Add an article, an award or a video you have found below.</p>{% endif %}
+      <form class="ad-form" method="post" action="/admin/nominees/{{ n.id }}/impact">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <div class="row">
+          <div><label for="im-kind">What it is</label><select id="im-kind" name="kind">{% for k, label in impact_kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+          <div><label for="im-src">Source</label><input type="text" id="im-src" name="source_label" maxlength="250" placeholder="BBC Pidgin, Channels TV, YouTube"></div>
+        </div>
+        <div><label for="im-title">Title</label><input type="text" id="im-title" name="title" required minlength="3" maxlength="250" aria-describedby="im-title-h">
+          <p class="hint" id="im-title-h">The headline, or the name of the award. Shown as written.</p></div>
+        <div><label for="im-url">Link</label><input type="url" id="im-url" name="source_url" required maxlength="600" pattern="https://.+" aria-describedby="im-url-h">
+          <p class="hint" id="im-url-h">Starting https://. Open it before you add it: adding it marks it as checked by you.</p></div>
+        {% if impact_ready %}<label class="nm-edit__move"><input type="checkbox" name="show" value="1" checked> Show it on their public page</label>{% endif %}
+        <div><button class="ad-btn ad-btn--primary" type="submit">Add to their record</button></div>
+      </form>
     </div>
   </div>
 </div>

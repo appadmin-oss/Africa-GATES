@@ -4561,6 +4561,13 @@ return function(App $app) {
         $a->post('/nominees/{id:[0-9]+}/photo',         AdminNomineesController::class.':photo');
         $a->post('/nominees/{id:[0-9]+}/photo/primary', AdminNomineesController::class.':photoPrimary');
         $a->post('/nominees/{id:[0-9]+}/photo/delete',  AdminNomineesController::class.':photoDelete');
+        // Their documented impact (Admin\Controllers\NomineeImpactController): check an unchecked
+        // line of the dossier, decide whether it goes on their public page, or add a public
+        // record. None of these edits or removes reviewed evidence (RecordsPagesTest's lock):
+        // checking touches only unchecked rows, and showing/hiding writes its own table.
+        // Before the catch-all `/nominees/{id}/{action}` below.
+        $a->post('/nominees/{id:[0-9]+}/impact', \AfricaGates\Admin\Controllers\NomineeImpactController::class.':add');
+        $a->post('/nominees/{id:[0-9]+}/impact/{eid:[0-9]+}/{action:verify|show|hide}', \AfricaGates\Admin\Controllers\NomineeImpactController::class.':act');
         $a->post('/nominees/{id:[0-9]+}/delete',   AdminNomineesController::class.':delete');
         $a->post('/nominees/{id:[0-9]+}/{action}', AdminNomineesController::class.':action');
 

@@ -618,6 +618,25 @@
     {# "Work with me" (Services\Business\Enquiries): their contact stays private. #}
     {% if enquire_url %}{% include 'partials/enquiry-form.twig' with {action: enquire_url, first: first, state: enquiry} only %}{% endif %}
 
+    {# Their documented impact (Services\PublicImpact): only rows a member of staff checked AND
+       chose to publish, re-checked on the way out. Title, source and link — never the body,
+       which is the panel's reading of it. The same rows travel in the JSON-LD as subjectOf. #}
+    {% if impact|default([])|length %}
+    <section class="vn-sec" aria-labelledby="vn-imp">
+      <h2 class="vn-sec__t" id="vn-imp">{{ 'Documented impact'|trans }}</h2>
+      <ul class="vn-ev">
+        {% for i in impact %}
+          <li class="vn-ev__i">
+            <span class="vn-ev__k"><a class="vn-imp__a" href="{{ i.url }}" target="_blank" rel="noopener nofollow">{{ i.title }}<span class="ag-sr"> {{ '(opens in a new tab)'|trans }}</span></a>
+              <span class="vn-imp__m">{{ i.kind_label|trans }} · {{ i.source }}</span></span>
+            <span class="vn-ev__ok">{{ 'Verified'|trans }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="vn-sec__p">{{ 'Each item was checked against its source by the Africa GATES team.'|trans }}</p>
+    </section>
+    {% endif %}
+
     {% if evidence|length %}
     <section class="vn-sec" aria-labelledby="vn-ev">
       <h2 class="vn-sec__t" id="vn-ev">{{ 'Evidence'|trans }}</h2>
@@ -626,7 +645,7 @@
           <li class="vn-ev__i"><span class="vn-ev__k">{{ (_ev_words[kind]|default('item'))|trans }}</span><span class="vn-ev__t">{{ count == 1 ? '1 reviewed'|trans : '%n% reviewed'|trans({'%n%': count}) }}</span><span class="vn-ev__ok">{{ 'Reviewed'|trans }}</span></li>
         {% endfor %}
       </ul>
-      <p class="vn-sec__p">{{ 'Checked by our team before judging. Its contents stay with the panel.'|trans }}</p>
+      <p class="vn-sec__p">{{ impact|default([])|length ? 'Checked by our team before judging. Anything not listed under Documented impact stays with the panel.'|trans : 'Checked by our team before judging. Its contents stay with the panel.'|trans }}</p>
     </section>
     {% endif %}
 
