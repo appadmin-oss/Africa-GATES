@@ -11,6 +11,7 @@ use AfricaGates\Services\PublicImpact;
 use AfricaGates\Services\Recognitions;
 use AfricaGates\Support\NomineeUrl;
 use AfricaGates\Support\SchemaHas;
+use AfricaGates\Services\CyclePolicy;
 use Illuminate\Database\Capsule\Manager as DB;
 
 /**
@@ -223,7 +224,17 @@ final class SocialProfile
                 ->orderByDesc('cy.year')->orderBy('n.id');
             $scope($q);
             $out = [];
-            foreach ($q->get(['n.id', 'n.status', 'n.vote_count', 'c.title as category', 'p.title as programme', 'cy.year', 'cy.status as cycle_status']) as $r) {
+            $rows = $q->get(['n.id', 'n.status', 'n.vote_count', 'c.title as category', 'p.title as programme', 'cy.year', 'cy.id as cycle_id']);
+            // "Voting is open" is the policy's answer from the cycle's own windows
+            // (CyclePolicy), never the stored status label, which is a cache that can lag.
+            $open = [];
+            $cycleIds = array_values(array_unique(array_map(static fn ($r) => (int) $r->cycle_id, $rows->all())));
+            if ($cycleIds !== []) {
+                foreach (DB::table('gates_award_cycles')->whereIn('id', $cycleIds)->get() as $cy) {
+                    $open[(int) $cy->id] = CyclePolicy::phaseFor($cy)->isVotingOpen();
+                }
+            }
+            foreach ($rows as $r) {
                 $out[] = [
                     'id'        => (int) $r->id,
                     'category'  => (string) $r->category,
@@ -231,7 +242,7 @@ final class SocialProfile
                     'year'      => (int) $r->year,
                     'status'    => (string) $r->status,
                     'votes'     => (int) $r->vote_count,
-                    'voting'    => (string) $r->cycle_status === 'voting',
+                    'voting'    => $open[(int) $r->cycle_id] ?? false,
                     'url'       => NomineeUrl::path((int) $r->id),
                 ];
             }
