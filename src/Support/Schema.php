@@ -133,16 +133,40 @@ final class Schema
             $out['affiliation'] = ['@type' => 'Organization', 'name' => $org];
         }
 
+        // The country's NAME. A bare "NG" is not a country to a search engine, and
+        // profilePage() was corrected for exactly this while the nominee page kept the code.
         $country = trim((string) ($p['country_code'] ?? ''));
         if ($country !== '') {
-            $out['nationality'] = ['@type' => 'Country', 'name' => strtoupper($country)];
+            $out['nationality'] = ['@type' => 'Country', 'name' => NationsLive::name($country)];
         }
 
-        // The award is the reason the page exists, so it is the thing worth stating.
+        // The award is the reason the page exists, so it is the thing worth stating — whole:
+        // which award, which year, and whether they won. "Africa GATES nominee — Best Choir"
+        // reads the same for every edition of every programme, so a search for the person
+        // could not tell a 2026 winner from a 2024 nominee.
         $cat = self::text($p['category_title'] ?? '');
         if ($cat !== '') {
-            $out['award'] = 'Africa GATES nominee — ' . $cat;
+            $honour = match ((string) ($p['status'] ?? '')) {
+                'winner'    => 'Winner',
+                'runner_up' => 'Runner-up',
+                default     => 'Nominee',
+            };
+            $year = (int) ($p['year'] ?? 0);
+            $prog = self::text($p['programme_title'] ?? '');
+            $out['award'] = 'Africa GATES ' . ($year > 0 ? $year . ' ' : '') . $honour . ' — ' . $cat
+                          . ($prog !== '' ? ' (' . $prog . ')' : '');
         }
+
+        // The person's own accounts — what lets a search engine tie this page to the same
+        // person elsewhere, the signal a knowledge panel is built from. Only from fields the
+        // person filled in on their own approved registry profile, never guessed from a name.
+        $same = [];
+        if (($w = self::link((string) ($p['website'] ?? ''))) !== '') $same[] = $w;
+        foreach (['twitter_handle' => 'https://x.com/', 'instagram_handle' => 'https://www.instagram.com/'] as $col => $root) {
+            $h = ltrim(trim((string) ($p[$col] ?? '')), '@');
+            if (preg_match('/^[A-Za-z0-9_.]{1,30}$/', $h)) $same[] = $root . $h;
+        }
+        if ($same !== []) $out['sameAs'] = $same;
 
         return $out;
     }

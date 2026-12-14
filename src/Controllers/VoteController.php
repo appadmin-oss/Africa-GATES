@@ -796,7 +796,9 @@ class VoteController {
         $profile = null;
         if (!empty($nom->profile_id)) {
             $profile = DB::table('gates_profiles')->where('id', $nom->profile_id)->where('status', 'approved')
-                ->select(['slug', 'avatar_path', 'bio', 'cpi_score', 'cpi_tier', 'region', 'view_count'])->first();
+                ->select(['slug', 'avatar_path', 'bio', 'cpi_score', 'cpi_tier', 'region', 'view_count',
+                          // The person's own links, for the page's structured data (Schema::person sameAs).
+                          'website', 'instagram_handle', 'twitter_handle'])->first();
         }
 
         // Rank within the category (by votes) + others to discover.
@@ -1034,6 +1036,12 @@ class VoteController {
                     'organisation'   => (string) ($nom->organisation ?? ''),
                     'country_code'   => (string) ($nom->country_code ?? ''),
                     'category_title' => (string) $nom->category,
+                    'programme_title'=> (string) $nom->programme_title,
+                    'year'           => (int) ($nom->year ?? 0),
+                    'status'         => (string) ($nom->status ?? ''),
+                    'website'        => (string) ($profile->website ?? ''),
+                    'twitter_handle' => (string) ($profile->twitter_handle ?? ''),
+                    'instagram_handle' => (string) ($profile->instagram_handle ?? ''),
                 ],
                 \AfricaGates\Support\SiteUrl::base($req),
                 \AfricaGates\Support\SiteUrl::base($req) . $nomPath,

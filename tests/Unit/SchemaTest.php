@@ -111,8 +111,37 @@ class SchemaTest extends TestCase
 
         $this->assertSame('Choral conductor', $out['description']);
         $this->assertSame('Lagos Chorale', $out['affiliation']['name']);
-        $this->assertSame('NG', $out['nationality']['name']);
+        $this->assertSame('Nigeria', $out['nationality']['name'], 'a country, not its code');
         $this->assertStringContainsString('Best Contemporary Choir', $out['award']);
+    }
+
+    public function test_person_award_says_which_award_which_year_and_whether_they_won(): void
+    {
+        $base = ['name' => 'Amara Okonkwo', 'category_title' => 'Best Choir',
+                 'programme_title' => 'Carol Awards', 'year' => 2026];
+
+        $this->assertSame('Africa GATES 2026 Nominee — Best Choir (Carol Awards)',
+            Schema::person($base + ['status' => 'approved'], self::SITE, self::SITE . '/v')['award']);
+        $this->assertSame('Africa GATES 2026 Winner — Best Choir (Carol Awards)',
+            Schema::person($base + ['status' => 'winner'], self::SITE, self::SITE . '/v')['award']);
+        $this->assertSame('Africa GATES 2026 Runner-up — Best Choir (Carol Awards)',
+            Schema::person($base + ['status' => 'runner_up'], self::SITE, self::SITE . '/v')['award']);
+    }
+
+    public function test_person_same_as_comes_only_from_well_formed_links(): void
+    {
+        $out = Schema::person([
+            'name' => 'Ada', 'website' => 'https://ada.example', 'twitter_handle' => '@ada_obi',
+            'instagram_handle' => 'ada.obi',
+        ], self::SITE, self::SITE . '/v');
+        $this->assertSame(['https://ada.example', 'https://x.com/ada_obi', 'https://www.instagram.com/ada.obi'], $out['sameAs']);
+
+        // A javascript: or plain-http website, or a handle that is really a URL or markup, is dropped.
+        $bad = Schema::person([
+            'name' => 'Ada', 'website' => 'javascript:alert(1)', 'twitter_handle' => 'https://x.com/a"><script>',
+            'instagram_handle' => '',
+        ], self::SITE, self::SITE . '/v');
+        $this->assertArrayNotHasKey('sameAs', $bad);
     }
 
     public function test_a_legacy_zero_date_is_omitted_not_rendered_as_year_zero(): void
