@@ -22,6 +22,8 @@ final class Routes
         $c = PublicController::class;
         $g->get('/love-exchange', $c . ':landing');
         $g->get('/love-exchange/needs', $c . ':needs');
+        // The same open needs as JSON, for partners' newsletters (Afrovanguard's weekly digest).
+        $g->get('/love-exchange/needs.json', $c . ':needsJson');
         $g->get('/love-exchange/needs/{ref:LX-[2-9A-HJ-NP-Z]{6}}', $c . ':need');
         $g->post('/love-exchange/needs/{ref:LX-[2-9A-HJ-NP-Z]{6}}', $c . ':offer');
         $g->get('/love-exchange/ask/match', $c . ':askMatch');
