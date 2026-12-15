@@ -99,7 +99,7 @@ final class HandleProfileTest extends TestCase
         $this->assertSame('athlete', ProfileKind::infer('person', ['category' => 'Teacher of the Year'], 'athlete'));
         $this->assertSame('educator', ProfileKind::infer('person', ['category' => 'Teacher of the Year'], 'school'));
         // The kind decides what leads and what posts are called.
-        $this->assertSame(['posts' => 'Work', 'impact' => 'Impact', 'recognition' => 'Recognition', 'about' => 'About'], ProfileKind::tabs('creative', false));
+        $this->assertSame(['posts' => 'Posts', 'impact' => 'Works', 'recognition' => 'Recognition', 'about' => 'About'], ProfileKind::tabs('creative', false));
         $this->assertArrayNotHasKey('business', ProfileKind::tabs('company', false), 'no showcase, no empty tab');
         $this->assertSame(['impact', 'posts', 'recognition', 'business', 'about'], array_keys(ProfileKind::tabs('educator', true)), 'a showcase is a tab whatever the kind');
     }
@@ -178,7 +178,7 @@ final class HandleProfileTest extends TestCase
 
         $html = (string) $this->get('/@' . $h . '?tab=impact')->getBody();
         $this->assertStringContainsString('href="https://news.example.org/amina"', $html);
-        $this->assertMatchesRegularExpression('~class="hp-tab is-on"[^>]*aria-current="page">Impact~', $html);
+        $this->assertMatchesRegularExpression('~class="hp-tab is-on"[^>]*aria-current="page">Works~', $html);
 
         $html = (string) $this->get('/@' . $h . '?tab=nonsense')->getBody();
         $this->assertMatchesRegularExpression('~class="hp-tab is-on" href="/@aminabello" aria-current="page">~', $html);

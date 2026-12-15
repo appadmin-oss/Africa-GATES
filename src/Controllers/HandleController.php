@@ -53,6 +53,8 @@ final class HandleController
             'meta_description' => $meta,
             'og_title'         => $sp['name'] . ' (@' . $sp['handle'] . ')',
             'og_type'          => 'profile',
+            // The Works tab draws a verified work with the Pulse's own card (Social\Works).
+            'viewer_signed'    => (int) ($_SESSION['user_id'] ?? 0) > 0,
             'og_username'      => $sp['handle'],
             'og_image_alt'     => $sp['name'],
             'gates_page'       => 'registry',

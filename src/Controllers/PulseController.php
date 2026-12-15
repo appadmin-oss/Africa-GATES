@@ -399,7 +399,7 @@ final class PulseController
         // Works tab waits for a person to verify it (Social\Works).
         $isWork = !empty(((array) $req->getParsedBody())['is_work']) && !empty($r['id']);
         if ($isWork) {
-            try { \AfricaGates\Services\Social\Works::submit((int) $r['id']); } catch (\Throwable $e) {
+            try { \AfricaGates\Services\Social\Works::submit((int) $r['id'], !empty(((array) $req->getParsedBody())['work_share'])); } catch (\Throwable $e) {
                 error_log('[pulse] work not queued for thread ' . $r['id'] . ': ' . $e->getMessage());
                 $isWork = false;
             }
@@ -415,9 +415,10 @@ final class PulseController
         // Say WHICH thing is being reviewed. "Held for review" on a post whose
         // caption was fine and whose video simply cannot be machine-checked reads
         // as an accusation; naming the reason makes it a process, not a verdict.
-        $held = $r['status'] !== 'approved';
+        $held = $r['status'] !== 'approved' && !$isWork;
         $_SESSION[$held ? 'flash_error' : 'flash_notice'] = match (true) {
-            !$held && $isWork            => 'Posted. A moderator will verify it as your work before it appears under Works on your profile.',
+            $isWork                      => 'Sent for verification. Once a moderator verifies it, it appears under Works on your profile'
+                                            . (!empty(((array) $req->getParsedBody())['work_share']) ? ' and on the Pulse.' : '.'),
             !$held                       => 'Posted to the Pulse.',
             $media !== null && ($media['verdict'] ?? '') !== 'approved'
                                          => 'Posted — a moderator will check the '

@@ -12,6 +12,12 @@ use Illuminate\Database\Capsule\Manager as DB;
  * (AI moderates)" and "when AI verifies a work, people still have to do a final
  * verification").
  *
+ * A WORK IS A TAB, NOT A POST (owner, Dec 2026): it is held (`quarantined`) from the moment it
+ * is submitted, so it is on no feed and no thread page until a person verifies it, and then
+ * it is listed under Works. It ALSO appears on the Pulse only if its author ticked "share it
+ * on the Pulse" ({@see feedClause()}, `work_share`). Declined, it is `rejected` and shown
+ * nowhere — a declined work was never a post.
+ *
  * Two checks, in order, and only the second one awards the mark:
  *   1. The machine: the moderation classifier every Pulse post already passes (SpamService,
  *      heuristics then the AI model for the borderline). It decides whether the POST is
@@ -21,8 +27,7 @@ use Illuminate\Database\Capsule\Manager as DB;
  *
  * Why the person is not optional: a work on a profile reads as "this platform checked this",
  * and a classifier can say a post is clean, not that the person who posted it made the
- * thing in it. Declining never hides the post itself — it stays on the Pulse as an ordinary
- * post, because "not verified as your work" is not "removed".
+ * thing in it.
  */
 final class Works
 {
@@ -36,13 +41,32 @@ final class Works
         return SchemaHas::column('gates_threads', 'work_state');
     }
 
-    /** Mark a freshly posted thread as a work awaiting a person. */
-    public static function submit(int $threadId): void
+    /**
+     * Mark a freshly posted thread as a work awaiting a person. The automatic check has
+     * already run (its score stays in `ai_score`); the work is HELD whatever it said,
+     * because a work is public only once a person has verified it.
+     */
+    public static function submit(int $threadId, bool $share = false): void
     {
         if ($threadId < 1 || !self::ready()) return;
-        $row = ['work_state' => self::PENDING];
+        $row = ['work_state' => self::PENDING, 'status' => 'quarantined'];
         if (SchemaHas::column('gates_threads', 'is_work')) $row['is_work'] = 1;
+        if (SchemaHas::column('gates_threads', 'work_share')) $row['work_share'] = $share ? 1 : 0;
         DB::table('gates_threads')->where('id', $threadId)->update($row);
+    }
+
+    /**
+     * The feed's one question about works: an ordinary post, or a verified work its author
+     * asked to share. Applied by PulseFeedService to every feed query except the Works tab's.
+     */
+    public static function feedClause(\Illuminate\Database\Query\Builder $q): void
+    {
+        if (!self::ready()) return;
+        $share = SchemaHas::column('gates_threads', 'work_share');
+        $q->where(static function ($w) use ($share): void {
+            $w->whereNull('work_state');
+            if ($share) $w->orWhere(static fn ($v) => $v->where('work_state', self::VERIFIED)->where('work_share', 1));
+        });
     }
 
     /**
@@ -68,9 +92,11 @@ final class Works
                 'media'  => (string) ($t->media_type ?? ''),
                 'at'     => (string) ($t->created_at ?? ''),
                 // The machine's word, as the moderator should read it: advisory.
-                'machine' => (string) $t->status === 'quarantined'
-                    ? 'The automatic check held it for review'
+                // Every work is held, so the machine's word is read from its score.
+                'machine' => isset($t->ai_score) && (float) $t->ai_score >= \AfricaGates\Services\SpamService::thresholds()['quarantine']
+                    ? 'The automatic check had doubts'
                     : 'The automatic check passed it',
+                'share'  => (int) ($t->work_share ?? 0) === 1,
                 'score' => isset($t->ai_score) ? round((float) $t->ai_score, 2) : null,
             ];
         }
@@ -87,7 +113,8 @@ final class Works
         // verify also approves the post: the moderator has just read it.
         $row = ['work_state' => $verify ? self::VERIFIED : self::DECLINED,
                 'work_checked_by' => $adminId ?: null, 'work_checked_at' => date('Y-m-d H:i:s')];
-        if ($verify && (string) $t->status === 'quarantined') $row['status'] = 'approved';
+        // Verified: public (Works tab, and the Pulse if they asked). Declined: shown nowhere.
+        $row['status'] = $verify ? 'approved' : 'rejected';
         DB::table('gates_threads')->where('id', $threadId)->update($row);
         return (int) ($t->author_user_id ?? 0);
     }

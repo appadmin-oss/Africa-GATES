@@ -73,7 +73,7 @@ final class MemberProfile
         $ids = Works::verifiedIds($userId);
         if ($ids === []) return [];
         try {
-            return (new \AfricaGates\Services\PulseFeedService())->page(null, count($ids), $viewerId ?: null, null, null, ['ids' => $ids])['items'];
+            return (new \AfricaGates\Services\PulseFeedService())->page(null, count($ids), $viewerId ?: null, null, null, ['ids' => $ids, 'works' => true])['items'];
         } catch (\Throwable) {
             return [];
         }

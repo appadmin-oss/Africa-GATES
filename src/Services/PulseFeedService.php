@@ -54,6 +54,9 @@ final class PulseFeedService
         $limit = max(1, min(30, $limit));
 
         $q = DB::table('gates_threads')->where('status', 'approved');
+        // Works are a tab: only the Works tab sees them all; every feed sees a work only if
+        // it was verified AND its author asked to share it (Social\Works).
+        if (empty($scope['works'])) \AfricaGates\Services\Social\Works::feedClause($q);
         if ($scope !== null) {
             $progs = array_values(array_filter(array_map('intval', $scope['programmes'] ?? [])));
             $mems  = array_values(array_filter(array_map('intval', $scope['members'] ?? [])));
@@ -503,6 +506,7 @@ final class PulseFeedService
         if ($afterId < 1) return 0;
 
         $q = DB::table('gates_threads')->where('status', 'approved')->where('id', '>', $afterId);
+        \AfricaGates\Services\Social\Works::feedClause($q);
         if ($programmeId !== null && $programmeId > 0) $q->where('programme_id', $programmeId);
 
         if ($mediaType !== null && $mediaType !== '') {

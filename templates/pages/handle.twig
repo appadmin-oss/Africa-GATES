@@ -29,10 +29,11 @@
 {% set _status = {winner: ['Winner', 'gold'], runner_up: ['Runner-up', 'green'], approved: ['Nominee', 'plain']} %}
 {# The head says what HAPPENED, in words a person would use to congratulate somebody —
    "Won", "Nominated for" — rather than a status label beside a category name. #}
+{% import 'partials/pulse-post.twig' as pp %}
 {% set _said = {winner: 'Won', runner_up: 'Runner-up for', approved: 'Nominated for'} %}
 {% set app_bar = {variant: 'child', title: _name, sub: '@' ~ sp.handle, back: '/discover?tab=people', share: false} %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% if sp.works %}<link rel="stylesheet" href="{{ asset('/assets/css/components/pulse.css') }}">{% endif %}{% endblock %}
 
 {% block content %}
 <div class="hp">
@@ -181,7 +182,12 @@
 
     {% elseif tab == 'impact' %}
       <section aria-labelledby="hp-imp-h">
-        <h2 class="ag-sr" id="hp-imp-h">{{ 'Documented impact'|trans }}</h2>
+        <h2 class="ag-sr" id="hp-imp-h">{{ 'Works'|trans }}</h2>
+        {# Works its holder posted and a person verified (Social\Works), then the evidence
+           the team checked against its source (PublicImpact) — one tab, both checked. #}
+        {% if sp.works %}
+          <div class="pl-feed hpm-feed">{% for p in sp.works %}<div class="hpm-work"><span class="hpm-work__chip">{% include 'partials/verified-tick.twig' with {label: 'Verified work'|trans, size: 15} only %}{{ 'Verified work'|trans }}</span>{{ pp.post(p, viewer_signed) }}</div>{% endfor %}</div>
+        {% endif %}
         {% if sp.impact %}
           <ul class="hp-list">
             {% for i in sp.impact %}
@@ -194,7 +200,7 @@
             {% endfor %}
           </ul>
           <p class="hp-note">{{ 'Each item was checked against its source by the Africa GATES team.'|trans }}</p>
-        {% else %}
+        {% elseif not sp.works %}
           <p class="hp-empty">{{ sp.owner ? 'Press, awards and work about you appear here once the Africa GATES team has checked them against their source.'|trans : 'No checked impact published yet.'|trans }}</p>
         {% endif %}
       </section>
@@ -372,4 +378,5 @@
     </section>
   </aside>
 </div>
+{% if sp.works %}<script defer src="{{ asset('/assets/js/social.js') }}" data-nav="rerun"></script>{% endif %}
 {% endblock %}

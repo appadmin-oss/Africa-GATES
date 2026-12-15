@@ -178,6 +178,10 @@ final class SocialProfile
         $open = array_values(array_filter($entries, static fn ($e) => $e['voting']));
         [$followers, $following] = self::followState($b['follow'][0], (int) $b['follow'][1], $viewerId);
         $posts = self::posts($holders);
+        // The verified works its holders posted (Social\Works), beside the checked evidence.
+        $workIds = [];
+        foreach ($holders as $h) $workIds = array_merge($workIds, Works::verifiedIds((int) $h));
+        $works = $workIds === [] ? [] : ((new \AfricaGates\Services\PulseFeedService())->page(null, min(30, count($workIds)), $viewerId ?: null, null, null, ['ids' => $workIds, 'works' => true])['items'] ?? []);
         $cc = strtoupper(trim((string) $b['country']));
         $tabs = ProfileKind::tabs($archetype, $b['business'] !== null || $b['shop'] !== []);
 
@@ -187,7 +191,7 @@ final class SocialProfile
         // which reads as an abandoned account. About is never empty, so there is always one.
         $filled = [
             'posts'       => $posts !== [],
-            'impact'      => $impact !== [],
+            'impact'      => $impact !== [] || $works !== [],
             'recognition' => $entries !== [] || !empty($b['recognition']['active']),
             'business'    => $b['business'] !== null || $b['shop'] !== [],
             'about'       => true,
@@ -230,10 +234,11 @@ final class SocialProfile
             'edit_url'  => $b['edit_url'],
             'followers' => $followers,
             'following' => $following,
-            'counts'    => ['entries' => count($entries), 'wins' => $wins, 'votes' => $votes, 'people' => $people, 'impact' => count($impact), 'posts' => count($posts)],
+            'counts'    => ['entries' => count($entries), 'wins' => $wins, 'votes' => $votes, 'people' => $people, 'impact' => count($impact) + count($works), 'posts' => count($posts)],
             'entries'   => $entries,
             'vote_now'  => $open[0] ?? null,
             'impact'    => $impact,
+            'works'     => $works,
             'posts'     => $posts,
             'recognition' => $b['recognition'],
             'business'  => $b['business'],

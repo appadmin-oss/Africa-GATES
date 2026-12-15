@@ -36,6 +36,8 @@ class ModerationController
             ->orderByDesc('id')->limit(100)
             ->get()->map(fn($r) => (array)$r)->all();
         $threads = DB::table('gates_threads')->where('status', \AfricaGates\Services\CommunityService::HELD)
+            // A held WORK is decided in its own card (Social\Works), not as a quarantined post.
+            ->when(\AfricaGates\Support\SchemaHas::column('gates_threads', 'work_state'), fn ($q) => $q->whereNull('work_state'))
             ->orderByDesc('id')->limit(100)
             ->get()->map(fn($r) => (array)$r)->all();
         $recentLog = DB::table('gates_moderation_log')->orderByDesc('id')->limit(40)
@@ -286,7 +288,7 @@ class ModerationController
             $_SESSION['flash_error'] = 'That work was already decided, or was not found.';
         } else {
             $this->audit->record($adminId, $verify ? 'work.verify' : 'work.decline', 'thread', $id, ['author_user_id' => $author]);
-            $_SESSION['flash_ok'] = $verify ? 'Verified. It is listed under Works on their profile.' : 'Not verified. The post stays on the Pulse as an ordinary post.';
+            $_SESSION['flash_ok'] = $verify ? 'Verified. It is listed under Works on their profile, and on the Pulse if they asked.' : 'Declined. It is not shown anywhere.';
         }
         return $res->withHeader('Location', '/admin/moderation#works')->withStatus(302);
     }

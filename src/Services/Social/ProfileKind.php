@@ -43,7 +43,7 @@ final class ProfileKind
     public const ALL = [
         // ── People ──
         'changemaker'   => ['family' => 'person', 'label' => 'Changemaker', 'schema' => 'Person', 'words' => [], 'tabs' => ['impact', 'posts', 'recognition', 'about'], 'posts' => 'Posts'],
-        'creative'      => ['family' => 'person', 'label' => 'Creative', 'schema' => 'Person', 'words' => ['artist', 'music', 'musician', 'singer', 'song', 'film', 'actor', 'actress', 'creative', 'art', 'arts', 'design', 'designer', 'fashion', 'photograph', 'poet', 'poetry', 'writer', 'author', 'comedian', 'dance', 'dancer', 'producer', 'gospel', 'choir', 'content creator', 'influencer'], 'tabs' => ['posts', 'impact', 'recognition', 'about'], 'posts' => 'Work'],
+        'creative'      => ['family' => 'person', 'label' => 'Creative', 'schema' => 'Person', 'words' => ['artist', 'music', 'musician', 'singer', 'song', 'film', 'actor', 'actress', 'creative', 'art', 'arts', 'design', 'designer', 'fashion', 'photograph', 'poet', 'poetry', 'writer', 'author', 'comedian', 'dance', 'dancer', 'producer', 'gospel', 'choir', 'content creator', 'influencer'], 'tabs' => ['posts', 'impact', 'recognition', 'about'], 'posts' => 'Posts'],
         'educator'      => ['family' => 'person', 'label' => 'Educator', 'schema' => 'Person', 'words' => ['teacher', 'educator', 'education', 'lecturer', 'tutor', 'mentor', 'literacy', 'stem', 'classroom', 'principal'], 'tabs' => ['impact', 'posts', 'recognition', 'about'], 'posts' => 'Lessons'],
         'faith_leader'  => ['family' => 'person', 'label' => 'Faith leader', 'schema' => 'Person', 'words' => ['pastor', 'reverend', 'bishop', 'imam', 'minister', 'clergy', 'evangelist', 'faith', 'ministry', 'worship', 'church', 'mosque'], 'tabs' => ['posts', 'impact', 'recognition', 'about'], 'posts' => 'Messages'],
         'health_worker' => ['family' => 'person', 'label' => 'Health worker', 'schema' => 'Person', 'words' => ['doctor', 'nurse', 'health', 'medical', 'medicine', 'midwife', 'pharmac', 'clinic', 'mental health', 'public health'], 'tabs' => ['impact', 'posts', 'recognition', 'about'], 'posts' => 'Updates'],
@@ -64,7 +64,7 @@ final class ProfileKind
         'public_body'      => ['family' => 'organisation', 'label' => 'Public body', 'schema' => 'GovernmentOrganization', 'words' => ['ministry of', 'agency', 'commission', 'government', 'state', 'local government', 'council', 'parastatal', 'police', 'army'], 'tabs' => ['impact', 'recognition', 'posts', 'about'], 'posts' => 'Notices'],
         'media_org'        => ['family' => 'organisation', 'label' => 'Media house', 'schema' => 'NewsMediaOrganization', 'words' => ['media', 'radio', 'tv', 'television', 'newspaper', 'news', 'magazine', 'broadcast', 'podcast', 'publication'], 'tabs' => ['posts', 'impact', 'recognition', 'about'], 'posts' => 'Stories'],
         'community_group'  => ['family' => 'organisation', 'label' => 'Community group', 'schema' => 'Organization', 'words' => ['community', 'association', 'cooperative', 'co-operative', 'club', 'union', 'network', 'collective', 'group', 'society', 'alumni'], 'tabs' => ['impact', 'posts', 'recognition', 'about'], 'posts' => 'Updates'],
-        'creative_group'   => ['family' => 'organisation', 'label' => 'Creative group', 'schema' => 'PerformingGroup', 'words' => ['band', 'choir', 'ensemble', 'orchestra', 'troupe', 'theatre', 'dance group', 'studio', 'production'], 'tabs' => ['posts', 'impact', 'recognition', 'about'], 'posts' => 'Work'],
+        'creative_group'   => ['family' => 'organisation', 'label' => 'Creative group', 'schema' => 'PerformingGroup', 'words' => ['band', 'choir', 'ensemble', 'orchestra', 'troupe', 'theatre', 'dance group', 'studio', 'production'], 'tabs' => ['posts', 'impact', 'recognition', 'about'], 'posts' => 'Posts'],
         'sports_team'      => ['family' => 'organisation', 'label' => 'Sports team', 'schema' => 'SportsTeam', 'words' => ['fc', 'football club', 'team', 'sports club', 'squad'], 'tabs' => ['recognition', 'posts', 'impact', 'about'], 'posts' => 'Updates'],
 
         // ── Businesses ──
@@ -79,7 +79,9 @@ final class ProfileKind
     public const DEFAULT = ['person' => 'changemaker', 'organisation' => 'organisation', 'business' => 'business'];
 
     /** What each tab is called, before an archetype renames `posts`. */
-    public const TAB_WORDS = ['posts' => 'Posts', 'impact' => 'Impact', 'recognition' => 'Recognition', 'about' => 'About', 'business' => 'Business'];
+    // 'impact' is labelled Works (owner, Dec 2026): checked evidence AND the verified works the
+    // holder posted, in one tab. The key stays, so every ?tab=impact link still lands.
+    public const TAB_WORDS = ['posts' => 'Posts', 'impact' => 'Works', 'recognition' => 'Recognition', 'about' => 'About', 'business' => 'Business'];
 
     /** The family from a stored word: a profile's type or a nomination's kind. */
     public static function family(?string $word): string

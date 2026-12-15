@@ -54,27 +54,36 @@ final class MemberWorksTest extends TestCase
         $this->assertCount(0, Works::queue());
     }
 
-    public function test_declining_keeps_the_post_and_verifying_a_held_one_publishes_it(): void
+    public function test_a_work_is_a_tab_and_a_post_only_if_its_author_asked(): void
     {
         $uid = $this->member();
-        $a = $this->post($uid, 'Declined but still a post');
-        Works::submit($a);
-        Works::decide($a, false, 7);
-        $this->assertSame('approved', DB::table('gates_threads')->where('id', $a)->value('status'), 'not verified is not removed');
-        $this->assertSame([], Works::verifiedIds($uid));
+        $feedIds = fn (): array => array_column((new \AfricaGates\Services\PulseFeedService())->page(null, 30, null, null, null, ['members' => [$uid]])['items'], 'id');
 
-        $b = $this->post($uid, 'Held by the classifier', 'quarantined');
-        Works::submit($b);
-        Works::decide($b, true, 7);
-        $this->assertSame('approved', DB::table('gates_threads')->where('id', $b)->value('status'));
-        $this->assertSame([$b], Works::verifiedIds($uid));
-        $this->assertNull(Works::decide($b, false, 7), 'a decided work cannot be decided twice');
+        $tabOnly = $this->post($uid, 'Works tab only');
+        $shared  = $this->post($uid, 'Share me too');
+        Works::submit($tabOnly, false);
+        Works::submit($shared, true);
+        $this->assertSame('quarantined', DB::table('gates_threads')->where('id', $tabOnly)->value('status'), 'held until a person verifies it');
+        $this->assertSame([], $feedIds(), 'an unverified work is on no feed');
+
+        Works::decide($tabOnly, true, 7);
+        Works::decide($shared, true, 7);
+        $this->assertSame([$shared], $feedIds(), 'only the work its author asked to share is a post');
+        $this->assertEqualsCanonicalizing([$tabOnly, $shared], Works::verifiedIds($uid), 'both are in the Works tab');
+
+        $declined = $this->post($uid, 'Declined work');
+        Works::submit($declined, true);
+        Works::decide($declined, false, 7);
+        $this->assertSame('rejected', DB::table('gates_threads')->where('id', $declined)->value('status'), 'a declined work is shown nowhere');
+        $this->assertNotContains($declined, $feedIds());
+        $this->assertNull(Works::decide($declined, true, 7), 'a decided work cannot be decided twice');
     }
 
     public function test_the_composer_offers_the_switch(): void
     {
         $tpl = (string) file_get_contents(dirname(__DIR__, 2) . '/templates/pages/pulse.twig');
         $this->assertMatchesRegularExpression('~<input type="checkbox" name="is_work" value="1">~', $tpl);
+        $this->assertMatchesRegularExpression('~<input type="checkbox" name="work_share" value="1">~', $tpl);
     }
 
     public function test_an_official_post_wears_the_seal_and_a_member_named_africa_gates_does_not(): void
