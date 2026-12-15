@@ -128,4 +128,18 @@ final class MemberProfileTest extends TestCase
         $this->switches($uid, true, false);
         $this->assertSame($h, Handles::forMember($uid), 'switching back on gives the same address');
     }
+
+    public function test_the_page_shows_their_live_pulse_posts_and_never_a_held_one(): void
+    {
+        $uid = $this->member();
+        $this->switches($uid, true, false);
+        foreach ([['Thank you to everyone who voted', 'approved'], ['Still being checked by a moderator', 'quarantined']] as [$b, $st]) {
+            DB::table('gates_threads')->insert(['slug' => 's-' . bin2hex(random_bytes(3)), 'title' => $b, 'body' => $b,
+                'author_name' => 'Chidi Okafor', 'author_email_hash' => str_repeat('b', 64), 'author_user_id' => $uid,
+                'status' => $st, 'created_at' => date('Y-m-d H:i:s'), 'last_activity' => date('Y-m-d H:i:s')]);
+        }
+        $html = (string) $this->get('/@' . Handles::forMember($uid))->getBody();
+        $this->assertStringContainsString('Thank you to everyone who voted', $html);
+        $this->assertStringNotContainsString('Still being checked', $html, 'a held post is its author\'s alone');
+    }
 }

@@ -50,6 +50,10 @@ final class MemberProfile
             'show_backed' => $showBacked,
             'stats'       => $stats,
             'backed'      => $backed,
+            // What they posted to the Pulse — already public there, so the page that exists
+            // only because they switched it on shows it without a second switch. Approved and
+            // locked only: a post a moderator is holding is not shown to anybody but its author.
+            'posts'       => MemberActivityService::posts((int) $u->id, true, 5),
         ];
     }
 

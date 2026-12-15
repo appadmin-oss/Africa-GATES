@@ -98,6 +98,52 @@ class MemberActivityService
     }
 
     /**
+     * What this member has posted to the Pulse, newest first.
+     *
+     * Two readers, two scopes, one method: the member's own account page shows a post that
+     * a moderator is still checking (`quarantined`) with that said beside it — a post that
+     * vanished after "Posted — held for review" reads as a post that failed — while their
+     * public page shows only what the Pulse itself shows, `approved` and `locked`. Rejected
+     * and deleted posts appear on neither. Keyed on `author_user_id`, never the name or
+     * the email hash: a name is not unique and a hash is not this account.
+     *
+     * @return list<array{id:int,slug:string,title:string,body:string,status:string,held:bool,replies:int,cheers:int,media:?string,at:string}>
+     */
+    public static function posts(int $userId, bool $publicOnly = false, int $limit = 6): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+        try {
+            $rows = DB::table('gates_threads')
+                ->where('author_user_id', $userId)
+                ->whereIn('status', $publicOnly ? ['approved', 'locked'] : ['approved', 'locked', 'quarantined'])
+                ->orderByDesc('created_at')->orderByDesc('id')
+                ->limit(max(1, min(20, $limit)))
+                ->get();
+        } catch (\Throwable) {
+            return [];
+        }
+        $media = \AfricaGates\Support\SchemaHas::column('gates_threads', 'media_type');
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = [
+                'id'      => (int) $r->id,
+                'slug'    => (string) $r->slug,
+                'title'   => (string) $r->title,
+                'body'    => (string) ($r->body ?? ''),
+                'status'  => (string) $r->status,
+                'held'    => $r->status === 'quarantined',
+                'replies' => (int) ($r->reply_count ?? 0),
+                'cheers'  => (int) ($r->cheer_count ?? 0),
+                'media'   => $media ? (($r->media_type ?? null) ?: null) : null,
+                'at'      => (string) $r->created_at,
+            ];
+        }
+        return $out;
+    }
+
+    /**
      * Nominees this member voted for who went on to be promoted.
      *
      * ══════════════════════════════════════════════════════════════════════════
