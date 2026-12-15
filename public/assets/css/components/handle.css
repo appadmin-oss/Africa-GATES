@@ -19,17 +19,40 @@
 /* ── Head ─────────────────────────────────────────────────────────────────── */
 .hp-head{ padding:0 16px 4px }
 .hp-cover{ position:relative; height:150px; margin:0 -16px; overflow:hidden; background:var(--ag-line) }
-.hp-cover--organisation, .hp-cover--business{ background:var(--ag-tint) }
-.hp-cover--person{ background:var(--ag-green-wash) }
+/* No cover photograph: a quiet texture by family rather than a flat slab — dots for a
+   person, a weave for an organisation, a ruled grid for a business — so three kinds of
+   profile do not look like one empty template. Ink at a few percent, never a new hue. */
+.hp-cover--organisation, .hp-cover--business{ background-color:var(--ag-tint) }
+.hp-cover--person{
+  background-color:var(--ag-green-wash);
+  background-image:radial-gradient(color-mix(in srgb, var(--ag-green) 22%, transparent) 1.3px, transparent 1.6px);
+  background-size:18px 18px;
+}
+.hp-cover--organisation{
+  background-image:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ag-ink) 6%, transparent) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ag-ink) 6%, transparent) 0 1px, transparent 1px 14px);
+}
+.hp-cover--business{
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ag-ink) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ag-ink) 6%, transparent) 1px, transparent 1px);
+  background-size:24px 24px;
+}
 .hp-cover > .ag-photo{ position:absolute; inset:0 }
 
 .hp-bar{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:-48px; position:relative }
 .hp-av{
-  display:block; width:104px; height:104px; box-sizing:border-box; flex:none;
-  border:4px solid var(--ag-surface); border-radius:50%; overflow:hidden; background:var(--ag-line);
+  /* NOT overflow:hidden. The avatar rounds and clips its own face; its kind badge (the
+     building on an organisation, the tick on a verified person) deliberately sits a little
+     OUTSIDE that face, on the corner, and a clipping frame cut it in half. */
+  display:block; width:104px; height:104px; box-sizing:border-box; flex:none; position:relative;
+  border:4px solid var(--ag-surface); border-radius:50%; background:var(--ag-surface);
 }
-/* An organisation or business reads as a logo: a rounded square, as X draws one. */
-.hp-av--organisation, .hp-av--business{ border-radius:var(--ag-r-20) }
+/* An organisation or business reads as a logo: a rounded square, as X draws one. The ring's
+   corner is the face's (28% of the face, Avatar's org rule) plus the ring's own width, so the
+   two curves run parallel instead of leaving a pale wedge in each corner. */
+.hp-av--organisation, .hp-av--business{ border-radius:calc(28% + 4px) }
 .hp-actions{ display:flex; align-items:center; gap:8px; padding-bottom:4px }
 .hp-inline{ display:contents }
 .hp-btn{
@@ -53,6 +76,21 @@
   border-radius:var(--ag-r-pill); background:var(--ag-tint); color:var(--ag-ink-2);
   font-size:var(--ag-fs-12-5); font-weight:600; vertical-align:middle;
 }
+/* The honours: the first thing under the name. */
+.hp-honours{ list-style:none; margin:12px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px }
+.hp-honour{
+  display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:4px 12px;
+  border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill); background:var(--ag-surface);
+  color:var(--ag-ink); font-size:var(--ag-fs-13-5); text-decoration:none;
+}
+.hp-honour b{ font-weight:700 }
+.hp-honour:hover{ border-color:var(--ag-ink) }
+.hp-honour__i{ flex:none; color:var(--ag-soft) }
+.hp-honour--gold{ border-color:var(--ag-gold-edge); background:var(--ag-gold-wash) }
+.hp-honour--gold .hp-honour__i{ color:var(--ag-gold-ink) }
+.hp-honour--green{ border-color:var(--ag-green-edge); background:var(--ag-green-wash) }
+.hp-honour--green .hp-honour__i{ color:var(--ag-green-deep) }
+.hp-honour--more{ color:var(--ag-soft) }
 .hp-bio{ margin:12px 0 0; font-size:var(--ag-fs-16); line-height:1.5; white-space:pre-line; overflow-wrap:anywhere }
 
 .hp-meta{ list-style:none; margin:12px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 16px; font-size:var(--ag-fs-14-5); color:var(--ag-soft) }
@@ -230,3 +268,10 @@
   .hp-shop__grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px }
   .hp-side{ display:grid; gap:16px; position:sticky; top:24px }
 }
+
+/* No cover photograph: a band, not a banner. X's header is 3:1 because it holds a picture;
+   with nothing in it, the height only pushes the name, the honours and the vote down the
+   screen, so an empty cover is half as tall at every width. */
+.hp-cover--none{ height:96px }
+@media (min-width:700px){ .hp-cover--none{ height:120px } }
+@media (min-width:1024px){ .hp-cover--none{ height:136px } }

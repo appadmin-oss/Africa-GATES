@@ -123,7 +123,9 @@ final class SocialProfile
             'cover'    => '',
             'country'  => (string) ($n['country_code'] ?? ''),
             'city'     => '',
-            'org'      => trim((string) ($n['organisation'] ?? '')),
+            // "Kora Solar Ltd · Kora Solar Ltd": a company nominated under its own name says
+            // nothing by naming its organisation, so the line is dropped when they match.
+            'org'      => strcasecmp(trim((string) ($n['organisation'] ?? '')), trim((string) $n['name'])) === 0 ? '' : trim((string) ($n['organisation'] ?? '')),
             'since'    => (string) ($n['nominated_at'] ?? ''),
             'since_is' => 'nominated',
             'verified' => $holders !== [],
@@ -168,6 +170,23 @@ final class SocialProfile
         [$followers, $following] = self::followState($b['follow'][0], (int) $b['follow'][1], $viewerId);
         $posts = self::posts($holders);
         $cc = strtoupper(trim((string) $b['country']));
+        $tabs = ProfileKind::tabs($archetype, $b['business'] !== null || $b['shop'] !== []);
+
+        // Which tab the bare address opens on: the kind's order, skipping a tab with nothing
+        // in it. A creative leads with their Work and an NGO with its Impact — but a profile
+        // that opens on "has not posted yet" greets every first visitor with an empty page,
+        // which reads as an abandoned account. About is never empty, so there is always one.
+        $filled = [
+            'posts'       => $posts !== [],
+            'impact'      => $impact !== [],
+            'recognition' => $entries !== [] || !empty($b['recognition']['active']),
+            'business'    => $b['business'] !== null || $b['shop'] !== [],
+            'about'       => true,
+        ];
+        $lead = (string) array_key_first($tabs);
+        foreach (array_keys($tabs) as $t) {
+            if (!empty($filled[$t])) { $lead = (string) $t; break; }
+        }
 
         return [
             'holder'    => $b['holder'],
@@ -178,7 +197,11 @@ final class SocialProfile
             'kind_label'=> ProfileKind::label($archetype),
             'schema_type' => ProfileKind::schemaType($archetype),
             // The Business tab is the showcase AND the shop: either is reason enough to draw it.
-            'tabs'      => ProfileKind::tabs($archetype, $b['business'] !== null || $b['shop'] !== []),
+            'tabs'      => $tabs,
+            'lead'      => $lead,
+            // The head's honours: a win before a runner-up before a nomination, newest first
+            // within each — the proudest thing first, whichever year it was.
+            'honours'   => self::honours($entries),
             'bio'       => $b['bio'],
             'story'     => $b['story'],
             'avatar'    => $b['avatar'],
@@ -204,6 +227,15 @@ final class SocialProfile
             'shop'      => array_slice($b['shop'], 0, ShopMakers::SHOWN),
             'shop_more' => count($b['shop']) > ShopMakers::SHOWN,
         ];
+    }
+
+    /** @param list<array<string,mixed>> $entries @return list<array<string,mixed>> */
+    private static function honours(array $entries): array
+    {
+        $rank = ['winner' => 0, 'runner_up' => 1];
+        usort($entries, static fn (array $a, array $b): int
+            => [($rank[$a['status']] ?? 2), -(int) $a['year'], (int) $a['id']] <=> [($rank[$b['status']] ?? 2), -(int) $b['year'], (int) $b['id']]);
+        return $entries;
     }
 
     /**

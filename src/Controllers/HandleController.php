@@ -36,7 +36,7 @@ final class HandleController
 
         $sp = SocialProfile::build($who, (int) ($_SESSION['user_id'] ?? 0));
         if ($sp === null) throw new HttpNotFoundException($req);
-        if (!isset($sp['tabs'][$tab])) $tab = (string) array_key_first($sp['tabs']);
+        if (!isset($sp['tabs'][$tab])) $tab = (string) $sp['lead'];
 
         $base = SiteUrl::base($req);
         $path = '/@' . $sp['handle'];

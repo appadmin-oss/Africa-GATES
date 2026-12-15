@@ -33,12 +33,21 @@
 <div class="hp">
  <div class="hp-main">
   <header class="hp-head">
-    <div class="hp-cover hp-cover--{{ sp.family }}">{% if _cover %}{% include 'partials/photo.twig' with {kind: 'thing', src: _cover, name: _name, title: false, eager: true} only %}{% endif %}</div>
+    <div class="hp-cover hp-cover--{{ sp.family }}{{ _cover ? '' : ' hp-cover--none' }}">{% if _cover %}{% include 'partials/photo.twig' with {kind: 'thing', src: _cover, name: _name, title: false, eager: true} only %}{% endif %}</div>
 
     <div class="hp-bar">
       <span class="hp-av hp-av--{{ sp.family }}">{% include 'partials/photo.twig' with {kind: 'person', src: _avatar, name: _name, id: sp.holder.id, size: 128, avatar_kind: sp.family == 'person' ? 'person' : 'organisation', verified: sp.verified, alt: _avatar ? (sp.family == 'person' ? 'Portrait of %n%'|trans({'%n%': _name}) : 'Logo of %n%'|trans({'%n%': _name})) : '', eager: true} only %}</span>
       <div class="hp-actions">
         <button type="button" class="hp-btn" data-ag-share data-ag-copied="{{ 'Link copied'|trans }}" aria-label="{{ 'Share this profile'|trans }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5h14v-5"/></svg></button>
+        {# What a visitor can DO with this profile besides follow it, by what it is: a
+           business or a maker sells, so the second button opens what they sell. #}
+        {% set _site = sp.links|filter(l => l.label == 'Website')|first %}
+        {% if sp.family == 'organisation' and _site and not sp.owner %}
+          <a class="hp-btn hp-btn--text" href="{{ _site.url }}" rel="nofollow noopener" target="_blank">{{ 'Website'|trans }}<span class="ag-sr"> ({{ 'opens in a new tab'|trans }})</span></a>
+        {% endif %}
+        {% if sp.tabs.business is defined and not sp.owner %}
+          <a class="hp-btn hp-btn--text" href="{{ _here }}{{ 'business' == sp.lead ? '' : '?tab=business' }}">{{ sp.shop ? 'Shop'|trans : (sp.family == 'person' ? 'Work with me'|trans : 'Work with us'|trans) }}</a>
+        {% endif %}
         {% if sp.owner %}
           <a class="hp-btn hp-btn--text" href="/community/new">{{ 'Post'|trans }}</a>
           {% if sp.edit_url %}<a class="hp-btn hp-btn--text" href="{{ sp.edit_url }}">{{ 'Edit profile'|trans }}</a>{% endif %}
@@ -56,6 +65,23 @@
       <p class="hp-handle">@{{ sp.handle }} <span class="hp-kind">{{ sp.kind_label|trans }}</span></p>
     </div>
 
+    {# THE HONOURS, IN THE HEAD — the recognition is the reason a nominee shares this page,
+       so it is said where the eye lands first, not three tabs away. Newest first, three at
+       most; a winner reads gold, a runner-up green, a nominee plain (one chip style each,
+       always with its word — never colour alone). #}
+    {% if sp.honours %}
+      <ul class="hp-honours" role="list" aria-label="{{ 'Africa GATES honours'|trans }}">
+        {% for e in sp.honours|slice(0, 3) %}
+          {% set _st = _status[e.status]|default(_status.approved) %}
+          <li><a class="hp-honour hp-honour--{{ _st[1] }}" href="{{ e.url }}">
+            <svg class="hp-honour__i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>
+            <span><b>{{ _st[0]|trans }}</b> · {{ e.category }}{% if e.year %} {{ e.year }}{% endif %}</span>
+          </a></li>
+        {% endfor %}
+        {% if sp.honours|length > 3 %}<li><a class="hp-honour hp-honour--more" href="{{ _here }}{{ 'recognition' == sp.lead ? '' : '?tab=recognition' }}">{{ '+%n% more'|trans({'%n%': sp.honours|length - 3}) }}</a></li>{% endif %}
+      </ul>
+    {% endif %}
+
     {% if sp.bio %}<p class="hp-bio">{{ sp.bio }}</p>{% endif %}
 
     <ul class="hp-meta">
@@ -66,7 +92,9 @@
     </ul>
 
     <p class="hp-counts">
-      <span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>
+      {# A bare "0 followers" reads as an abandoned account to a first visitor; the Follow
+         button already invites the first one. The owner still sees their own count. #}
+      {% if sp.followers or sp.owner %}<span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>{% endif %}
       <span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>
       {% if sp.counts.wins %}<span><strong>{{ sp.counts.wins }}</strong> {{ sp.counts.wins == 1 ? 'win'|trans : 'wins'|trans }}</span>{% endif %}
       {% if sp.counts.votes %}<span><strong>{{ sp.counts.votes|number_format }}</strong> {{ sp.counts.votes == 1 ? 'vote'|trans : 'votes'|trans }}</span>{% endif %}
@@ -82,7 +110,7 @@
 
   <nav class="hp-tabs" aria-label="{{ 'Profile sections'|trans }}" data-tabs="profile">
     {% for key, word in sp.tabs %}
-      <a class="hp-tab{{ key == tab ? ' is-on' }}" href="{{ _here }}{{ loop.first ? '' : '?tab=' ~ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ word|trans }}{% if key == 'impact' and sp.counts.impact %} <span class="hp-tab__n">{{ sp.counts.impact }}</span>{% endif %}</a>
+      <a class="hp-tab{{ key == tab ? ' is-on' }}" href="{{ _here }}{{ key == sp.lead ? '' : '?tab=' ~ key }}"{% if key == tab %} aria-current="page"{% endif %}>{{ word|trans }}{% if key == 'impact' and sp.counts.impact %} <span class="hp-tab__n">{{ sp.counts.impact }}</span>{% endif %}</a>
     {% endfor %}
   </nav>
 
@@ -249,9 +277,8 @@
         <div><dt>{{ 'Profile'|trans }}</dt><dd>{{ sp.kind_label|trans }}</dd></div>
         {% if sp.place %}<div><dt>{{ 'Based in'|trans }}</dt><dd>{{ sp.place }}</dd></div>{% endif %}
         {% if sp.org %}<div><dt>{{ 'Organisation'|trans }}</dt><dd>{{ sp.org }}</dd></div>{% endif %}
-        <div><dt>{{ 'Nominations'|trans }}</dt><dd>{{ sp.counts.entries }}</dd></div>
-        {% if sp.counts.wins %}<div><dt>{{ 'Wins'|trans }}</dt><dd>{{ sp.counts.wins }}</dd></div>{% endif %}
-        {% if sp.counts.votes %}<div><dt>{{ 'Votes received'|trans }}</dt><dd>{{ sp.counts.votes|number_format }}</dd></div>{% endif %}
+        {% if sp.since %}<div><dt>{{ sp.since_is == 'joined' ? 'On Africa GATES since'|trans : 'First nominated'|trans }}</dt><dd>{{ sp.since|date('F Y') }}</dd></div>{% endif %}
+        {% for l in sp.links|slice(0, 1) %}<div><dt>{{ l.label|trans }}</dt><dd><a href="{{ l.url }}" rel="me nofollow noopener" target="_blank">{{ l.text }}<span class="ag-sr"> ({{ 'opens in a new tab'|trans }})</span></a></dd></div>{% endfor %}
         {% if sp.counts.impact %}<div><dt>{{ 'Verified impact'|trans }}</dt><dd><a href="{{ _here }}?tab=impact">{{ sp.counts.impact }}</a></dd></div>{% endif %}
         {% if sp.record.cpi and sp.record.cpi.score > 0 %}<div><dt>{{ 'Cultural Power Index'|trans }}</dt><dd>{{ sp.record.cpi.score }}</dd></div>{% endif %}
       </dl>
