@@ -108,4 +108,6 @@
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', restore); else restore();
+  // And after every page site-nav swaps in: a form sent back now arrives that way.
+  document.addEventListener('ag:load', restore);
 })();

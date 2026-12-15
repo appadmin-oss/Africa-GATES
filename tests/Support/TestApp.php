@@ -18,6 +18,7 @@ final class TestApp
         $app = \Slim\Factory\AppFactory::create();
         $app->addRoutingMiddleware();
         $app->add(\Slim\Views\TwigMiddleware::createFromContainer($app, \Slim\Views\Twig::class));
+        $app->add(new \AfricaGates\Middleware\FormGuardMiddleware());
         $app->add(new \AfricaGates\Middleware\CsrfMiddleware());
         $app->add(new \AfricaGates\Middleware\SiteNavPostMiddleware());
         $app->addBodyParsingMiddleware();

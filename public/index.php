@@ -237,6 +237,9 @@ $app->add(new \AfricaGates\Middleware\MaintenanceGateMiddleware());
 // language control on the site is a plain link and not a script.
 $app->add(new \AfricaGates\Middleware\LanguageMiddleware());
 
+// Inside CSRF: a forged request is refused before this reads it. Every public form's
+// decoy, render stamp and per-address budget (FormGuardMiddleware says why).
+$app->add(new \AfricaGates\Middleware\FormGuardMiddleware());
 $app->add(new CsrfMiddleware());
 $app->addBodyParsingMiddleware();
 $app->add(new \AfricaGates\Middleware\UploadSizeMiddleware());

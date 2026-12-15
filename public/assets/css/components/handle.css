@@ -42,7 +42,7 @@
    cuts away the half of the badge that hangs off the corner. This was the cropped badge. */
 .hp-av > .ag-photo{ overflow:visible }
 .hp-av .ag-avatar__badge{ width:26px; height:26px; inset-inline-end:-5px; bottom:-5px; box-shadow:0 0 0 1px var(--ag-line-2), 0 0 0 3px var(--ag-surface) }
-.hp-actions{ display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; min-width:0; padding-bottom:2px }
+.hp-actions{ display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; min-width:0 }
 .hp-inline{ display:contents }
 .hp-btn{
   display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:40px; padding:0;

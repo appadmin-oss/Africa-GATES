@@ -412,6 +412,9 @@
     meta(doc, 'meta[name="robots"]', 'content');
     meta(doc, 'link[rel="canonical"]', 'href');
     meta(doc, 'meta[name="ag-csrf"]', 'content');
+    // What a refused form had in it (FormReplay): csrf-fresh.js puts it back on ag:load, so
+    // a form sent back — a stale token, a spam check — keeps its words without a reload.
+    meta(doc, 'meta[name="ag-form-replay"]', 'content');
     body.setAttribute('data-page', doc.body.getAttribute('data-page') || '');
 
     var nextShell = doc.querySelector('.ag-shell');
