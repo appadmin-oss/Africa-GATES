@@ -352,3 +352,15 @@
 .hp-backed__t{ min-width:0 }
 .hp-side .hp-words__list{ margin:0 0 10px }
 .hp-side .hp-word{ padding:12px 12px 10px 34px }
+
+/* THE BUTTON ROW SITS BELOW THE COVER, as X sets it — not on its edge. Aligned to the
+   avatar's bottom, the buttons' tops met the cover's lower edge exactly and read as stuck
+   to it. They hang from the top of the bar instead, a clear 10–12px under the cover: the
+   avatar's overlap (half its height) plus the gap. */
+.hp-bar{ align-items:flex-start }
+.hp-actions{ padding:52px 0 0; gap:6px }
+.hp-btn{ font-size:var(--ag-fs-14-5) }
+.hp-btn--text{ padding:0 15px }
+.hp-btn--vote{ padding:0 20px }
+@media (min-width:700px){ .hp-actions{ padding-top:79px; gap:8px } }
+@media (min-width:1024px){ .hp-actions{ padding-top:80px } }

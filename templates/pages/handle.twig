@@ -94,7 +94,8 @@
       {% if sp.place %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ sp.place }}</li>{% endif %}
       {% if sp.org %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M9 21v-5h6v5"/></svg>{{ sp.org }}</li>{% endif %}
       {% for l in sp.links %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><a href="{{ l.url }}" rel="me nofollow noopener" target="_blank">{{ l.text }}<span class="ag-sr"> ({{ l.label|trans }}, {{ 'opens in a new tab'|trans }})</span></a></li>{% endfor %}
-      {% if sp.since %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>{{ (sp.since_is == 'joined' ? 'Joined %d%' : 'Nominated since %d%')|trans({'%d%': sp.since|date('F Y')}) }}</li>{% endif %}
+      {# No "Nominated since" here: the honour line above already carries the year, and the
+         date is in At a glance and About. One fewer grey line between the name and the tabs. #}
     </ul>
 
     {# THE STATS ROW, the way X and Instagram set one: a figure the eye can find, a word
@@ -107,7 +108,8 @@
       {% if sp.counts.votes %}<span><strong>{{ sp.counts.votes|number_format }}</strong> {{ sp.counts.votes == 1 ? 'vote'|trans : 'votes'|trans }}</span>{% endif %}
       {% if sp.counts.people %}<span><strong>{{ sp.counts.people|number_format }}</strong> {{ sp.counts.people == 1 ? 'verified supporter'|trans : 'verified supporters'|trans }}</span>{% endif %}
       {% if sp.counts.wins %}<span><strong>{{ sp.counts.wins }}</strong> {{ sp.counts.wins == 1 ? 'win'|trans : 'wins'|trans }}</span>{% endif %}
-      <span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>
+      {# The nomination count only when the honour lines above do not already say it. #}
+      {% if not sp.honours %}<span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>{% endif %}
       {% if sp.owner %}<span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>{% endif %}
     </p>
 
