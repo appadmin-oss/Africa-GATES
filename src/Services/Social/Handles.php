@@ -79,6 +79,33 @@ final class Handles
         return self::mint('profile', $profileId, (string) $p->display_name);
     }
 
+    /**
+     * A MEMBER's handle — only while they have switched their public profile on.
+     *
+     * Opt-in, never assumed: a member account is private, so nothing is minted for one that
+     * has not asked. Once minted the handle is theirs for good (it may have been shared), and
+     * switching the profile off makes it answer 404 rather than freeing it for somebody else.
+     */
+    public static function forMember(int $userId): ?string
+    {
+        if ($userId < 1 || !self::ready() || !self::memberIsPublic($userId)) return null;
+        $have = self::held('user', $userId);
+        if ($have !== null) return $have;
+        $name = (string) DB::table('gates_users')->where('id', $userId)->value('name');
+        return self::mint('user', $userId, $name);
+    }
+
+    /** Whether a member's page may be drawn: an active account that switched it on. */
+    public static function memberIsPublic(int $userId): bool
+    {
+        if (!SchemaHas::column('gates_users', 'public_profile')) return false;
+        try {
+            return DB::table('gates_users')->where('id', $userId)->where('status', 'active')->where('public_profile', 1)->exists();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     /** A nominee's handle: their profile's when they have one, else their own. */
     public static function forNominee(int $nomineeId): ?string
     {
@@ -95,7 +122,7 @@ final class Handles
     /**
      * Who a handle names today.
      *
-     * @return array{type:'profile'|'nominee', id:int, handle:string}|null  `handle` differs
+     * @return array{type:'profile'|'nominee'|'user', id:int, handle:string}|null  `handle` differs
      *         from the one asked for when the holder has moved (linked to a profile, merged),
      *         and the page then forwards there.
      */
@@ -106,6 +133,12 @@ final class Handles
         $row = DB::table('gates_handles')->where('handle', $h)->first(['owner_type', 'owner_id']);
         if (!$row) return null;
         $id = (int) $row->owner_id;
+
+        // A member: there only while they keep it switched on. Never forwards anywhere —
+        // a member's page is not the same thing as any nominee row that shares their name.
+        if ($row->owner_type === 'user') {
+            return self::memberIsPublic($id) ? ['type' => 'user', 'id' => $id, 'handle' => $h] : null;
+        }
 
         if ($row->owner_type === 'profile') {
             $p = DB::table('gates_profiles')->where('id', $id)->first(['status', 'merged_into']);

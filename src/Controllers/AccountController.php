@@ -1443,6 +1443,7 @@ class AccountController
             // The profile and the roles this account holds, for the Profile tab and the overview
             // card (owner, 30 Oct 2026: "people need to be able to set up their profile").
             'profile_done'   => \AfricaGates\Services\MemberActivityService::completeness($user),
+            'my_handle'      => \AfricaGates\Services\Social\Handles::forMember((int) $user->id),
             'my_stats'       => $tab === 'overview' ? \AfricaGates\Services\MemberActivityService::profileStats((string) $user->email) : null,
             'my_roles'       => $this->roles($user),
             'events_led'     => \AfricaGates\Services\EventPlan\Plan::ready() ? count(\AfricaGates\Services\EventPlan\Plan::leadEvents((int) $user->id)) : 0,
@@ -2212,6 +2213,30 @@ class AccountController
 
         $_SESSION['flash_ok'] = 'Your account was updated.';
         return $res->withHeader('Location', '/account?tab=profile#profile')->withStatus(302);
+    }
+
+    /**
+     * POST /account/public-profile — the member's two switches for `/@handle`
+     * (Social\MemberProfile). A checkbox posts nothing when unticked, so an absent field
+     * means OFF; and "show who I back" cannot be on while the page itself is off.
+     */
+    public function publicProfileUpdate(Request $req, Response $res): Response
+    {
+        $user = $this->accounts->current();
+        if (!$user) return $res->withHeader('Location', '/account/login')->withStatus(302);
+        if (!\AfricaGates\Support\SchemaHas::column('gates_users', 'public_profile')) {
+            $_SESSION['flash_error'] = 'Public profiles need the latest database update first.';
+            return $res->withHeader('Location', '/account?tab=profile#public')->withStatus(303);
+        }
+        $b = (array) $req->getParsedBody();
+        $on = !empty($b['public_profile']);
+        \Illuminate\Database\Capsule\Manager::table('gates_users')->where('id', (int) $user->id)
+            ->update(['public_profile' => $on ? 1 : 0, 'public_backed' => $on && !empty($b['public_backed']) ? 1 : 0]);
+        $h = $on ? \AfricaGates\Services\Social\Handles::forMember((int) $user->id) : null;
+        $_SESSION['flash_ok'] = $on
+            ? ($h !== null ? 'Your public profile is on, at /@' . $h . '.' : 'Your public profile is on.')
+            : 'Your public profile is off. Nobody can open it now.';
+        return $res->withHeader('Location', '/account?tab=profile#public')->withStatus(303);
     }
 
     /** Security updates never rewrite profile fields from an older browser tab. */

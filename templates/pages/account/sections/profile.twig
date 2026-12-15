@@ -46,6 +46,20 @@
     </ul>
   </section>
 
+  {# YOUR PUBLIC PROFILE — opt-in, two switches (Social\MemberProfile). Off is the default
+     and off means the address answers "not found": a member account is private. #}
+  <section class="acx-card acx-form" id="public" aria-labelledby="acc-pub-h">
+    <h2 class="acx-h2" id="acc-pub-h">{{ 'Your public profile'|trans }}</h2>
+    <p class="acc__p">{{ 'A page at your own @handle that you can share: your name, picture, what you do and where you are based. Never your email, phone, wallet or purchases.'|trans }}</p>
+    {% if my_handle %}<p class="acc__p"><a class="acx-more" href="/@{{ my_handle }}">africagates/@{{ my_handle }}</a></p>{% endif %}
+    <form method="post" action="/account/public-profile" class="acc__form">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <label class="acx-check"><input type="checkbox" name="public_profile" value="1"{% if _u.public_profile|default(0) %} checked{% endif %}> <span><b>{{ 'Turn on my public profile'|trans }}</b> {{ 'Anyone with the link can see it. It is not listed in search engines.'|trans }}</span></label>
+      <label class="acx-check"><input type="checkbox" name="public_backed" value="1"{% if _u.public_backed|default(0) %} checked{% endif %}> <span><b>{{ 'Show the nominees I back'|trans }}</b> {{ 'Your votes stay private unless you tick this.'|trans }}</span></label>
+      <button class="ag-btn ag-btn--primary ag-btn--pill" type="submit">{{ 'Save'|trans }}</button>
+    </form>
+  </section>
+
   <section class="acx-card acx-form" id="profile" aria-labelledby="acc-prof-h">
     <h2 class="acx-h2" id="acc-prof-h">{{ 'Your details'|trans }}</h2>
     <p class="acc__p">{{ 'Your name and what you do show when you vote, nominate or post. Your phone stays private.'|trans }}</p>

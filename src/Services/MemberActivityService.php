@@ -18,7 +18,7 @@ use Illuminate\Database\Capsule\Manager as DB;
  */
 class MemberActivityService
 {
-    private static function emailHash(string $email): string
+    public static function emailHash(string $email): string
     {
         return hash('sha256', strtolower(trim($email)));
     }

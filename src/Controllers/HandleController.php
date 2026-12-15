@@ -34,6 +34,8 @@ final class HandleController
             return $res->withHeader('Location', '/@' . $who['handle'] . ($tab !== '' && preg_match('/^[a-z]+$/', $tab) ? '?tab=' . $tab : ''))->withStatus(301);
         }
 
+        if ($who['type'] === 'user') return $this->member($req, $res, (int) $who['id']);
+
         $sp = SocialProfile::build($who, (int) ($_SESSION['user_id'] ?? 0));
         if ($sp === null) throw new HttpNotFoundException($req);
         if (!isset($sp['tabs'][$tab])) $tab = (string) $sp['lead'];
@@ -76,12 +78,32 @@ final class HandleController
     public function follow(Request $req, Response $res, array $args): Response
     {
         $who = Handles::resolve((string) ($args['handle'] ?? ''));
-        if ($who === null) throw new HttpNotFoundException($req);
+        // Following is for nominees and organisations; a member's page has no follow.
+        if ($who === null || $who['type'] === 'user') throw new HttpNotFoundException($req);
         $back = '/@' . $who['handle'];
         $uid = (int) ($_SESSION['user_id'] ?? 0);
         if ($uid < 1) return $res->withHeader('Location', '/account/login?next=' . rawurlencode($back))->withStatus(303);
         $r = ($this->community ?? new CommunityService())->toggleFollow($uid, $who['type'], (int) $who['id']);
         if (empty($r['ok'])) $_SESSION['flash_error'] = (string) ($r['message'] ?? 'That did not work. Please try again.');
         return $res->withHeader('Location', $back)->withStatus(303);
+    }
+
+    /**
+     * A member's own page (Social\MemberProfile) — there only because they switched it on.
+     * NOINDEX: agreeing that people who have the link may see you is not agreeing to be a
+     * search result; a nominee is public by the act of standing, a member is not.
+     */
+    private function member(Request $req, Response $res, int $userId): Response
+    {
+        $mp = \AfricaGates\Services\Social\MemberProfile::build($userId, (int) ($_SESSION['user_id'] ?? 0));
+        if ($mp === null) throw new HttpNotFoundException($req);
+        return $this->view->render($res, 'pages/handle-member.twig', [
+            'page_title'       => $mp['name'] . ' (@' . $mp['handle'] . ') — Africa GATES',
+            'meta_description' => $mp['name'] . ' on Africa GATES' . ($mp['headline'] !== '' ? ' · ' . $mp['headline'] : '') . '.',
+            'meta_robots'      => 'noindex',
+            'canonical_path'   => '/@' . $mp['handle'],
+            'gates_page'       => 'registry',
+            'mp'               => $mp,
+        ]);
     }
 }

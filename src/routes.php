@@ -3969,6 +3969,8 @@ return function(App $app) {
         $a->post('/bank', AccountController::class . ':bank');
         $a->post('/redeem',       AccountController::class.':redeem');
         $a->post('/profile',      AccountController::class.':profileUpdate');
+        // The member's opt-in public page at /@handle (Social\MemberProfile): two switches.
+        $a->post('/public-profile', AccountController::class.':publicProfileUpdate');
         $a->post('/photo', \AfricaGates\Controllers\AccountPhotoController::class . ':upload');
         $a->post('/photo/delete', \AfricaGates\Controllers\AccountPhotoController::class . ':remove');
         $a->post('/password',     AccountController::class.':passwordUpdate');

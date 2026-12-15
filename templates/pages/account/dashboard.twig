@@ -62,10 +62,12 @@
       <span class="acp-av">{% include 'partials/avatar.twig' with {name: _u.name, id: _u.id, src: _u.photo_path|default('') ?: _u.avatar_path|default(''), size: 96, fill: true, named: true} only %}</span>
       <div class="acp-acts">
         <a class="acp-btn acp-btn--go" href="/account?tab=profile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>{{ 'Edit profile'|trans }}</a>
+        {% if my_handle|default(null) %}<a class="acp-btn" href="/@{{ my_handle }}">{{ 'View profile'|trans }}</a>{% endif %}
         <a class="acp-btn" href="/account?tab=settings" aria-label="{{ 'Settings'|trans }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
       </div>
     </div>
     <h1 class="acp-name" id="acp-name">{{ _u.name }}</h1>
+    {% if my_handle|default(null) %}<p class="acp-handle">@{{ my_handle }}</p>{% endif %}
     {% if _sub %}<p class="acp-sub">{{ _sub|join(' · ') }}</p>{% endif %}
     <ul class="acp-stats" role="list">
       <li><a href="/account/supporting"><strong>{{ _st.votes|number_format }}</strong> {{ _st.votes == 1 ? 'vote cast'|trans : 'votes cast'|trans }}</a></li>

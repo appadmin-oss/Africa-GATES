@@ -1,0 +1,79 @@
+{% extends 'layout/shell.twig' %}
+
+{#
+  ══════════════════════════════════════════════════════════════════════════════
+  `/@handle` FOR A MEMBER — the supporter's page, there only because they switched it on
+  ══════════════════════════════════════════════════════════════════════════════
+
+  Every fact from Services\Social\MemberProfile. The same head as a nominee's page (cover,
+  face, name, @handle) so the two read as one platform, with nothing a member did not agree
+  to show: no email, phone, wallet, points or purchases, and the nominees they backed only
+  under its own second switch. No follow: following is for the people being recognised.
+#}
+
+{% set colour_tier = '2' %}
+{% set _here = '/@' ~ mp.handle %}
+{% set app_bar = {variant: 'child', title: mp.name, sub: '@' ~ mp.handle, back: '/', share: false} %}
+{% set _said = {winner: 'Won', runner_up: 'Runner-up', approved: 'Nominee'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% endblock %}
+
+{% block content %}
+<div class="hp hp--member">
+ <div class="hp-main">
+  <header class="hp-head">
+    <div class="hp-cover hp-cover--person hp-cover--none"></div>
+    <div class="hp-bar">
+      <span class="hp-av hp-av--person">{% include 'partials/photo.twig' with {kind: 'person', src: mp.avatar ? mp.avatar|media_url : '', name: mp.name, id: mp.id, size: 128, avatar_kind: 'person', alt: mp.avatar ? 'Portrait of %n%'|trans({'%n%': mp.name}) : '', eager: true} only %}</span>
+      <div class="hp-actions">
+        <button type="button" class="hp-btn" data-ag-share data-ag-copied="{{ 'Link copied'|trans }}" aria-label="{{ 'Share this profile'|trans }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5h14v-5"/></svg></button>
+        {% if mp.owner %}<a class="hp-btn hp-btn--text hp-btn--go" href="/account?tab=profile#public">{{ 'Edit profile'|trans }}</a>{% endif %}
+      </div>
+    </div>
+
+    <div class="hp-who">
+      <h1 class="hp-name">{{ mp.name }}</h1>
+      <p class="hp-handle">@{{ mp.handle }}</p>
+    </div>
+    {% if mp.headline %}<p class="hp-bio">{{ mp.headline }}</p>{% endif %}
+
+    <ul class="hp-meta">
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>{{ 'Member'|trans }}</li>
+      {% if mp.based_in %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ mp.based_in }}</li>{% endif %}
+      {% if mp.since %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>{{ 'Joined %d%'|trans({'%d%': mp.since|date('F Y')}) }}</li>{% endif %}
+    </ul>
+
+    {% if mp.stats %}
+      <p class="hp-counts">
+        <span><strong>{{ mp.stats.votes|number_format }}</strong> {{ mp.stats.votes == 1 ? 'vote cast'|trans : 'votes cast'|trans }}</span>
+        <span><strong>{{ mp.stats.backed|number_format }}</strong> {{ mp.stats.backed == 1 ? 'nominee backed'|trans : 'nominees backed'|trans }}</span>
+        {% if mp.stats.nominations %}<span><strong>{{ mp.stats.nominations|number_format }}</strong> {{ mp.stats.nominations == 1 ? 'nomination made'|trans : 'nominations made'|trans }}</span>{% endif %}
+      </p>
+    {% endif %}
+  </header>
+
+  <div class="hp-body">
+    {% if mp.show_backed %}
+      <section aria-labelledby="hpm-backed-h">
+        <h2 class="hp-h3" id="hpm-backed-h">{{ 'Backing'|trans }}</h2>
+        {% if mp.backed %}
+          <ul class="hpm-list" role="list">
+            {% for b in mp.backed %}
+              <li><a class="hpm-row" href="/@{{ b.handle }}">
+                {% include 'partials/avatar.twig' with {name: b.name, size: 44} only %}
+                <span class="hpm-row__t"><b>{{ b.name }}</b><span>{{ (_said[b.status]|default(_said.approved))|trans }} · {{ b.category }}{% if b.year %} {{ b.year }}{% endif %}</span></span>
+              </a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="hp-empty">{{ 'Nobody yet.'|trans }}</p>
+        {% endif %}
+      </section>
+    {% elseif mp.owner %}
+      {# Only the owner is told the list is hidden: a visitor is not owed a reason. #}
+      <p class="hp-empty">{{ 'Who you vote for is private. You can choose to show it from your profile settings.'|trans }}</p>
+    {% endif %}
+  </div>
+ </div>
+</div>
+{% endblock %}
