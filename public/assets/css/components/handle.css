@@ -41,33 +41,44 @@
 }
 .hp-cover > .ag-photo{ position:absolute; inset:0 }
 
-.hp-bar{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:-48px; position:relative }
+.hp-bar{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:-42px; position:relative }
 .hp-av{
   /* NOT overflow:hidden. The avatar rounds and clips its own face; its kind badge (the
      building on an organisation, the tick on a verified person) deliberately sits a little
      OUTSIDE that face, on the corner, and a clipping frame cut it in half. */
-  display:block; width:104px; height:104px; box-sizing:border-box; flex:none; position:relative;
+  display:block; width:84px; height:84px; box-sizing:border-box; flex:none; position:relative;
   border:4px solid var(--ag-surface); border-radius:50%; background:var(--ag-surface);
 }
 /* An organisation or business reads as a logo: a rounded square, as X draws one. The ring's
    corner is the face's (28% of the face, Avatar's org rule) plus the ring's own width, so the
    two curves run parallel instead of leaving a pale wedge in each corner. */
 .hp-av--organisation, .hp-av--business{ border-radius:calc(28% + 4px) }
-.hp-actions{ display:flex; align-items:center; gap:8px; padding-bottom:4px }
+/* The kind badge is a WHITE disc ringed in white (cover.css), which is right on a coloured
+   cover and invisible on the white card under it: the half hanging below the face simply
+   vanished and the badge read as cropped. On the profile it sits on the face's corner and
+   carries a hairline, so the whole disc is drawn whatever is behind it. */
+/* The photo wrapper clips (it is built for a picture filling a box), and the avatar inside
+   it already rounds and clips its own face — so on the profile the wrapper must not, or it
+   cuts away the half of the badge that hangs off the corner. This was the cropped badge. */
+.hp-av > .ag-photo{ overflow:visible }
+.hp-av .ag-avatar__badge{ width:26px; height:26px; inset-inline-end:-5px; bottom:-5px; box-shadow:0 0 0 1px var(--ag-line-2), 0 0 0 3px var(--ag-surface) }
+.hp-actions{ display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; min-width:0; padding-bottom:2px }
 .hp-inline{ display:contents }
 .hp-btn{
   display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:40px; padding:0;
   border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill); background:var(--ag-surface);
   color:var(--ag-ink); font:inherit; font-size:var(--ag-fs-15); font-weight:700; text-decoration:none; cursor:pointer;
 }
-.hp-btn--text{ padding:0 18px }
+.hp-btn--text{ padding:0 16px; white-space:nowrap }
+.hp-btn:hover{ background:var(--ag-ground) }
+.hp-btn--go:hover{ background:var(--ag-ink-2) }
 .hp-btn--go{ background:var(--ag-ink); border-color:var(--ag-ink); color:var(--ag-surface) }
 .hp-btn:focus-visible{ outline:2px solid var(--ag-green); outline-offset:2px }
 
 .hp-who{ margin-top:12px }
 .hp-name{
   margin:0; display:flex; align-items:center; flex-wrap:wrap; gap:6px;
-  font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-24); line-height:1.2; overflow-wrap:anywhere;
+  font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-22); line-height:1.2; overflow-wrap:anywhere;
 }
 .hp-tick{ flex:none }
 .hp-handle{ margin:2px 0 0; font-size:var(--ag-fs-15); color:var(--ag-soft) }
@@ -76,22 +87,22 @@
   border-radius:var(--ag-r-pill); background:var(--ag-tint); color:var(--ag-ink-2);
   font-size:var(--ag-fs-12-5); font-weight:600; vertical-align:middle;
 }
-/* The honours: the first thing under the name. */
-.hp-honours{ list-style:none; margin:12px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:8px }
+/* The honours: the first thing under the name, set as X sets its one-line facts — an icon
+   and a sentence, no pill. Pills wrapped to two ragged lines on a phone, and three tinted
+   capsules spent more colour than the rest of the page together. Colour now lives in the
+   icon and the word alone: gold for a win, green for runner-up, grey for a nomination. */
+.hp-honours{ list-style:none; margin:10px 0 0; padding:0; display:grid; gap:4px }
 .hp-honour{
-  display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:4px 12px;
-  border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill); background:var(--ag-surface);
-  color:var(--ag-ink); font-size:var(--ag-fs-13-5); text-decoration:none;
+  display:inline-flex; align-items:flex-start; gap:6px; min-height:24px; padding:1px 0;
+  color:var(--ag-ink); font-size:var(--ag-fs-14-5); line-height:1.4; text-decoration:none;
 }
 .hp-honour b{ font-weight:700 }
-.hp-honour:hover{ border-color:var(--ag-ink) }
-.hp-honour__i{ flex:none; color:var(--ag-soft) }
-.hp-honour--gold{ border-color:var(--ag-gold-edge); background:var(--ag-gold-wash) }
-.hp-honour--gold .hp-honour__i{ color:var(--ag-gold-ink) }
-.hp-honour--green{ border-color:var(--ag-green-edge); background:var(--ag-green-wash) }
-.hp-honour--green .hp-honour__i{ color:var(--ag-green-deep) }
-.hp-honour--more{ color:var(--ag-soft) }
-.hp-bio{ margin:12px 0 0; font-size:var(--ag-fs-16); line-height:1.5; white-space:pre-line; overflow-wrap:anywhere }
+.hp-honour:hover span{ text-decoration:underline; text-underline-offset:3px }
+.hp-honour__i{ flex:none; margin-top:2px; color:var(--ag-soft) }
+.hp-honour--gold .hp-honour__i, .hp-honour--gold b{ color:var(--ag-gold-ink) }
+.hp-honour--green .hp-honour__i, .hp-honour--green b{ color:var(--ag-green-deep) }
+.hp-honour--more{ color:var(--ag-green-deep); padding-left:20px }
+.hp-bio{ margin:12px 0 0; font-size:var(--ag-fs-15-5); line-height:1.5; white-space:pre-line; overflow-wrap:anywhere }
 
 .hp-meta{ list-style:none; margin:12px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px 16px; font-size:var(--ag-fs-14-5); color:var(--ag-soft) }
 .hp-meta li{ display:inline-flex; align-items:center; gap:5px; min-width:0 }
@@ -103,15 +114,18 @@
 .hp-counts strong{ color:var(--ag-ink); font-weight:700 }
 
 .hp-vote{
-  margin:16px 0 8px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px;
-  border:1px solid var(--ag-green-edge); border-radius:var(--ag-r-14); background:var(--ag-green-wash);
+  margin:14px 0 6px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 10px 10px 14px;
+  border:1px solid var(--ag-line); border-radius:var(--ag-r-16); background:var(--ag-surface);
   color:var(--ag-ink); text-decoration:none;
 }
+/* Two lines at most: the category can be long, and a wrapped third line pushed the tabs a
+   screen down. The full name is on the ballot the card opens. */
+.hp-vote__n{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
 .hp-vote__t{ display:flex; flex-direction:column; min-width:0 }
 .hp-vote__k{ font-size:var(--ag-fs-13); font-weight:700; color:var(--ag-green-deep) }
 .hp-vote__n{ font-size:var(--ag-fs-14-5); overflow-wrap:anywhere }
 .hp-vote__go{
-  flex:none; display:inline-flex; align-items:center; height:36px; padding:0 14px; border-radius:var(--ag-r-pill);
+  flex:none; display:inline-flex; align-items:center; height:40px; padding:0 14px; border-radius:var(--ag-r-pill);
   background:var(--ag-green); color:var(--ag-surface); font-size:var(--ag-fs-14-5); font-weight:700;
 }
 
@@ -122,10 +136,16 @@
 }
 .hp-tabs::-webkit-scrollbar{ display:none }
 .hp-tab{
-  flex:1 0 auto; display:flex; align-items:center; justify-content:center; gap:6px; min-height:48px; padding:0 16px;
-  color:var(--ag-soft); font-size:var(--ag-fs-15); font-weight:600; text-decoration:none; border-bottom:3px solid transparent;
+  position:relative; flex:1 0 auto; display:flex; align-items:center; justify-content:center; gap:6px; min-height:52px; padding:0 12px;
+  color:var(--ag-soft); font-size:var(--ag-fs-15); font-weight:500; text-decoration:none; white-space:nowrap;
 }
-.hp-tab.is-on{ color:var(--ag-ink); font-weight:700; border-bottom-color:var(--ag-green) }
+/* X's indicator: a short rounded bar under the WORD, not a rule across the whole cell. On a
+   phone the cells stretch, and a full-width rule read as a divider rather than "you are here". */
+.hp-tab.is-on{ color:var(--ag-ink); font-weight:700 }
+.hp-tab.is-on::after{
+  content:""; position:absolute; left:50%; bottom:0; width:calc(100% - 24px); min-width:40px; height:4px;
+  transform:translateX(-50%); border-radius:var(--ag-r-pill); background:var(--ag-green);
+}
 .hp-tab:hover{ background:var(--ag-ground) }
 .hp-tab__n{ font-size:var(--ag-fs-12-5); color:var(--ag-soft); font-weight:600 }
 
@@ -205,11 +225,18 @@
 @media (min-width:560px){ .hp-shop__grid{ grid-template-columns:repeat(3, minmax(0, 1fr)) } }
 .hp-prod{ display:flex; flex-direction:column; gap:3px; height:100%; padding:8px 8px 12px; border:1px solid var(--ag-line); border-radius:var(--ag-r-14); background:var(--ag-surface); color:var(--ag-ink); text-decoration:none }
 .hp-prod:hover .hp-prod__n{ text-decoration:underline; text-underline-offset:3px }
+.hp-prod__t{ display:contents }
 .hp-prod__img{ display:block; aspect-ratio:1 / 1; margin-bottom:6px; border-radius:var(--ag-r-10); overflow:hidden; background:var(--ag-tint) }
 .hp-prod__img img{ display:block; width:100%; height:100%; object-fit:cover }
 .hp-prod__n{ font-size:var(--ag-fs-15); font-weight:700; overflow-wrap:anywhere }
 .hp-prod__s{ font-size:var(--ag-fs-13); color:var(--ag-soft) }
 .hp-prod__p{ margin-top:auto; padding-top:4px; font-size:var(--ag-fs-14-5); color:var(--ag-ink-2) }
+
+/* One product is a row, not half a grid with an empty half beside it. */
+.hp-shop__grid:has(> li:only-child){ grid-template-columns:minmax(0, 1fr) }
+.hp-shop__grid > li:only-child .hp-prod{ flex-direction:row; align-items:center; gap:14px; padding:10px }
+.hp-shop__grid > li:only-child .hp-prod__img{ width:96px; flex:none; margin:0 }
+.hp-shop__grid > li:only-child .hp-prod__t{ display:flex; flex-direction:column; gap:3px; min-width:0 }
 
 /* A product with no photograph: the shop's bag mark, centred, instead of an empty box. */
 .hp-prod__img{ display:grid; place-items:center; color:var(--ag-soft) }
@@ -275,3 +302,11 @@
 .hp-cover--none{ height:96px }
 @media (min-width:700px){ .hp-cover--none{ height:120px } }
 @media (min-width:1024px){ .hp-cover--none{ height:136px } }
+
+/* A narrow phone (≤380px: the smaller Androids, an iPhone SE): the tab row is the one thing
+   that cannot wrap, so its cells tighten before anything scrolls out of sight. */
+@media (max-width:380px){
+  .hp-tab{ padding:0 9px; font-size:var(--ag-fs-14-5) }
+  .hp-btn--text{ padding:0 14px }
+}
+@media (min-width:700px){ .hp-av .ag-avatar__badge{ width:32px; height:32px } }

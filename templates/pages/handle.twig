@@ -92,9 +92,13 @@
     </ul>
 
     <p class="hp-counts">
-      {# A bare "0 followers" reads as an abandoned account to a first visitor; the Follow
-         button already invites the first one. The owner still sees their own count. #}
-      {% if sp.followers or sp.owner %}<span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>{% endif %}
+      {# Followers are the OWNER's number. A nominee is judged here by who nominated them, what
+         they won and how many people voted — a follower count beside those is a second,
+         weaker popularity figure that competes with the one the award actually counts, and
+         on a young platform it is small enough to read as an abandoned account. Follow stays:
+         it is how a visitor gets this nominee's updates. There is no "following" count at all
+         — whom a charity follows tells a donor nothing. #}
+      {% if sp.owner %}<span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>{% endif %}
       <span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>
       {% if sp.counts.wins %}<span><strong>{{ sp.counts.wins }}</strong> {{ sp.counts.wins == 1 ? 'win'|trans : 'wins'|trans }}</span>{% endif %}
       {% if sp.counts.votes %}<span><strong>{{ sp.counts.votes|number_format }}</strong> {{ sp.counts.votes == 1 ? 'vote'|trans : 'votes'|trans }}</span>{% endif %}
@@ -186,9 +190,11 @@
               <li>
                 <a class="hp-prod" href="{{ i.url }}">
                   <span class="hp-prod__img">{% if i.cover %}<img src="{{ i.cover|media_url }}" alt="" loading="lazy" decoding="async" width="320" height="320">{% else %}{{ _bag|raw }}{% endif %}</span>
-                  <span class="hp-prod__n">{{ i.name }}</span>
-                  {% if i.subtitle %}<span class="hp-prod__s">{{ i.subtitle }}</span>{% endif %}
-                  <span class="hp-prod__p">₦{{ i.price_naira|number_format }}{% if i.sold_out %} · {{ 'Sold out'|trans }}{% endif %}</span>
+                  <span class="hp-prod__t">
+                    <span class="hp-prod__n">{{ i.name }}</span>
+                    {% if i.subtitle %}<span class="hp-prod__s">{{ i.subtitle }}</span>{% endif %}
+                    <span class="hp-prod__p">₦{{ i.price_naira|number_format }}{% if i.sold_out %} · {{ 'Sold out'|trans }}{% endif %}</span>
+                  </span>
                 </a>
               </li>
             {% endfor %}

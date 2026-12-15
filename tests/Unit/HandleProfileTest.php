@@ -184,7 +184,7 @@ final class HandleProfileTest extends TestCase
         $this->assertMatchesRegularExpression('~class="hp-tab is-on" href="/@aminabello" aria-current="page">~', $html);
     }
 
-    public function test_following_needs_a_member_and_then_counts(): void
+    public function test_following_needs_a_member_and_the_count_is_the_owners(): void
     {
         $cat = $this->programme();
         $id = $this->nominee($cat);
@@ -200,7 +200,11 @@ final class HandleProfileTest extends TestCase
         $_SESSION['user_id'] = 77;
         $this->assertSame(303, $post()->getStatusCode());
         $this->assertSame(1, (int) DB::table('gates_follows')->where('target_type', 'nominee')->where('target_id', $id)->count());
-        $this->assertStringContainsString('<strong>1</strong> follower', (string) $this->get('/@' . $h)->getBody());
+        // The follower's own view says so on the button; the COUNT is the owner's number and
+        // is not printed to visitors (it competed with votes, the figure the award counts).
+        $html = (string) $this->get('/@' . $h)->getBody();
+        $this->assertMatchesRegularExpression('~aria-pressed="true">Following<~', $html);
+        $this->assertStringNotContainsString('follower', $html);
     }
 
     public function test_the_ballot_links_to_the_profile(): void
