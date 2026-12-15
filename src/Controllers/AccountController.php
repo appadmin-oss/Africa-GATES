@@ -1445,11 +1445,6 @@ class AccountController
             'profile_done'   => \AfricaGates\Services\MemberActivityService::completeness($user),
             'my_handle'      => \AfricaGates\Services\Social\Handles::forMember((int) $user->id),
             'my_stats'       => $tab === 'overview' ? \AfricaGates\Services\MemberActivityService::profileStats((string) $user->email) : null,
-            // Their Pulse posts and the composer's limits, from the same constants the feed's
-            // composer reads, so the account page's textarea cannot accept what /pulse truncates.
-            'my_posts'       => $tab === 'overview' ? \AfricaGates\Services\MemberActivityService::posts((int) $user->id) : [],
-            'pulse_max'      => \AfricaGates\Controllers\PulseController::MAX_LEN,
-            'media_limit'    => \AfricaGates\Services\PulseMediaService::humanLimit(),
             'my_roles'       => $this->roles($user),
             'events_led'     => \AfricaGates\Services\EventPlan\Plan::ready() ? count(\AfricaGates\Services\EventPlan\Plan::leadEvents((int) $user->id)) : 0,
             'unread'         => count(array_filter($alerts, static fn ($x) => $x['unread'])),

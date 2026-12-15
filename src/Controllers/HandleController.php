@@ -104,6 +104,8 @@ final class HandleController
             'canonical_path'   => '/@' . $mp['handle'],
             'gates_page'       => 'registry',
             'mp'               => $mp,
+            // The Pulse card draws Save and a live reaction only for a signed-in viewer.
+            'viewer_signed'    => (int) ($_SESSION['user_id'] ?? 0) > 0,
         ]);
     }
 }

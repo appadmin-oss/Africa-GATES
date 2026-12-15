@@ -61,13 +61,18 @@
     <div class="acp-bar">
       <span class="acp-av">{% include 'partials/avatar.twig' with {name: _u.name, id: _u.id, src: _u.photo_path|default('') ?: _u.avatar_path|default(''), size: 96, fill: true, named: true} only %}</span>
       <div class="acp-acts">
-        <a class="acp-btn acp-btn--go" href="/account?tab=profile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>{{ 'Edit profile'|trans }}</a>
-        {% if my_handle|default(null) %}<a class="acp-btn" href="/@{{ my_handle }}">{{ 'View profile'|trans }}</a>{% endif %}
+        {# Posting happens on the Pulse, where the post will be read (owner, Dec 2026: "just a
+           button, it takes them to the pulse"); `?compose=1` opens its composer with no script. #}
+        <a class="acp-btn acp-btn--go acp-btn--post" href="/pulse?compose=1" aria-label="{{ 'Post to the Pulse'|trans }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="acp-btn__l" aria-hidden="true">{{ 'Post'|trans }}</span></a>
+        <a class="acp-btn acp-btn--edit" href="/account?tab=profile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>{{ 'Edit profile'|trans }}</a>
+        {% if my_handle|default(null) %}<a class="acp-btn acp-btn--view" href="/@{{ my_handle }}">{{ 'View profile'|trans }}</a>{% endif %}
         <a class="acp-btn" href="/account?tab=settings" aria-label="{{ 'Settings'|trans }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
       </div>
     </div>
     <h1 class="acp-name" id="acp-name">{{ _u.name }}</h1>
-    {% if my_handle|default(null) %}<p class="acp-handle">@{{ my_handle }}</p>{% endif %}
+    {# The handle IS the way to the public page, as on X — on a phone it is the only one,
+       because four buttons do not fit beside the face at 390px. #}
+    {% if my_handle|default(null) %}<p class="acp-handle"><a href="/@{{ my_handle }}">@{{ my_handle }}</a></p>{% endif %}
     {% if _sub %}<p class="acp-sub">{{ _sub|join(' · ') }}</p>{% endif %}
     <ul class="acp-stats" role="list">
       <li><a href="/account/supporting"><strong>{{ _st.votes|number_format }}</strong> {{ _st.votes == 1 ? 'vote cast'|trans : 'votes cast'|trans }}</a></li>
@@ -89,59 +94,6 @@
       <button class="ag-btn ag-btn--secondary ag-btn--pill" type="submit">{{ 'Send the link again'|trans }}</button>
     </form>
   {% endif %}
-
-  {# POST TO THE PULSE, FROM YOUR OWN PAGE (owner, Dec 2026: "they can post on pulse — add the
-     post feature to their account page"). The same form /pulse draws, posting to the same
-     handler with the same limits (PulseController::MAX_LEN, PulseMediaService), so the two
-     composers cannot accept different things; `back` returns the author here, through an
-     allowlist, with the handler's own flash. A plain form — it posts without a script.
-     Then what they have posted, newest first, a held post said to be held rather than
-     silently missing (MemberActivityService::posts). #}
-  <section class="acw" aria-labelledby="acw-h">
-    <h2 class="acw-h" id="acw-h">{{ 'Post to the Pulse'|trans }}</h2>
-    <form class="acw-form" method="post" action="/pulse" enctype="multipart/form-data">
-      <input type="hidden" name="_token" value="{{ csrf_token }}">
-      <input type="hidden" name="back" value="/account">
-      <span class="acw-av" aria-hidden="true">{% include 'partials/avatar.twig' with {name: _u.name, id: _u.id, src: _u.photo_path|default('') ?: _u.avatar_path|default(''), size: 44} only %}</span>
-      <div class="acw-b">
-        <label class="ag-sr" for="acw-body">{{ 'Write a post'|trans }}</label>
-        <textarea class="acw-ta" id="acw-body" name="body" rows="3" maxlength="{{ pulse_max }}" placeholder="{{ 'Share some news, or thank someone'|trans }}"></textarea>
-        <div class="acw-bar">
-          <label class="acw-pick">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="9" cy="10" r="2"></circle><path d="m21 16-5-5-9 9"></path></svg>
-            <span>{{ 'Photo or video'|trans }}</span>
-            <input class="ag-sr" type="file" name="media" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" aria-describedby="acw-lim">
-          </label>
-          <span class="acw-lim" id="acw-lim">{{ 'Up to %n% characters · %limit%'|trans({'%n%': pulse_max, '%limit%': media_limit}) }}</span>
-          <button class="acw-go" type="submit">{{ 'Post'|trans }}</button>
-        </div>
-      </div>
-    </form>
-
-    {% if my_posts %}
-      <h3 class="acw-sh">{{ 'Your posts'|trans }}</h3>
-      <ul class="acw-list" role="list">
-        {% for p in my_posts %}
-          <li>
-            <a class="acw-post" href="/community/{{ p.slug }}">
-              {% set _pt = p.body ?: p.title %}
-              <span class="acw-post__t">{{ _pt|length > 140 ? _pt|slice(0, 140)|trim ~ '…' : _pt }}</span>
-              <span class="acw-post__m">
-                <time datetime="{{ p.at|date('c') }}">{{ p.at|date('j M Y') }}</time>
-                {% if p.media %} · {{ p.media == 'video' ? 'Video'|trans : 'Photo'|trans }}{% endif %}
-                · {{ p.replies == 1 ? '1 reply'|trans : '%n% replies'|trans({'%n%': p.replies}) }}
-                · {{ p.cheers == 1 ? '1 cheer'|trans : '%n% cheers'|trans({'%n%': p.cheers}) }}
-              </span>
-              {% if p.held %}<span class="acw-post__held">{{ 'A moderator is checking this post'|trans }}</span>{% endif %}
-            </a>
-          </li>
-        {% endfor %}
-      </ul>
-      <a class="acw-more" href="/pulse">{{ 'Open the Pulse'|trans }}</a>
-    {% else %}
-      <p class="acw-none">{{ 'Nothing posted yet. Share news about somebody you nominated, or thank the people who backed them.'|trans }}</p>
-    {% endif %}
-  </section>
 
 
   {# The wallet's headline: available naira, with points beside it in their own unit —

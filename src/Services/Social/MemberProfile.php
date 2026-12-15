@@ -50,11 +50,24 @@ final class MemberProfile
             'show_backed' => $showBacked,
             'stats'       => $stats,
             'backed'      => $backed,
-            // What they posted to the Pulse — already public there, so the page that exists
-            // only because they switched it on shows it without a second switch. Approved and
-            // locked only: a post a moderator is holding is not shown to anybody but its author.
-            'posts'       => MemberActivityService::posts((int) $u->id, true, 5),
+            // What they posted to the Pulse, drawn by the Pulse itself: the feed's own query
+            // scoped to this author (`members`), so a card here is the card in the feed —
+            // face, name, time, text, photo, reactions, replies, share — and not a second,
+            // poorer rendering of the same post (owner, Dec 2026: "the posts it structured
+            // wrongly"). Approved only, because that is all the feed serves.
+            'posts'       => self::posts((int) $u->id, $viewerId),
         ];
+    }
+
+    /** @return list<array<string,mixed>> the feed's own items, by this member, newest first */
+    public static function posts(int $userId, int $viewerId = 0, int $limit = 10): array
+    {
+        try {
+            return (new \AfricaGates\Services\PulseFeedService())
+                ->page(null, $limit, $viewerId > 0 ? $viewerId : null, null, null, ['members' => [$userId]])['items'];
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**

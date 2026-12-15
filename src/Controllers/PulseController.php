@@ -213,6 +213,11 @@ final class PulseController
             'unread'           => $unread,
             // The composer's limit comes from the controller, so the textarea's maxlength
             // and the server's truncation cannot disagree.
+            // `?compose=1` opens the composer with no script — the round button's no-JS
+            // address and where the account page's Post button lands. The template always
+            // read this and nothing ever passed it, so on a phone the link arrived at a
+            // closed sheet.
+            'compose_open'     => $member !== null && ($q['compose'] ?? '') === '1',
             'pulse_max'        => self::MAX_LEN,
             'media_limit'      => PulseMediaService::humanLimit(),
             'rail'             => $this->rail($uid),
@@ -278,27 +283,19 @@ final class PulseController
     {
         unset($_SESSION['flash_error'], $_SESSION['flash_notice']);
 
-        // Where the author wrote it is where they read the answer. The account page carries
-        // its own composer (owner, Dec 2026: "they can post on pulse — add the post feature to
-        // their account page"), and bouncing somebody from there to the feed with the flash
-        // makes the account page look like it did nothing. An ALLOWLIST, not a URL check:
-        // anything a form can send can be forged, and an open redirect on a POST handler is
-        // a phishing link with our domain on it.
-        $back = self::returnTo(((array) $req->getParsedBody())['back'] ?? null);
-
         $m = UserAccountService::memberForForms();
         if (!$m) {
-            return $res->withHeader('Location', '/account/login?next=' . rawurlencode($back))->withStatus(302);
+            return $res->withHeader('Location', '/account/login?next=' . rawurlencode('/pulse'))->withStatus(302);
         }
         if ($this->community === null) {
             $_SESSION['flash_error'] = 'Posting is unavailable right now.';
-            return $res->withHeader('Location', $back)->withStatus(302);
+            return $res->withHeader('Location', '/pulse')->withStatus(302);
         }
         if ($this->rateLimit !== null) {
             $ip = (string) ($req->getServerParams()['REMOTE_ADDR'] ?? '');
             if (!$this->rateLimit->check(hash('sha256', $ip), 'pulse_post', 5, 3600)) {
                 $_SESSION['flash_error'] = 'You’re posting a little too quickly. Try again shortly.';
-                return $res->withHeader('Location', $back)->withStatus(302);
+                return $res->withHeader('Location', '/pulse')->withStatus(302);
             }
         }
 
@@ -318,12 +315,12 @@ final class PulseController
             && $upload->getError() !== UPLOAD_ERR_NO_FILE) {
             if ($this->media === null) {
                 $_SESSION['flash_error'] = 'Attachments are unavailable right now.';
-                return $res->withHeader('Location', $back)->withStatus(302);
+                return $res->withHeader('Location', '/pulse')->withStatus(302);
             }
             $stored = $this->media->store($upload, (int) $m['id']);
             if (!$stored['ok']) {
                 $_SESSION['flash_error'] = $stored['message'] ?? 'That file could not be attached.';
-                return $res->withHeader('Location', $back)->withStatus(302);
+                return $res->withHeader('Location', '/pulse')->withStatus(302);
             }
             $media = $stored;
         }
@@ -332,7 +329,7 @@ final class PulseController
         // so the text is only required when there is nothing else.
         if ($body === '' && $media === null) {
             $_SESSION['flash_error'] = 'Write something, or attach a photo or video.';
-            return $res->withHeader('Location', $back)->withStatus(302);
+            return $res->withHeader('Location', '/pulse')->withStatus(302);
         }
         $body = mb_substr($body, 0, self::MAX_LEN);
 
@@ -395,7 +392,7 @@ final class PulseController
 
         if (!$r['ok']) {
             $_SESSION['flash_error'] = $r['message'];
-            return $res->withHeader('Location', $back)->withStatus(302);
+            return $res->withHeader('Location', '/pulse')->withStatus(302);
         }
 
         // The feed is cached; a post nobody can see for ten minutes reads as a post
@@ -417,15 +414,7 @@ final class PulseController
             default                      => 'Posted — held for review by a moderator.',
         };
 
-        return $res->withHeader('Location', $back)->withStatus(302);
-    }
-
-    /** The places a post may return to: the feed, or the account page's own composer. */
-    public const RETURN_TO = ['/pulse', '/account'];
-
-    public static function returnTo(mixed $raw): string
-    {
-        return is_string($raw) && in_array($raw, self::RETURN_TO, true) ? $raw : '/pulse';
+        return $res->withHeader('Location', '/pulse')->withStatus(302);
     }
 
     /**

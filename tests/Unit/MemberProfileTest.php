@@ -140,6 +140,7 @@ final class MemberProfileTest extends TestCase
         }
         $html = (string) $this->get('/@' . Handles::forMember($uid))->getBody();
         $this->assertStringContainsString('Thank you to everyone who voted', $html);
+        $this->assertStringContainsString('class="pl-post"', $html, 'the same card the feed draws');
         $this->assertStringNotContainsString('Still being checked', $html, 'a held post is its author\'s alone');
     }
 }
