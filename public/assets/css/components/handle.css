@@ -393,3 +393,13 @@
    than its baseline, and a thin white halo keeps the scallops crisp on any ground. */
 .hp-tick{ display:inline-flex; align-self:center; line-height:0 }
 .ag-seal{ display:block; filter:drop-shadow(0 0 .5px var(--ag-surface)) }
+
+/* Posts | Works — X's underline tabs on a member's page. */
+.hpm-tabs{ display:flex; border-bottom:1px solid var(--ag-line); margin:8px 0 0 }
+.hpm-tabs__t{ flex:1 1 0; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:48px;
+  color:var(--ag-soft); font-size:var(--ag-fs-15); font-weight:600; text-decoration:none; border-bottom:3px solid transparent; margin-bottom:-1px }
+.hpm-tabs__t:hover{ background:var(--ag-ground) }
+.hpm-tabs__t[aria-current="page"]{ color:var(--ag-ink); font-weight:700; border-bottom-color:var(--ag-green) }
+.hpm-tabs__t:focus-visible{ outline:2px solid var(--ag-green); outline-offset:-2px }
+.hpm-tabs__n{ min-width:20px; padding:0 6px; border-radius:var(--ag-r-pill); background:var(--ag-ground); color:var(--ag-ink); font-size:var(--ag-fs-12); line-height:20px; text-align:center }
+.hpm-work__chip{ display:inline-flex; align-items:center; gap:6px; margin:12px 8px 0; color:var(--ag-green-deep); font-size:var(--ag-fs-13); font-weight:700 }

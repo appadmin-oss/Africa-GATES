@@ -648,6 +648,9 @@ final class PartnerOrg
         $cac   = trim((string) ($in['cac_number'] ?? ''));
 
         if ($name === '')  return $fail + ['field' => 'name', 'message' => 'Give the name supporters will recognise you by.'];
+        // An organisation called "Africa GATES Foundation" would be read as us — on its donation
+        // page and in every receipt. ReservedNames is the same rule as member registration.
+        if (\AfricaGates\Support\ReservedNames::isReserved($name)) return $fail + ['field' => 'name', 'message' => \AfricaGates\Support\ReservedNames::MESSAGE];
         if ($legal === '') return $fail + ['field' => 'legal_name', 'message' => 'Give the registered name exactly as it appears at the CAC.'];
         if ($cac === '') {
             // Not negotiable, and not the same rule as a vendor's. A body collecting

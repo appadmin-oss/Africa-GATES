@@ -415,3 +415,13 @@ body:has(.pl) .ag-main{ background:var(--ag-bar) }
   .pl-tabs__t:hover{ color:var(--ag-ink) }
   .pl-left__join:hover{ background:var(--ag-tint); color:var(--ag-ink) }
 }
+
+/* "This is my work" in the composer: a 44px target whatever the checkbox's own size. */
+.pl-compose__work{ display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 4px;
+  color:var(--ag-soft); font-size:var(--ag-fs-13-5); font-weight:600; white-space:nowrap; cursor:pointer }
+.pl-compose__work input{ width:18px; height:18px; accent-color:var(--ag-green) }
+
+/* A post written AS Africa GATES (Social\OfficialPost): the seal beside the name and a
+   one-word label of what it is about. Words, not a coloured block. */
+.pl-post__seal{ display:inline-flex; align-self:center; line-height:0 }
+.pl-post__kind{ margin:2px 0 0; color:var(--ag-green-deep); font-size:var(--ag-fs-13); font-weight:700 }

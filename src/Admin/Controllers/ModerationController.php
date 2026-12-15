@@ -60,6 +60,8 @@ class ModerationController
         $adsReported = \AfricaGates\Services\Ads\AdReview::reported();
         // Reported or flagged private conversations (Social\Messages). Opened here and only here.
         $dmReports = \AfricaGates\Services\Social\Messages::openReports();
+        // Works awaiting a person's final word (Social\Works).
+        $works = \AfricaGates\Services\Social\Works::queue();
 
         return $this->view->render($res, 'admin/moderation/index.twig', [
             'page_title'  => 'Moderation Queue — Admin',
@@ -70,8 +72,11 @@ class ModerationController
             'ads'         => $ads,
             'ads_reported' => $adsReported,
             'dm_reports'  => $dmReports,
+            'works'       => $works,
+            'official_kinds' => \AfricaGates\Services\Social\OfficialPost::KINDS,
+            'official_max' => \AfricaGates\Services\Social\OfficialPost::MAX_LEN,
             'recent_log'  => $recentLog,
-            'pending'     => count($comments) + count($threads) + count($voteMessages) + count($ads) + count($adsReported) + count($dmReports),
+            'pending'     => count($comments) + count($threads) + count($voteMessages) + count($ads) + count($adsReported) + count($dmReports) + count($works),
             // Flash banners render from the Twig globals via the layout — passing
             // them here would shadow the (already-consumed) global with null.
         ]);
@@ -268,5 +273,35 @@ class ModerationController
             $_SESSION['flash_ok'] = $suspend ? 'Closed. They can no longer send private messages.' : 'Closed with no action.';
         }
         return $res->withHeader('Location', '/admin/moderation#dm-reports')->withStatus(302);
+    }
+
+    /** POST /admin/moderation/work/{id}/{verify|decline} — the person's final word on a work. */
+    public function workDecision(Request $req, Response $res, array $args): Response
+    {
+        $id = (int) ($args['id'] ?? 0);
+        $verify = ($args['decision'] ?? '') === 'verify';
+        $adminId = (int) ($_SESSION['admin_id'] ?? 0);
+        $author = \AfricaGates\Services\Social\Works::decide($id, $verify, $adminId);
+        if ($author === null) {
+            $_SESSION['flash_error'] = 'That work was already decided, or was not found.';
+        } else {
+            $this->audit->record($adminId, $verify ? 'work.verify' : 'work.decline', 'thread', $id, ['author_user_id' => $author]);
+            $_SESSION['flash_ok'] = $verify ? 'Verified. It is listed under Works on their profile.' : 'Not verified. The post stays on the Pulse as an ordinary post.';
+        }
+        return $res->withHeader('Location', '/admin/moderation#works')->withStatus(302);
+    }
+
+    /** POST /admin/moderation/official-post — publish to the Pulse as Africa GATES. */
+    public function officialPost(Request $req, Response $res): Response
+    {
+        $b = (array) $req->getParsedBody();
+        $r = \AfricaGates\Services\Social\OfficialPost::publish((string) ($b['body'] ?? ''), (string) ($b['kind'] ?? 'news'));
+        if (!$r['ok']) {
+            $_SESSION['flash_error'] = $r['message'];
+        } else {
+            $this->audit->record((int) ($_SESSION['admin_id'] ?? 0), 'pulse.official_post', 'thread', $r['id'], ['kind' => (string) ($b['kind'] ?? 'news')]);
+            $_SESSION['flash_ok'] = 'Posted to the Pulse as Africa GATES.';
+        }
+        return $res->withHeader('Location', '/admin/moderation#official-post')->withStatus(302);
     }
 }

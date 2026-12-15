@@ -103,7 +103,7 @@ final class PulseFeedService
         // `db:migrate` has no media columns, and naming one in a SELECT is a hard
         // error — the feed would 500 rather than render text posts it can render
         // perfectly well. See database/migrations/2026_08_01_thread_media.php.
-        foreach (['media_path','media_type','media_w','media_h'] as $c) {
+        foreach (['media_path','media_type','media_w','media_h','is_official','official_kind'] as $c) {
             if (OptionalColumn::on('gates_threads', $c)) $cols[] = $c;
         }
 
@@ -148,6 +148,10 @@ final class PulseFeedService
                 'body'         => (string) ($r['body'] ?? ''),
                 'author_name'  => (string) ($r['author_name'] ?? 'A member'),
                 'author_id'    => (int) ($r['author_user_id'] ?? 0),
+                // Written by staff as Africa GATES — read from the FLAG only an admin route
+                // sets, never from the name, which any member can type (Social\OfficialPost).
+                'official'     => (int) ($r['is_official'] ?? 0) === 1,
+                'official_kind' => \AfricaGates\Services\Social\OfficialPost::label((string) ($r['official_kind'] ?? '')),
                 // What the badge means, in one of four words. 'none' draws
                 // nothing at all — an unearned tick is worse than no tick.
                 'author_tier'  => $authors[(int) ($r['author_user_id'] ?? 0)]['tier'] ?? 'none',

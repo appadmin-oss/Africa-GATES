@@ -79,6 +79,36 @@
 </div></div>
 {% endif %}
 
+{# Post to the Pulse AS Africa GATES (Social\OfficialPost): announcements, Love Exchange
+   offers and people's asks. Published at once with the house seal; the audit log records who. #}
+<div class="ad-card" id="official-post"><div class="ad-card__head"><div class="ad-card__title">Post to the Pulse as Africa GATES<small>shown with the official seal · published at once · recorded in the audit log</small></div></div><div class="ad-card__body">
+  <form method="post" action="/admin/moderation/official-post">
+    <input type="hidden" name="_token" value="{{ csrf_token }}">
+    <label class="u-fs12 u-c-soft" for="op-kind">What it is about</label>
+    <select id="op-kind" name="kind">{% for k, l in official_kinds %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
+    <label class="u-fs12 u-c-soft" for="op-body" style="display:block;margin-top:8px">The post</label>
+    <textarea id="op-body" name="body" class="u-w100" rows="4" maxlength="{{ official_max }}" required placeholder="Promote a Love Exchange offer, share somebody's ask, or announce something. Paste a link and it becomes clickable."></textarea>
+    <button class="ad-btn" type="submit" style="margin-top:8px">Post as Africa GATES</button>
+  </form>
+</div></div>
+
+{% if works|default([])|length %}
+{# Works (Social\Works): the automatic check has already run; a person gives the final word.
+   Verify lists it under Works on the author's profile (and publishes it if it was held);
+   "Not verified" leaves the post on the Pulse as an ordinary post. #}
+<div class="ad-card" id="works"><div class="ad-card__head"><div class="ad-card__title">Works to verify<small>{{ works|length }} marked "this is my work" · the automatic check is advisory, you decide</small></div></div><div class="ad-card__body">
+  {% for w in works %}
+  <div class="u-mb10" style="border:1px solid var(--cn-line-card);border-radius:10px;padding:14px">
+    <div class="u-fs12 u-c-soft">{{ w.author }} · {{ w.at|date('j M Y, H:i') }} · {{ w.machine }}{% if w.score is not null %} (score {{ w.score }}){% endif %}{% if w.media %} · with a {{ w.media }}{% endif %}</div>
+    <div class="u-fs14 u-c-ink u-mt2">{{ w.body }}</div>
+    {% if w.slug %}<p class="u-fs12 u-mt2"><a href="/community/{{ w.slug }}" target="_blank" rel="noopener">Open the post (new tab)</a></p>{% endif %}
+    <form class="u-d-inline" method="post" action="/admin/moderation/work/{{ w.id }}/verify"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Verify this as {{ w.author }}'s own work? It will be listed under Works on their profile.">Verify as their work</button></form>
+    <form class="u-d-inline" method="post" action="/admin/moderation/work/{{ w.id }}/decline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Not verify this as their work? The post stays on the Pulse as an ordinary post.">Not verified</button></form>
+  </div>
+  {% endfor %}
+</div></div>
+{% endif %}
+
 {% if dm_reports|default([])|length %}
 {# Private messages are sealed at rest (Support\MessageCipher). This is the ONE place a
    member's private conversation is opened for somebody who is not in it, and only because a

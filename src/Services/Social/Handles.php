@@ -58,7 +58,9 @@ final class Handles
         $s = (string) preg_replace('/\b(dr|mr|mrs|ms|miss|prof|chief|hon|engr|rev|pastor|sir|dame|alhaji|alhaja)\b\.?/', ' ', $s);
         $s = (string) preg_replace('/[^a-z0-9]+/', '', $s);
         $s = substr($s, 0, self::MAX);
-        if (strlen($s) < 2 || in_array($s, self::RESERVED, true)) $s = 'nominee';
+        // ReservedNames as well as the short list: a handle is a name too, and "@afrovanguard"
+        // on somebody's page says the same thing their display name would.
+        if (strlen($s) < 2 || in_array($s, self::RESERVED, true) || \AfricaGates\Support\ReservedNames::isReserved($s)) $s = 'nominee';
         return $s;
     }
 

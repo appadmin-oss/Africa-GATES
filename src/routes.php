@@ -4291,6 +4291,8 @@ return function(App $app) {
         // Community moderation queue (release/remove auto-quarantined posts)
         $a->get('/moderation',                                       AdminModerationController::class.':index');
         $a->post('/moderation/dm/{id:[0-9]+}/{decision:dismiss|suspend}', AdminModerationController::class.':dmDecision');
+        $a->post('/moderation/official-post', AdminModerationController::class.':officialPost');
+        $a->post('/moderation/work/{id:[0-9]+}/{decision:verify|decline}', AdminModerationController::class.':workDecision');
         $a->post('/moderation/{type}/{id:[0-9]+}/{decision}',        AdminModerationController::class.':action');
         // Thread operator controls: lock/unlock (readable, no replies) + pin/unpin
         $a->post('/moderation/thread/{id:[0-9]+}/flag/{flag}/{on:[01]}', AdminModerationController::class.':threadFlag');

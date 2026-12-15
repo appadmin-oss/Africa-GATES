@@ -17,7 +17,7 @@
 {% set _said = {winner: 'Won', runner_up: 'Runner-up', approved: 'Nominee'} %}
 {% import 'partials/pulse-post.twig' as pp %}
 
-{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% if mp.posts %}<link rel="stylesheet" href="{{ asset('/assets/css/components/pulse.css') }}">{% endif %}{% endblock %}
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% if mp.posts or mp.works %}<link rel="stylesheet" href="{{ asset('/assets/css/components/pulse.css') }}">{% endif %}{% endblock %}
 
 {% block content %}
 <div class="hp hp--member">
@@ -65,13 +65,22 @@
   <div class="hp-body">
     {# Their Pulse posts, as the Pulse draws them (MemberProfile::posts → the feed's own
        query and partials/pulse-post.twig), so reactions, replies and share work here too. #}
-    {% if mp.posts or mp.owner %}
+    {% if mp.posts or mp.works or mp.owner %}
+      {# X's tab bar: Posts and Works. A work appears only once a PERSON verified it
+         (Social\Works); the owner is told how many are waiting, nobody else is. #}
+      <nav class="hpm-tabs" data-tabs="member" aria-label="{{ 'Profile sections'|trans }}">
+        <a class="hpm-tabs__t" href="/@{{ mp.handle }}"{% if tab == 'posts' %} aria-current="page"{% endif %}>{{ 'Posts'|trans }}</a>
+        <a class="hpm-tabs__t" href="/@{{ mp.handle }}?tab=works"{% if tab == 'works' %} aria-current="page"{% endif %}>{{ 'Works'|trans }}{% if mp.works|length %} <span class="hpm-tabs__n">{{ mp.works|length }}</span>{% endif %}</a>
+      </nav>
       <section class="hpm-posts" aria-labelledby="hpm-posts-h">
-        <h2 class="hp-h3" id="hpm-posts-h">{{ 'Posts'|trans }}</h2>
-        {% if mp.posts %}
-          <div class="pl-feed hpm-feed">{% for p in mp.posts %}{{ pp.post(p, viewer_signed) }}{% endfor %}</div>
+        <h2 class="ag-sr" id="hpm-posts-h">{{ tab == 'works' ? 'Works'|trans : 'Posts'|trans }}</h2>
+        {% set _list = tab == 'works' ? mp.works : mp.posts %}
+        {% if _list %}
+          <div class="pl-feed hpm-feed">{% for p in _list %}{% if tab == 'works' %}<div class="hpm-work"><span class="hpm-work__chip">{% include 'partials/verified-tick.twig' with {label: 'Verified work'|trans, size: 15} only %}{{ 'Verified work'|trans }}</span>{{ pp.post(p, viewer_signed) }}</div>{% else %}{{ pp.post(p, viewer_signed) }}{% endif %}{% endfor %}</div>
+        {% elseif tab == 'works' %}
+          <p class="hp-empty">{% if mp.owner %}{{ mp.works_pending ? (mp.works_pending == 1 ? 'One work is waiting for a moderator to verify it.'|trans : '%n% works are waiting for a moderator to verify them.'|trans({'%n%': mp.works_pending})) : 'Post something you made and tick “This is my work”. A moderator verifies it, then it is listed here.'|trans }}{% else %}{{ 'No verified works yet.'|trans }}{% endif %}</p>
         {% else %}
-          <p class="hp-empty">{{ 'You have not posted yet. Press Post to write your first.'|trans }}</p>
+          <p class="hp-empty">{{ mp.owner ? 'You have not posted yet. Press Post to write your first.'|trans : 'No posts yet.'|trans }}</p>
         {% endif %}
       </section>
     {% endif %}
@@ -102,6 +111,6 @@
 {% endblock %}
 
 {% block foot_scripts %}
-  {% if mp.posts %}<script defer src="{{ asset('/assets/js/social.js') }}" data-nav="rerun"></script>{% endif %}
+  {% if mp.posts or mp.works %}<script defer src="{{ asset('/assets/js/social.js') }}" data-nav="rerun"></script>{% endif %}
   {{ parent() }}
 {% endblock %}

@@ -60,10 +60,25 @@ final class MemberProfile
             // switch and the number), and Message for anybody else when messages are live.
             'whatsapp'    => WhatsApp::button($u),
             'can_message' => Messages::ready() && $viewerId !== (int) $u->id,
+            // Only works a PERSON verified (Social\Works); the owner is told how many wait.
+            'works'       => self::works((int) $u->id, $viewerId),
+            'works_pending' => $viewerId === (int) $u->id ? Works::pendingCount((int) $u->id) : 0,
         ];
     }
 
     /** @return list<array<string,mixed>> the feed's own items, by this member, newest first */
+    /** Their verified works, drawn as the Pulse draws a post. */
+    public static function works(int $userId, int $viewerId = 0): array
+    {
+        $ids = Works::verifiedIds($userId);
+        if ($ids === []) return [];
+        try {
+            return (new \AfricaGates\Services\PulseFeedService())->page(null, count($ids), $viewerId ?: null, null, null, ['ids' => $ids])['items'];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     public static function posts(int $userId, int $viewerId = 0, int $limit = 10): array
     {
         try {

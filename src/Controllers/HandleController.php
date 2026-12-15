@@ -106,6 +106,8 @@ final class HandleController
             'mp'               => $mp,
             // The Pulse card draws Save and a live reaction only for a signed-in viewer.
             'viewer_signed'    => (int) ($_SESSION['user_id'] ?? 0) > 0,
+            // X's profile tabs: Posts, and Works once a person has verified one.
+            'tab'              => (($req->getQueryParams()['tab'] ?? '') === 'works') ? 'works' : 'posts',
         ]);
     }
 }

@@ -395,6 +395,16 @@ final class PulseController
             return $res->withHeader('Location', '/pulse')->withStatus(302);
         }
 
+        // "This is my work": the post is published (or held) exactly as any post is; the
+        // Works tab waits for a person to verify it (Social\Works).
+        $isWork = !empty(((array) $req->getParsedBody())['is_work']) && !empty($r['id']);
+        if ($isWork) {
+            try { \AfricaGates\Services\Social\Works::submit((int) $r['id']); } catch (\Throwable $e) {
+                error_log('[pulse] work not queued for thread ' . $r['id'] . ': ' . $e->getMessage());
+                $isWork = false;
+            }
+        }
+
         // The feed is cached; a post nobody can see for ten minutes reads as a post
         // that failed, and the author is the one person guaranteed to look immediately.
         try { $this->cache->forgetByTag('registry'); } catch (\Throwable) {}
@@ -407,6 +417,7 @@ final class PulseController
         // as an accusation; naming the reason makes it a process, not a verdict.
         $held = $r['status'] !== 'approved';
         $_SESSION[$held ? 'flash_error' : 'flash_notice'] = match (true) {
+            !$held && $isWork            => 'Posted. A moderator will verify it as your work before it appears under Works on your profile.',
             !$held                       => 'Posted to the Pulse.',
             $media !== null && ($media['verdict'] ?? '') !== 'approved'
                                          => 'Posted — a moderator will check the '

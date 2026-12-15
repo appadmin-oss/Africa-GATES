@@ -23,10 +23,15 @@
   </a>
   <div class="pl-post__b">
     <div class="pl-post__who">
-      {% if p.author_slug %}<a class="pl-post__name" href="/registry/{{ p.author_slug }}">{{ p.author_name }}</a>{% else %}<span class="pl-post__name">{{ p.author_name }}</span>{% endif %}
+      {% if p.official|default(false) %}
+        {# The house voice — from the is_official FLAG only an admin route sets, never from the
+           name (any member can type "Africa GATES"). Social\OfficialPost. #}
+        <span class="pl-post__name">{{ p.author_name }}</span><span class="pl-post__seal">{% include 'partials/verified-tick.twig' with {label: 'Official Africa GATES account'|trans, size: 16} only %}</span>
+      {% elseif p.author_slug %}<a class="pl-post__name" href="/registry/{{ p.author_slug }}">{{ p.author_name }}</a>{% else %}<span class="pl-post__name">{{ p.author_name }}</span>{% endif %}
       {% if p.author_tier in ['basic', 'verified', 'premium'] %}<span class="pl-post__tick pl-post__tick--{{ p.author_tier }}" role="img" aria-label="{{ p.author_tier == 'premium' ? 'Verified, top tier'|trans : (p.author_tier == 'verified' ? 'Verified'|trans : 'Identity checked'|trans) }}"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l7.6 2.7v5.8c0 4.7-3.1 8.3-7.6 10-4.5-1.7-7.6-5.3-7.6-10V5.1z" fill="currentColor"></path><path d="m8.6 11.8 2.3 2.3 4.5-4.6" stroke="var(--ag-surface)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>{% endif %}
       <span class="pl-post__ago">· {{ m.ago(p.created_at) }}</span>
     </div>
+    {% if p.official|default(false) and p.official_kind|default('') %}<p class="pl-post__kind">{{ p.official_kind }}</p>{% endif %}
     {% if p.body|trim %}<p class="pl-post__text" data-linkify>{{ p.body }}</p>{% endif %}
 
     {% if p.card == 'photo' and p.media %}

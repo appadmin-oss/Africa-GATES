@@ -47,6 +47,7 @@ final class UserAccountService
         $phone = trim($phone);
 
         if (!self::isFullName($name)) return ['ok' => false, 'field' => 'name', 'error' => self::NAME_RULE];
+        if (\AfricaGates\Support\ReservedNames::isReserved($name)) return ['ok' => false, 'field' => 'name', 'error' => \AfricaGates\Support\ReservedNames::MESSAGE];
         if (!filter_var($email, FILTER_VALIDATE_EMAIL))          return ['ok' => false, 'field' => 'email', 'error' => 'Please enter a valid email address.'];
         if (\AfricaGates\Support\DisposableEmail::isDisposable($email)) return ['ok' => false, 'field' => 'email', 'error' => 'Please use a permanent email address — disposable inboxes are not accepted.'];
         if (strlen((string) preg_replace('/\D+/', '', $phone)) < 7) return ['ok' => false, 'field' => 'phone', 'error' => 'Please enter a valid phone number.'];
@@ -156,6 +157,7 @@ final class UserAccountService
         $based = trim((string) ($in['based_in'] ?? ''));
 
         if (!self::isFullName($name)) return ['ok' => false, 'field' => 'name', 'error' => self::NAME_RULE];
+        if (\AfricaGates\Support\ReservedNames::isReserved($name)) return ['ok' => false, 'field' => 'name', 'error' => \AfricaGates\Support\ReservedNames::MESSAGE];
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return ['ok' => false, 'field' => 'email', 'error' => 'Please enter a valid email address.'];
         if (\AfricaGates\Support\DisposableEmail::isDisposable($email)) return ['ok' => false, 'field' => 'email', 'error' => 'Please use a permanent email address — disposable inboxes are not accepted.'];
         if (mb_strlen($head) > 120)  return ['ok' => false, 'field' => 'headline', 'error' => 'Keep this to 120 characters.'];
@@ -269,6 +271,7 @@ final class UserAccountService
         $name = trim($name);
         $phone = trim($phone);
         if (!self::isFullName($name)) return ['ok' => false, 'error' => self::NAME_RULE];
+        if (\AfricaGates\Support\ReservedNames::isReserved($name)) return ['ok' => false, 'error' => \AfricaGates\Support\ReservedNames::MESSAGE];
         // Optional now — an account made with an emailed code has no number until its owner
         // adds one — but a number that IS given must be one: a code may be sent to it.
         if ($phone !== '' && strlen((string) preg_replace('/\D+/', '', $phone)) < 7) return ['ok' => false, 'error' => 'Please enter a valid phone number.'];
