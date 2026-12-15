@@ -257,8 +257,9 @@
   .hp-main{ min-height:0; border:1px solid var(--ag-line); border-radius:var(--ag-r-20); overflow:clip }
   .hp-head{ padding:0 32px 8px }
   .hp-cover{ height:240px; margin:0 -32px }
-  .hp-bar{ margin-top:-72px }
-  .hp-av{ width:152px; height:152px; border-width:5px }
+  /* X's own desktop proportions: a 136px avatar overlapping the cover by exactly half. */
+  .hp-bar{ margin-top:-68px }
+  .hp-av{ width:136px; height:136px; border-width:4px }
   .hp-who{ margin-top:16px }
   .hp-name{ font-size:var(--ag-fs-36) }
   .hp-handle{ font-size:var(--ag-fs-16) }
