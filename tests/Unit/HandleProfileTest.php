@@ -331,4 +331,61 @@ final class HandleProfileTest extends TestCase
         foreach (array_keys($s) as $k) unset($_SESSION[$k]);
         unset($_SESSION['flash_error'], $_SESSION['flash_ok']);
     }
+
+    private function message(int $nominee, int $cat, string $body, array $over = []): void
+    {
+        static $n = 0;
+        $n++;
+        DB::table('gates_vote_messages')->insert($over + [
+            'nominee_id' => $nominee, 'category_id' => $cat, 'voter_email_hash' => 'h' . $n, 'display_name' => '',
+            'show_name' => 0, 'body' => $body, 'source' => 'free', 'status' => 'approved', 'cheers' => 0,
+            'share_token' => 'token' . $n . 'abcdefghijklmn', 'created_at' => date('Y-m-d H:i:s', time() - $n * 3600)]);
+    }
+
+    /**
+     * What supporters said reaches the profile — and only what a moderator let through, with
+     * a specific account ahead of a cheered slogan, and a pasted line shown once. Each of
+     * those is a way the block stops being evidence and becomes decoration.
+     */
+    public function test_supporters_words_are_shown_specific_first_and_only_once_approved(): void
+    {
+        $cat = $this->programme();
+        $id = $this->nominee($cat);
+        $this->message($id, $cat, 'Go Amina!!', ['cheers' => 9]);
+        $this->message($id, $cat, 'She taught 60 girls in our village to read when the school had no teacher for two years.', ['show_name' => 1, 'display_name' => 'Halima']);
+        $this->message($id, $cat, 'Vote Amina, the best teacher in Kano state!');
+        $this->message($id, $cat, 'vote amina — the best teacher in Kano state');
+        $this->message($id, $cat, 'You are a fraud and everyone knows it', ['status' => 'rejected']);
+        $this->message($id, $cat, 'Held for a person to look at', ['status' => 'pending']);
+
+        $html = (string) $this->get('/@' . Handles::forNominee($id))->getBody();
+        $this->assertStringContainsString('What supporters say', $html);
+        $this->assertStringNotContainsString('fraud', $html);
+        $this->assertStringNotContainsString('Held for a person', $html);
+        $this->assertLessThan(strpos($html, 'Go Amina!!') ?: PHP_INT_MAX, strpos($html, 'She taught 60 girls'), 'a specific account leads a cheered slogan');
+        $this->assertSame(1, substr_count(strtolower($html), 'best teacher in kano state'), 'a pasted line is shown once');
+        $this->assertStringContainsString('Halima', $html);
+        $this->assertStringContainsString('Verified vote', $html);
+        $this->assertStringContainsString('Read all 4 messages', $html);
+        // The head's one line: the named supporter by name, everybody else counted — the
+        // anonymous are never named, and nobody is invented to fill the faces.
+        $this->assertMatchesRegularExpression('~Backed by Halima\s+and 3 others~', $html);
+    }
+
+    /**
+     * Votes are a tally; the people behind them are the trust figure. It is printed for one
+     * nomination (where it cannot double-count) and only when measured.
+     */
+    public function test_the_head_says_how_many_verified_people_stand_behind_the_votes(): void
+    {
+        $cat = $this->programme();
+        $id = $this->nominee($cat);
+        foreach (['a', 'b', 'c'] as $v) DB::table('gates_votes')->insert(['nominee_id' => $id, 'category_id' => $cat, 'voter_email_hash' => hash('sha256', $v)]);
+        $html = (string) $this->get('/@' . Handles::forNominee($id))->getBody();
+        $this->assertMatchesRegularExpression('~<strong>3</strong> verified supporters~', $html);
+        $this->assertStringContainsString('Backed by 3 verified supporters', $html);
+
+        $bare = $this->nominee($cat, 'Bisi Ade');
+        $this->assertStringNotContainsString('verified supporter', (string) $this->get('/@' . Handles::forNominee($bare))->getBody(), 'unmeasured is not "nobody"');
+    }
 }

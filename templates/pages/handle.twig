@@ -22,9 +22,14 @@
 {% set _avatar = sp.avatar ? sp.avatar|media_url : '' %}
 {% set _cover = sp.cover ? sp.cover|media_url : '' %}
 {% set _here = '/@' ~ sp.handle %}
+{# Hoisted: the head's "Backed by" line and the sidebar's words both read it. #}
+{% set _kw = sp.kind_words %}
 {# A product with no photograph gets the shop's own bag mark, not an empty box. #}
 {% set _bag = '<svg class="hp-bag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>' %}
 {% set _status = {winner: ['Winner', 'gold'], runner_up: ['Runner-up', 'green'], approved: ['Nominee', 'plain']} %}
+{# The head says what HAPPENED, in words a person would use to congratulate somebody —
+   "Won", "Nominated for" — rather than a status label beside a category name. #}
+{% set _said = {winner: 'Won', runner_up: 'Runner-up for', approved: 'Nominated for'} %}
 {% set app_bar = {variant: 'child', title: _name, sub: '@' ~ sp.handle, back: '/discover?tab=people', share: false} %}
 
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/photo.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/business.css') }}"><link rel="stylesheet" href="{{ asset('/assets/css/components/handle.css') }}">{% endblock %}
@@ -75,7 +80,7 @@
           {% set _st = _status[e.status]|default(_status.approved) %}
           <li><a class="hp-honour hp-honour--{{ _st[1] }}" href="{{ e.url }}">
             <svg class="hp-honour__i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>
-            <span><b>{{ _st[0]|trans }}</b> · {{ e.category }}{% if e.year %} {{ e.year }}{% endif %}{% if e.voting %} <em class="hp-honour__live">· {{ 'voting open'|trans }}</em>{% endif %}</span>
+            <span><b>{{ (_said[e.status]|default(_said.approved))|trans }}</b> {{ e.category }}{% if e.year %} {{ e.year }}{% endif %}{% if e.voting %} <em class="hp-honour__live">· {{ 'voting open'|trans }}</em>{% endif %}</span>
           </a></li>
         {% endfor %}
         {% if sp.honours|length > 3 %}<li><a class="hp-honour hp-honour--more" href="{{ _here }}{{ 'recognition' == sp.lead ? '' : '?tab=recognition' }}">{{ '+%n% more'|trans({'%n%': sp.honours|length - 3}) }}</a></li>{% endif %}
@@ -92,18 +97,49 @@
       {% if sp.since %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>{{ (sp.since_is == 'joined' ? 'Joined %d%' : 'Nominated since %d%')|trans({'%d%': sp.since|date('F Y')}) }}</li>{% endif %}
     </ul>
 
+    {# THE STATS ROW, the way X and Instagram set one: a figure the eye can find, a word
+       beside it, nothing else. Followers are the OWNER's number — a nominee is judged here by
+       who nominated them, what they won and how many PEOPLE stood behind the votes; a follower
+       count beside those competes with the figure the award actually counts. VERIFIED PEOPLE
+       is its own figure because it is the honest one: VoterReach resolves a paid batch to
+       its buyer, so a thousand bought votes from one wallet are one person here. #}
     <p class="hp-counts">
-      {# Followers are the OWNER's number. A nominee is judged here by who nominated them, what
-         they won and how many people voted — a follower count beside those is a second,
-         weaker popularity figure that competes with the one the award actually counts, and
-         on a young platform it is small enough to read as an abandoned account. Follow stays:
-         it is how a visitor gets this nominee's updates. There is no "following" count at all
-         — whom a charity follows tells a donor nothing. #}
-      {% if sp.owner %}<span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>{% endif %}
-      <span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>
-      {% if sp.counts.wins %}<span><strong>{{ sp.counts.wins }}</strong> {{ sp.counts.wins == 1 ? 'win'|trans : 'wins'|trans }}</span>{% endif %}
       {% if sp.counts.votes %}<span><strong>{{ sp.counts.votes|number_format }}</strong> {{ sp.counts.votes == 1 ? 'vote'|trans : 'votes'|trans }}</span>{% endif %}
+      {% if sp.counts.people %}<span><strong>{{ sp.counts.people|number_format }}</strong> {{ sp.counts.people == 1 ? 'verified supporter'|trans : 'verified supporters'|trans }}</span>{% endif %}
+      {% if sp.counts.wins %}<span><strong>{{ sp.counts.wins }}</strong> {{ sp.counts.wins == 1 ? 'win'|trans : 'wins'|trans }}</span>{% endif %}
+      <span><strong>{{ sp.counts.entries }}</strong> {{ sp.counts.entries == 1 ? 'nomination'|trans : 'nominations'|trans }}</span>
+      {% if sp.owner %}<span><strong>{{ sp.followers|number_format }}</strong> {{ sp.followers == 1 ? 'follower'|trans : 'followers'|trans }}</span>{% endif %}
     </p>
+
+    {# BACKED BY — X's "Followed by people you know", for the people who voted. One line: the
+       faces, the names of supporters who CHOSE to be named, and how many more. It replaces
+       three quote cards in the head; the words themselves are one tap away and beside the
+       page on a wide screen. Anonymous supporters are counted, never named or guessed. #}
+    {% set _backers = sp.counts.people ?: _kw.total %}
+    {% if _backers %}
+      {% set _others = _backers - _kw.names|length %}
+      <a class="hp-backed" href="{{ _kw.url ?: _here }}">
+        <span class="hp-backed__faces" aria-hidden="true">
+          {% for n in _kw.names %}<span class="hp-backed__f">{{ n|first|upper }}</span>{% endfor %}
+          {% if _others > 0 %}<span class="hp-backed__f hp-backed__f--n"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span>{% endif %}
+        </span>
+        <span class="hp-backed__t">
+          {%- if _kw.names|length == 0 -%}
+            {{ (sp.counts.people ? (_backers == 1 ? 'Backed by 1 verified supporter' : 'Backed by %n% verified supporters') : (_backers == 1 ? '1 supporter left a message' : '%n% supporters left a message'))|trans({'%n%': _backers|number_format}) }}
+          {%- elseif _others <= 0 -%}
+            {{ 'Backed by'|trans }} {{ _kw.names|join(' ' ~ 'and'|trans ~ ' ') }}
+          {%- else -%}
+            {{ 'Backed by'|trans }} {{ _kw.names|join(', ') }} {{ (_others == 1 ? 'and 1 other' : 'and %n% others')|trans({'%n%': _others|number_format}) }}
+          {%- endif -%}
+        </span>
+      </a>
+    {% endif %}
+
+    {# FOR THE NOMINEE, ON THEIR OWN PAGE: somebody put their name forward, and that is the
+       first thing they read here — one line, not a paragraph. #}
+    {% if sp.owner and sp.entries %}
+      <p class="hp-glad"><strong>{{ sp.counts.wins ? 'Congratulations — your work has been recognised.'|trans : 'Congratulations on your nomination.'|trans }}</strong> {{ 'Share this page so people can vote and leave you a message.'|trans }}</p>
+    {% endif %}
 
   </header>
 
@@ -270,6 +306,27 @@
         <span class="hp-scard__s">{{ sp.vote_now.programme }} {{ sp.vote_now.year }}</span>
         <span class="hp-vote__go hp-scard__go">{{ 'Vote for %f%'|trans({'%f%': _first}) }}</span>
       </a>
+    {% endif %}
+
+    {# WHAT SUPPORTERS SAID — the messages people left with their vote, screened, named only
+       where they chose to be. Specific accounts first (SocialProfile::kindWords). On a phone
+       the "Backed by" line in the head opens the same messages. #}
+    {% if _kw.items %}
+      <section class="hp-scard" aria-labelledby="hp-words-h">
+        <h2 class="hp-scard__h" id="hp-words-h">{{ 'What supporters say'|trans }}</h2>
+        <ul class="hp-words__list" role="list">
+          {% for m in _kw.items %}
+            <li class="hp-word">
+              <blockquote class="hp-word__q"><p>{{ m.body }}</p></blockquote>
+              <p class="hp-word__by">
+                <span class="hp-word__who">{{ m.named ? m.name : 'A supporter'|trans }}</span>
+                <span class="hp-word__v"><svg width="13" height="13" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.5 10.5 8.5 13.5 14.5 7" fill="none" stroke="var(--ag-surface)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ m.source == 'paid' ? 'Paid vote'|trans : 'Verified vote'|trans }}</span>
+              </p>
+            </li>
+          {% endfor %}
+        </ul>
+        {% if _kw.url %}<a class="hp-link" href="{{ _kw.url }}">{{ _kw.total == 1 ? 'Read the message'|trans : 'Read all %n% messages'|trans({'%n%': _kw.total|number_format}) }}</a>{% endif %}
+      </section>
     {% endif %}
 
     <section class="hp-scard" aria-labelledby="hp-glance-h">

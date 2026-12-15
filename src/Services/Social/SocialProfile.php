@@ -164,6 +164,15 @@ final class SocialProfile
             }
         }
 
+        $words = self::kindWords($entries);
+        // HOW MANY PEOPLE, NOT ONLY HOW MANY VOTES. VoterReach counts the verified people
+        // behind a nomination — a paid batch resolves to its one buyer, a grant to nobody —
+        // which is the figure the award itself pays 70% of the community half on, so it is
+        // the one a visitor should be able to see. Printed only for a single nomination:
+        // summed across two, one supporter who backed both would be counted twice, and a
+        // trust figure that can overstate is worse than none. Zero means unmeasured (an
+        // imported tally), never "nobody", so it is not printed either.
+        $people = count($entries) === 1 ? \AfricaGates\Services\VoterReach::forNominee((int) $entries[0]['id']) : 0;
         $wins = count(array_filter($entries, static fn ($e) => $e['status'] === 'winner'));
         $votes = array_sum(array_column($entries, 'votes'));
         $open = array_values(array_filter($entries, static fn ($e) => $e['voting']));
@@ -202,6 +211,10 @@ final class SocialProfile
             // The head's honours: a win before a runner-up before a nomination, newest first
             // within each — the proudest thing first, whichever year it was.
             'honours'   => self::honours($entries),
+            // What supporters wrote when they voted — moderated, approved, and named only where
+            // the supporter chose to be. The most human thing this platform holds about a
+            // nominee, and until now it lived only on a ballot sub-page nobody was sent to.
+            'kind_words' => $words,
             'bio'       => $b['bio'],
             'story'     => $b['story'],
             'avatar'    => $b['avatar'],
@@ -217,7 +230,7 @@ final class SocialProfile
             'edit_url'  => $b['edit_url'],
             'followers' => $followers,
             'following' => $following,
-            'counts'    => ['entries' => count($entries), 'wins' => $wins, 'votes' => $votes, 'impact' => count($impact), 'posts' => count($posts)],
+            'counts'    => ['entries' => count($entries), 'wins' => $wins, 'votes' => $votes, 'people' => $people, 'impact' => count($impact), 'posts' => count($posts)],
             'entries'   => $entries,
             'vote_now'  => $open[0] ?? null,
             'impact'    => $impact,
@@ -227,6 +240,70 @@ final class SocialProfile
             'shop'      => array_slice($b['shop'], 0, ShopMakers::SHOWN),
             'shop_more' => count($b['shop']) > ShopMakers::SHOWN,
         ];
+    }
+
+    /**
+     * The supporters' messages across every nomination this profile holds: the warmest first
+     * (most cheered, then newest), three at most, plus how many there are and where the rest
+     * live. VoteMessageService::wall() is the one reader of approved messages, so a rejected
+     * or deleted message cannot reach the profile by a second query that forgot a clause.
+     *
+     * @param list<array<string,mixed>> $entries
+     * @return array{items:list<array<string,mixed>>, total:int, url:string, names:list<string>}
+     */
+    private static function kindWords(array $entries): array
+    {
+        $items = [];
+        $total = 0;
+        $url = '';
+        foreach ($entries as $e) {
+            $id = (int) $e['id'];
+            $n = \AfricaGates\Services\VoteMessageService::countForNominee($id);
+            if ($n < 1) continue;
+            $total += $n;
+            if ($url === '' && str_starts_with((string) $e['url'], '/vote/')) $url = $e['url'] . '/messages';
+            foreach (\AfricaGates\Services\VoteMessageService::wall($id, 6) as $m) $items[] = $m;
+        }
+        // WHICH THREE. Not the newest and not simply the most cheered: research on reviews
+        // finds a specific, concrete account is believed and generic praise is discounted
+        // (and increasingly read as fake). So a message earns its place by saying something
+        // — length, a number, a supporter willing to put their name to it — and by other
+        // people's cheers; "Go Kora!!" is still on the wall, just not the first thing read.
+        // Near-identical texts (a campaign pasting one line) are shown once.
+        $score = static function (array $m): int {
+            $b = trim((string) $m['body']);
+            $len = mb_strlen($b);
+            // Cheers are capped: they are a popularity signal, and uncapped they let a
+            // three-word line with friends behind it outrank somebody's actual account.
+            return min(5, (int) $m['cheers'])
+                + ($len >= 120 ? 4 : ($len >= 60 ? 3 : ($len < 25 ? -4 : 0)))
+                + (preg_match('/\d/', $b) ? 1 : 0)
+                + (!empty($m['named']) ? 1 : 0);
+        };
+        foreach ($items as &$m) $m['score'] = $score($m);
+        unset($m);
+        usort($items, static fn (array $a, array $b): int
+            => [-$a['score'], $b['when'], -$a['id']] <=> [-$b['score'], $a['when'], -$b['id']]);
+        // WHO, by name, for the "Backed by …" line — X's "Followed by people you know". Only
+        // supporters who chose to be named; the rest are counted, never guessed at.
+        $names = [];
+        foreach ($items as $m) {
+            // First names: it is a line about people, and it has to fit one line on a phone.
+            $n = (string) strtok(trim((string) $m['name']), ' ');
+            if (empty($m['named']) || $n === '' || in_array($n, $names, true)) continue;
+            $names[] = $n;
+            if (count($names) === 2) break;
+        }
+        $out = [];
+        $seen = [];
+        foreach ($items as $m) {
+            $key = mb_substr((string) preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower((string) $m['body'])), 0, 60);
+            if (isset($seen[$key])) continue;
+            $seen[$key] = true;
+            $out[] = $m;
+            if (count($out) === 3) break;
+        }
+        return ['items' => $out, 'total' => $total, 'url' => $url, 'names' => $names];
     }
 
     /** @param list<array<string,mixed>> $entries @return list<array<string,mixed>> */
