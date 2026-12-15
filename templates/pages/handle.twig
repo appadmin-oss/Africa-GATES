@@ -39,14 +39,13 @@
       <span class="hp-av hp-av--{{ sp.family }}">{% include 'partials/photo.twig' with {kind: 'person', src: _avatar, name: _name, id: sp.holder.id, size: 128, avatar_kind: sp.family == 'person' ? 'person' : 'organisation', verified: sp.verified, alt: _avatar ? (sp.family == 'person' ? 'Portrait of %n%'|trans({'%n%': _name}) : 'Logo of %n%'|trans({'%n%': _name})) : '', eager: true} only %}</span>
       <div class="hp-actions">
         <button type="button" class="hp-btn" data-ag-share data-ag-copied="{{ 'Link copied'|trans }}" aria-label="{{ 'Share this profile'|trans }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 14v5h14v-5"/></svg></button>
-        {# What a visitor can DO with this profile besides follow it, by what it is: a
-           business or a maker sells, so the second button opens what they sell. #}
-        {% set _site = sp.links|filter(l => l.label == 'Website')|first %}
-        {% if sp.family == 'organisation' and _site and not sp.owner %}
-          <a class="hp-btn hp-btn--text" href="{{ _site.url }}" rel="nofollow noopener" target="_blank">{{ 'Website'|trans }}<span class="ag-sr"> ({{ 'opens in a new tab'|trans }})</span></a>
-        {% endif %}
-        {% if sp.tabs.business is defined and not sp.owner %}
-          <a class="hp-btn hp-btn--text" href="{{ _here }}{{ 'business' == sp.lead ? '' : '?tab=business' }}">{{ sp.shop ? 'Shop'|trans : (sp.family == 'person' ? 'Work with me'|trans : 'Work with us'|trans) }}</a>
+        {# THE ROW HOLDS AT MOST THREE BUTTONS, as X's does: share, follow, and the one thing
+           this profile exists to ask for. While a ballot is open that is the vote — it was a
+           card further down, which on a phone put the reason for the page below the fold.
+           The website is already a link in the meta row and the shop is the business tab,
+           so neither repeats here when it is the tab that opens. #}
+        {% if not sp.owner and not sp.vote_now and sp.tabs.business is defined and sp.lead != 'business' %}
+          <a class="hp-btn hp-btn--text" href="{{ _here }}?tab=business">{{ sp.shop ? 'Shop'|trans : (sp.family == 'person' ? 'Work with me'|trans : 'Work with us'|trans) }}</a>
         {% endif %}
         {% if sp.owner %}
           <a class="hp-btn hp-btn--text" href="/community/new">{{ 'Post'|trans }}</a>
@@ -54,15 +53,16 @@
         {% else %}
           <form method="post" action="{{ _here }}/follow" class="hp-inline">
             <input type="hidden" name="_token" value="{{ csrf_token }}">
-            <button type="submit" class="hp-btn hp-btn--text{{ sp.following ? '' : ' hp-btn--go' }}" aria-pressed="{{ sp.following ? 'true' : 'false' }}">{{ sp.following ? 'Following'|trans : 'Follow'|trans }}</button>
+            <button type="submit" class="hp-btn hp-btn--text{{ sp.following or sp.vote_now ? '' : ' hp-btn--go' }}" aria-pressed="{{ sp.following ? 'true' : 'false' }}">{{ sp.following ? 'Following'|trans : 'Follow'|trans }}</button>
           </form>
+          {% if sp.vote_now %}<a class="hp-btn hp-btn--text hp-btn--vote" href="{{ sp.vote_now.url }}">{{ 'Vote'|trans }}<span class="ag-sr"> {{ 'for %n% in %c%'|trans({'%n%': _name, '%c%': sp.vote_now.category}) }}</span></a>{% endif %}
         {% endif %}
       </div>
     </div>
 
     <div class="hp-who">
       <h1 class="hp-name">{{ _name }}{% if sp.verified %}<svg class="hp-tick" width="19" height="19" viewBox="0 0 20 20" role="img" aria-label="{{ sp.holder.type == 'profile' ? 'Verified profile'|trans : 'Claimed by %n%'|trans({'%n%': _name}) }}"><circle cx="10" cy="10" r="9" fill="var(--ag-green)"/><path d="M5.5 10.5 8.5 13.5 14.5 7" fill="none" stroke="var(--ag-surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif %}</h1>
-      <p class="hp-handle">@{{ sp.handle }} <span class="hp-kind">{{ sp.kind_label|trans }}</span></p>
+      <p class="hp-handle">@{{ sp.handle }}</p>
     </div>
 
     {# THE HONOURS, IN THE HEAD — the recognition is the reason a nominee shares this page,
@@ -75,7 +75,7 @@
           {% set _st = _status[e.status]|default(_status.approved) %}
           <li><a class="hp-honour hp-honour--{{ _st[1] }}" href="{{ e.url }}">
             <svg class="hp-honour__i" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg>
-            <span><b>{{ _st[0]|trans }}</b> · {{ e.category }}{% if e.year %} {{ e.year }}{% endif %}</span>
+            <span><b>{{ _st[0]|trans }}</b> · {{ e.category }}{% if e.year %} {{ e.year }}{% endif %}{% if e.voting %} <em class="hp-honour__live">· {{ 'voting open'|trans }}</em>{% endif %}</span>
           </a></li>
         {% endfor %}
         {% if sp.honours|length > 3 %}<li><a class="hp-honour hp-honour--more" href="{{ _here }}{{ 'recognition' == sp.lead ? '' : '?tab=recognition' }}">{{ '+%n% more'|trans({'%n%': sp.honours|length - 3}) }}</a></li>{% endif %}
@@ -85,6 +85,7 @@
     {% if sp.bio %}<p class="hp-bio">{{ sp.bio }}</p>{% endif %}
 
     <ul class="hp-meta">
+      <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>{{ sp.kind_label|trans }}</li>
       {% if sp.place %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ sp.place }}</li>{% endif %}
       {% if sp.org %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16M9 21v-5h6v5"/></svg>{{ sp.org }}</li>{% endif %}
       {% for l in sp.links %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><a href="{{ l.url }}" rel="me nofollow noopener" target="_blank">{{ l.text }}<span class="ag-sr"> ({{ l.label|trans }}, {{ 'opens in a new tab'|trans }})</span></a></li>{% endfor %}
@@ -104,12 +105,6 @@
       {% if sp.counts.votes %}<span><strong>{{ sp.counts.votes|number_format }}</strong> {{ sp.counts.votes == 1 ? 'vote'|trans : 'votes'|trans }}</span>{% endif %}
     </p>
 
-    {% if sp.vote_now %}
-      <a class="hp-vote hp-vote--head" href="{{ sp.vote_now.url }}">
-        <span class="hp-vote__t"><span class="hp-vote__k">{{ 'Voting is open'|trans }}</span><span class="hp-vote__n">{{ sp.vote_now.category }} · {{ sp.vote_now.programme }} {{ sp.vote_now.year }}</span></span>
-        <span class="hp-vote__go">{{ 'Vote for %f%'|trans({'%f%': _first}) }}</span>
-      </a>
-    {% endif %}
   </header>
 
   <nav class="hp-tabs" aria-label="{{ 'Profile sections'|trans }}" data-tabs="profile">
@@ -182,8 +177,8 @@
            platform's own checkout, so a supporter can back them today, not only read about it. #}
         <section class="hp-shop" aria-labelledby="hp-shop-h">
           <div class="hp-shop__top">
-            <h2 class="hp-h2" id="hp-shop-h">{{ 'In the Africa GATES shop'|trans }}</h2>
-            <a class="hp-link" href="/shop">{{ 'Visit the shop'|trans }}</a>
+            <h2 class="hp-h3 hp-shop__h" id="hp-shop-h">{{ 'In the shop'|trans }}</h2>
+            <a class="hp-link" href="/shop">{{ 'See the shop'|trans }}</a>
           </div>
           <ul class="hp-shop__grid" role="list">
             {% for i in sp.shop %}

@@ -263,7 +263,7 @@ final class HandleProfileTest extends TestCase
 
         // The profile: a Business tab exists because of the shop alone (no showcase was written).
         $html = (string) $this->get('/@' . $h . '?tab=business')->getBody();
-        $this->assertStringContainsString('In the Africa GATES shop', $html);
+        $this->assertStringContainsString('In the shop', $html);
         $this->assertStringContainsString('href="/shop/aso-oke-runner"', $html);
         $this->assertStringContainsString('₦15,000', $html);
         $this->assertStringNotContainsString('Gate tee', $html, 'somebody else\'s product on their profile');

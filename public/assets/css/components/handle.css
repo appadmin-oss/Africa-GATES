@@ -19,26 +19,6 @@
 /* ── Head ─────────────────────────────────────────────────────────────────── */
 .hp-head{ padding:0 16px 4px }
 .hp-cover{ position:relative; height:150px; margin:0 -16px; overflow:hidden; background:var(--ag-line) }
-/* No cover photograph: a quiet texture by family rather than a flat slab — dots for a
-   person, a weave for an organisation, a ruled grid for a business — so three kinds of
-   profile do not look like one empty template. Ink at a few percent, never a new hue. */
-.hp-cover--organisation, .hp-cover--business{ background-color:var(--ag-tint) }
-.hp-cover--person{
-  background-color:var(--ag-green-wash);
-  background-image:radial-gradient(color-mix(in srgb, var(--ag-green) 22%, transparent) 1.3px, transparent 1.6px);
-  background-size:18px 18px;
-}
-.hp-cover--organisation{
-  background-image:
-    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ag-ink) 6%, transparent) 0 1px, transparent 1px 14px),
-    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--ag-ink) 6%, transparent) 0 1px, transparent 1px 14px);
-}
-.hp-cover--business{
-  background-image:
-    linear-gradient(color-mix(in srgb, var(--ag-ink) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--ag-ink) 6%, transparent) 1px, transparent 1px);
-  background-size:24px 24px;
-}
 .hp-cover > .ag-photo{ position:absolute; inset:0 }
 
 .hp-bar{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-top:-42px; position:relative }
@@ -72,6 +52,9 @@
 .hp-btn--text{ padding:0 16px; white-space:nowrap }
 .hp-btn:hover{ background:var(--ag-ground) }
 .hp-btn--go:hover{ background:var(--ag-ink-2) }
+/* The vote is the page's one green control: the thing this profile exists to ask for. */
+.hp-btn--vote{ background:var(--ag-green); border-color:var(--ag-green); color:var(--ag-surface); padding:0 22px }
+.hp-btn--vote:hover{ background:var(--ag-green-deep); border-color:var(--ag-green-deep) }
 .hp-btn--go{ background:var(--ag-ink); border-color:var(--ag-ink); color:var(--ag-surface) }
 .hp-btn:focus-visible{ outline:2px solid var(--ag-green); outline-offset:2px }
 
@@ -82,11 +65,6 @@
 }
 .hp-tick{ flex:none }
 .hp-handle{ margin:2px 0 0; font-size:var(--ag-fs-15); color:var(--ag-soft) }
-.hp-kind{
-  display:inline-flex; align-items:center; height:22px; margin-left:6px; padding:0 9px;
-  border-radius:var(--ag-r-pill); background:var(--ag-tint); color:var(--ag-ink-2);
-  font-size:var(--ag-fs-12-5); font-weight:600; vertical-align:middle;
-}
 /* The honours: the first thing under the name, set as X sets its one-line facts — an icon
    and a sentence, no pill. Pills wrapped to two ragged lines on a phone, and three tinted
    capsules spent more colour than the rest of the page together. Colour now lives in the
@@ -101,6 +79,7 @@
 .hp-honour__i{ flex:none; margin-top:2px; color:var(--ag-soft) }
 .hp-honour--gold .hp-honour__i, .hp-honour--gold b{ color:var(--ag-gold-ink) }
 .hp-honour--green .hp-honour__i, .hp-honour--green b{ color:var(--ag-green-deep) }
+.hp-honour__live{ font-style:normal; color:var(--ag-green-deep); font-weight:600 }
 .hp-honour--more{ color:var(--ag-green-deep); padding-left:20px }
 .hp-bio{ margin:12px 0 0; font-size:var(--ag-fs-15-5); line-height:1.5; white-space:pre-line; overflow-wrap:anywhere }
 
@@ -285,8 +264,6 @@
   .hp-handle{ font-size:var(--ag-fs-16) }
   .hp-bio{ max-width:60ch; font-size:var(--ag-fs-17) }
   .hp-counts{ font-size:var(--ag-fs-15) }
-  /* The vote card moves to the sidebar, where it stays in view while the tabs change. */
-  .hp-vote--head{ display:none }
   .hp-tabs{ margin-top:12px; padding:0 16px }
   .hp-tab{ flex:0 0 auto }
   .hp-body{ padding:8px 32px 32px }
@@ -296,12 +273,37 @@
   .hp-side{ display:grid; gap:16px; position:sticky; top:24px }
 }
 
-/* No cover photograph: a band, not a banner. X's header is 3:1 because it holds a picture;
-   with nothing in it, the height only pushes the name, the honours and the vote down the
-   screen, so an empty cover is half as tall at every width. */
-.hp-cover--none{ height:96px }
-@media (min-width:700px){ .hp-cover--none{ height:120px } }
-@media (min-width:1024px){ .hp-cover--none{ height:136px } }
+/* No cover photograph. The pale textures (graph paper, a weave, dots) read as an unfinished
+   template rather than a deliberate surface — the owner's word was "terrible". So the empty
+   cover is the house INK, deep and quiet, as X's own dark headers are: the avatar's white
+   ring then frames the face against it, and the family keeps its texture as a faint line of
+   light in the ink rather than as a pattern on paper. Ink is already this page's second
+   field colour (the Follow button), so it spends no new family. */
+.hp-cover--none{
+  height:112px; background-color:var(--ag-ink);
+  background-image:radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--ag-surface) 14%, transparent), transparent 60%);
+}
+.hp-cover--none.hp-cover--person{
+  background-image:
+    radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--ag-surface) 14%, transparent), transparent 60%),
+    radial-gradient(color-mix(in srgb, var(--ag-surface) 12%, transparent) 1.2px, transparent 1.5px);
+  background-size:auto, 18px 18px;
+}
+.hp-cover--none.hp-cover--organisation{
+  background-image:
+    radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--ag-surface) 14%, transparent), transparent 60%),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--ag-surface) 6%, transparent) 0 1px, transparent 1px 16px);
+}
+.hp-cover--none.hp-cover--business{
+  background-image:
+    radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--ag-surface) 14%, transparent), transparent 60%),
+    linear-gradient(color-mix(in srgb, var(--ag-surface) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ag-surface) 6%, transparent) 1px, transparent 1px);
+  background-size:auto, 28px 28px, 28px 28px;
+}
+@media (min-width:700px){ .hp-cover--none{ height:150px } }
+@media (min-width:1024px){ .hp-cover--none{ height:170px } }
+.hp-shop__h{ margin:0 }
 
 /* A narrow phone (≤380px: the smaller Androids, an iPhone SE): the tab row is the one thing
    that cannot wrap, so its cells tighten before anything scrolls out of sight. */
@@ -310,3 +312,9 @@
   .hp-btn--text{ padding:0 14px }
 }
 @media (min-width:700px){ .hp-av .ag-avatar__badge{ width:32px; height:32px } }
+/* On a desktop the sidebar's vote card is in view the whole time, so the head's Vote button
+   would be the same ask twice; it steps aside and Follow takes the dark fill back. */
+@media (min-width:1024px){
+  .hp-btn--vote{ display:none }
+  .hp-actions:has(.hp-btn--vote) .hp-btn[aria-pressed="false"]{ background:var(--ag-ink); border-color:var(--ag-ink); color:var(--ag-surface) }
+}
