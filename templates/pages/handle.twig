@@ -70,6 +70,11 @@
       <p class="hp-handle">@{{ sp.handle }}</p>
     </div>
 
+    {# THE BIO DIRECTLY UNDER THE NAME, as X and Instagram set it: who they are, in their own
+       words, before what anybody awarded them. Below the honour line it read as the award's
+       small print and the two ran together. #}
+    {% if sp.bio %}<p class="hp-bio">{{ sp.bio }}</p>{% endif %}
+
     {# THE HONOURS, IN THE HEAD — the recognition is the reason a nominee shares this page,
        so it is said where the eye lands first, not three tabs away. Newest first, three at
        most; a winner reads gold, a runner-up green, a nominee plain (one chip style each,
@@ -87,7 +92,6 @@
       </ul>
     {% endif %}
 
-    {% if sp.bio %}<p class="hp-bio">{{ sp.bio }}</p>{% endif %}
 
     <ul class="hp-meta">
       <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>{{ sp.kind_label|trans }}</li>

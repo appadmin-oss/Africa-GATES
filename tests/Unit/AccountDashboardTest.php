@@ -112,4 +112,29 @@ class AccountDashboardTest extends TestCase
         $rows = array_values(array_filter(explode("\n", trim($csv))));
         $this->assertCount(4, $rows, 'a header and three entries');
     }
+
+    /**
+     * The account opens on the member's own profile, Meta's way: their name as the page's
+     * one h1, what they do and where, and what they have done here COUNTED — twenty votes
+     * read as twenty, not as the fifteen the activity list is capped at, and ten votes for
+     * one nominee is one nominee backed.
+     */
+    public function test_the_overview_opens_on_the_members_profile_with_counted_figures(): void
+    {
+        $uid = $this->member(['headline' => 'Teacher', 'based_in' => 'Enugu']);
+        $email = (string) DB::table('gates_users')->where('id', $uid)->value('email');
+        $hash = hash('sha256', strtolower($email));
+        for ($i = 0; $i < 20; $i++) {
+            DB::table('gates_votes')->insert(['nominee_id' => $i < 10 ? 1 : 100 + $i, 'category_id' => 500 + $i, 'voter_email_hash' => $hash, 'vote_type' => 'standard']);
+        }
+        $this->signIn($uid);
+        $html = $this->page();
+
+        $this->assertSame(1, substr_count($html, '<h1'), 'the profile head carries the one h1');
+        $this->assertMatchesRegularExpression('~<h1 class="acp-name"[^>]*>Adaeze Okonkwo</h1>~', $html);
+        $this->assertStringContainsString('Teacher · Enugu', $html);
+        $this->assertMatchesRegularExpression('~<strong>20</strong> votes cast~', $html);
+        $this->assertMatchesRegularExpression('~<strong>11</strong> nominees backed~', $html);
+        $this->assertStringContainsString('href="/account?tab=profile">', $html);
+    }
 }

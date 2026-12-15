@@ -296,3 +296,52 @@
 .acx-settings-nav a[aria-current] { font-weight:700;text-decoration:underline;text-underline-offset:.2em;background:var(--ag-ink);color:var(--ag-surface); }
 .acx-settings-nav a:focus-visible { outline:3px solid currentColor;outline-offset:3px; }
 @media(max-width:599px) { .acx-settings-nav a { flex-basis:100%;text-align:start; } }
+
+/* ── THE MEMBER'S PROFILE HEAD (overview) ──────────────────────────────────────
+   Meta's profile shape on the account's first screen: a cover band, the member's face
+   overlapping it, their name, what they do and where, then what they have done here
+   counted like posts and followers, and Edit profile. The cover is the house ink with a
+   soft light (the nominee profile's empty cover), so a member with no picture still gets
+   a page that looks like somebody's, not a form. */
+.acp{ background:var(--ag-surface); border:1px solid var(--ag-line); border-radius:var(--ag-r-20); overflow:clip; padding:0 16px 18px }
+.acp-cover{
+  height:104px; margin:0 -16px;
+  background-color:var(--ag-ink);
+  background-image:
+    radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--ag-surface) 14%, transparent), transparent 60%),
+    radial-gradient(color-mix(in srgb, var(--ag-surface) 12%, transparent) 1.2px, transparent 1.5px);
+  background-size:auto, 18px 18px;
+}
+.acp-bar{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-top:-44px }
+.acp-av{ display:block; flex:none; width:88px; height:88px; box-sizing:border-box; border:4px solid var(--ag-surface); border-radius:50%; background:var(--ag-surface) }
+.acp-av .ag-avatar{ width:100%; height:100% }
+.acp-acts{ display:flex; gap:8px; padding-top:54px }
+.acp-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:44px; height:44px; padding:0 12px;
+  border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill); background:var(--ag-surface);
+  color:var(--ag-ink); font-weight:700; font-size:var(--ag-fs-14-5); text-decoration:none;
+}
+.acp-btn:hover{ background:var(--ag-ground) }
+.acp-btn--go{ padding:0 16px; background:var(--ag-ink); border-color:var(--ag-ink); color:var(--ag-surface) }
+.acp-btn--go:hover{ background:var(--ag-ink-2) }
+.acp-btn:focus-visible, .acp-stats a:focus-visible, .acp-nudge:focus-visible{ outline:2px solid var(--ag-green); outline-offset:2px }
+.acp-name{ margin:12px 0 0; font-family:var(--ag-font-display); font-weight:700; font-size:var(--ag-fs-26); line-height:1.15; overflow-wrap:anywhere }
+.acp-sub{ margin:4px 0 0; font-size:var(--ag-fs-15); color:var(--ag-ink-2) }
+/* Instagram's row: equal columns, the figure above its word, a hairline above the row —
+   so four figures sit on one line on any phone instead of wrapping into two ragged rows. */
+.acp-stats{ list-style:none; margin:14px 0 0; padding:10px 0 0; border-top:1px solid var(--ag-line); display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr) }
+.acp-stats a{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:52px; padding:4px 2px; border-radius:var(--ag-r-12); text-align:center; font-size:var(--ag-fs-13); line-height:1.25; color:var(--ag-soft); text-decoration:none }
+.acp-stats a:hover{ background:var(--ag-ground) }
+.acp-stats strong{ color:var(--ag-ink); font-weight:700; font-size:var(--ag-fs-18) }
+.acp-nudge{ display:block; margin:6px 0 0; padding:10px 14px; border-radius:var(--ag-r-14); background:var(--ag-ground); font-size:var(--ag-fs-14); line-height:1.45; color:var(--ag-ink-2); text-decoration:none }
+.acp-nudge:hover{ text-decoration:underline }
+@media (min-width:600px){
+  .acp{ padding:0 24px 22px }
+  .acp-cover{ height:150px; margin:0 -24px }
+  .acp-bar{ margin-top:-60px }
+  .acp-av{ width:120px; height:120px }
+  .acp-acts{ padding-top:72px }
+  .acp-name{ font-size:var(--ag-fs-32) }
+  .acp-stats strong{ font-size:var(--ag-fs-20) }
+  .acp-stats a{ font-size:var(--ag-fs-13-5) }
+}

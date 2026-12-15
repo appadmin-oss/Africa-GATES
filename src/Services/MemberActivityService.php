@@ -76,6 +76,28 @@ class MemberActivityService
     }
 
     /**
+     * The three figures on the member's own profile head, the way a Meta profile counts
+     * posts and followers: votes cast, nominees backed (distinct people — ten votes for one
+     * teacher is one person backed), and nominations made. Counted, never the length of a
+     * list capped at fifteen, which would make a member stop at 15 for ever.
+     *
+     * @return array{votes:int, backed:int, nominations:int}
+     */
+    public static function profileStats(string $email): array
+    {
+        $out = ['votes' => 0, 'backed' => 0, 'nominations' => 0];
+        try {
+            $v = DB::table('gates_votes')->where('voter_email_hash', self::emailHash($email))->where('vote_type', 'standard');
+            $out['votes'] = (int) (clone $v)->count();
+            $out['backed'] = (int) (clone $v)->distinct()->count('nominee_id');
+            $out['nominations'] = (int) DB::table('gates_nominations')->whereRaw('LOWER(nominator_email) = ?', [strtolower(trim($email))])->count();
+        } catch (\Throwable) {
+            // A missing table on an old install reads as nothing done, not a broken page.
+        }
+        return $out;
+    }
+
+    /**
      * Nominees this member voted for who went on to be promoted.
      *
      * ══════════════════════════════════════════════════════════════════════════

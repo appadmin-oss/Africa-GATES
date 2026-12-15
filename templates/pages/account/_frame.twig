@@ -55,6 +55,9 @@
   </aside>
 
   <div class="acx-main">
+    {# The overview draws its own head — the member's profile, Meta's way — and carries the
+       page's h1 there; every other section keeps the title and lede. #}
+    {% if not acc_hero|default(false) %}
     <div class="acx-title">
       {% block acc_crumb %}{% endblock %}
       <div class="acx-title__row">
@@ -65,7 +68,8 @@
         {% block acc_title_act %}{% endblock %}
       </div>
     </div>
-    {% if _lead %}<p class="acx-lead-ph">{{ _lead }}</p>{% endif %}
+    {% endif %}
+    {% if _lead and not acc_hero|default(false) %}<p class="acx-lead-ph">{{ _lead }}</p>{% endif %}
     {% if _tab in ['profile', 'security', 'settings'] %}
     <nav class="acx-settings-nav" aria-label="{{ 'Account settings'|trans }}">
       {% for key, label in {profile: 'Personal details', security: 'Sign-in & security', settings: 'Preferences & privacy'} %}

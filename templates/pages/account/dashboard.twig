@@ -38,6 +38,8 @@
     tab too (`/account?tab=referral#me-referral`), or they would land on the overview.
 #}
 {% set acc_tab = tab %}
+{# The overview opens on the member's own profile head (below), which carries the h1. #}
+{% set acc_hero = tab == 'overview' %}
 {% set _u = user %}
 {% set _labels = {} %}
 {% for o in interest_options %}{% set _labels = _labels|merge({(o.key): o.label}) %}{% endfor %}
@@ -45,6 +47,38 @@
 {% block acc_body %}
 {% if tab == 'overview' %}
   {# ══ OVERVIEW ═══════════════════════════════════════════════════════════════ #}
+
+  {# YOUR PROFILE, THE WAY META OPENS ONE (owner, Dec 2026: "normal users may also have
+     profiles … redesign the my account page, meta-style"). The account's first screen is
+     the member — a cover, their face, their name, what they do and where — then the three
+     things they have done here counted like posts and followers, then Edit profile. The
+     balance, shortcuts and sections follow underneath, as Meta puts settings behind the
+     profile rather than in front of it. Figures: MemberActivityService::profileStats. #}
+  {% set _st = my_stats|default({votes: 0, backed: 0, nominations: 0}) %}
+  {% set _sub = [_u.headline|default(''), _u.based_in|default('')]|filter(x => x|trim) %}
+  <section class="acp" aria-labelledby="acp-name">
+    <div class="acp-cover" aria-hidden="true"></div>
+    <div class="acp-bar">
+      <span class="acp-av">{% include 'partials/avatar.twig' with {name: _u.name, id: _u.id, src: _u.photo_path|default('') ?: _u.avatar_path|default(''), size: 96, fill: true, named: true} only %}</span>
+      <div class="acp-acts">
+        <a class="acp-btn acp-btn--go" href="/account?tab=profile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>{{ 'Edit profile'|trans }}</a>
+        <a class="acp-btn" href="/account?tab=settings" aria-label="{{ 'Settings'|trans }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+      </div>
+    </div>
+    <h1 class="acp-name" id="acp-name">{{ _u.name }}</h1>
+    {% if _sub %}<p class="acp-sub">{{ _sub|join(' · ') }}</p>{% endif %}
+    <ul class="acp-stats" role="list">
+      <li><a href="/account/supporting"><strong>{{ _st.votes|number_format }}</strong> {{ _st.votes == 1 ? 'vote cast'|trans : 'votes cast'|trans }}</a></li>
+      <li><a href="/account/supporting"><strong>{{ _st.backed|number_format }}</strong> {{ _st.backed == 1 ? 'nominee backed'|trans : 'nominees backed'|trans }}</a></li>
+      <li><a href="/account/supporting"><strong>{{ _st.nominations|number_format }}</strong> {{ _st.nominations == 1 ? 'nomination'|trans : 'nominations'|trans }}</a></li>
+      {% if points_enabled or points > 0 %}<li><a href="/account/wallet"><strong>{{ points|number_format }}</strong> {{ points == 1 ? 'point'|trans : 'points'|trans }}</a></li>{% endif %}
+    </ul>
+    {# What is missing, said once and as the one next step — not a progress bar beside it. #}
+    {% if profile_done.pct < 100 %}
+      <a class="acp-nudge" href="/account?tab=profile">{{ 'Your profile is %n% per cent complete — add what you do and where you are based so the people you nominate and vote for know who is backing them.'|trans({'%n%': profile_done.pct}) }}</a>
+    {% endif %}
+  </section>
+
   {% if not _u.email_verified %}
     <form class="acc__note" method="post" action="/account/verify/resend">
       <input type="hidden" name="_token" value="{{ csrf_token }}">

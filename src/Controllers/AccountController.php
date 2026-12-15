@@ -1443,6 +1443,7 @@ class AccountController
             // The profile and the roles this account holds, for the Profile tab and the overview
             // card (owner, 30 Oct 2026: "people need to be able to set up their profile").
             'profile_done'   => \AfricaGates\Services\MemberActivityService::completeness($user),
+            'my_stats'       => $tab === 'overview' ? \AfricaGates\Services\MemberActivityService::profileStats((string) $user->email) : null,
             'my_roles'       => $this->roles($user),
             'events_led'     => \AfricaGates\Services\EventPlan\Plan::ready() ? count(\AfricaGates\Services\EventPlan\Plan::leadEvents((int) $user->id)) : 0,
             'unread'         => count(array_filter($alerts, static fn ($x) => $x['unread'])),
