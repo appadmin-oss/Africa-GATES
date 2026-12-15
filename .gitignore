@@ -65,3 +65,6 @@ var/cache/ticket-art/
 # real keys, and `git add -A` does not know the difference.
 .env.*
 !.env.example
+
+# Local downloads built from git archive (never committed)
+/dist/
