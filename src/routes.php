@@ -3991,6 +3991,14 @@ return function(App $app) {
         $a->get('/interests',          AccountController::class.':interests');
         $a->post('/interests',         AccountController::class.':interestsSave');
         $a->get('/notifications',      AccountController::class.':notifications');
+        // Private messages (Social\Messages). Ids are digits only, so /messages/to/{handle}
+        // cannot be read as a conversation id, whichever order Slim tries them in.
+        $a->get('/messages',                         AccountController::class.':messagesInbox');
+        $a->get('/messages/to/{handle:[A-Za-z0-9_]+}',  AccountController::class.':messagesTo');
+        $a->post('/messages/to/{handle:[A-Za-z0-9_]+}', AccountController::class.':messagesSend');
+        $a->get('/messages/{id:[0-9]+}',             AccountController::class.':messagesThread');
+        $a->post('/messages/{id:[0-9]+}',            AccountController::class.':messagesSend');
+        $a->post('/messages/{id:[0-9]+}/{action:accept|block|unblock|report}', AccountController::class.':messagesAct');
         $a->get('/supporting',         AccountController::class.':supporting');
         $a->get('/supporting/certificate/{cycle:[0-9]+}', AccountController::class.':certificate');
         $a->post('/notifications/read', AccountController::class.':notificationsRead');
@@ -4282,6 +4290,7 @@ return function(App $app) {
 
         // Community moderation queue (release/remove auto-quarantined posts)
         $a->get('/moderation',                                       AdminModerationController::class.':index');
+        $a->post('/moderation/dm/{id:[0-9]+}/{decision:dismiss|suspend}', AdminModerationController::class.':dmDecision');
         $a->post('/moderation/{type}/{id:[0-9]+}/{decision}',        AdminModerationController::class.':action');
         // Thread operator controls: lock/unlock (readable, no replies) + pin/unpin
         $a->post('/moderation/thread/{id:[0-9]+}/flag/{flag}/{on:[01]}', AdminModerationController::class.':threadFlag');

@@ -1,0 +1,47 @@
+{% extends 'pages/account/_frame.twig' %}
+{#
+  MESSAGES — /account/messages · the inbox (Social\Messages)
+
+  Instagram's two boxes: Chats, and Requests from people you have not answered yet. A
+  request is never marked read for its sender until it is accepted, so opening one here is
+  safe. Plain links and forms; no script.
+#}
+{% set acc_tab = 'activity' %}
+{% set colour_tier = '1' %}
+{% block acc_body %}
+  <div class="acc__top">
+    <h2 class="acc__h2">{{ 'Messages'|trans }}</h2>
+  </div>
+  <nav class="dm-tabs" data-tabs="messages" aria-label="{{ 'Messages'|trans }}">
+    <a class="dm-tabs__t" href="/account/messages"{% if box == 'chats' %} aria-current="page"{% endif %}>{{ 'Chats'|trans }}{% if counts.chats %} <span class="dm-count">{{ counts.chats }}</span>{% endif %}</a>
+    <a class="dm-tabs__t" href="/account/messages?box=requests"{% if box == 'requests' %} aria-current="page"{% endif %}>{{ 'Requests'|trans }}{% if counts.requests %} <span class="dm-count">{{ counts.requests }}</span>{% endif %}</a>
+  </nav>
+  {% if not dm_ready %}
+    <div class="ag-empty acc__empty"><p class="ag-empty__t">{{ 'Messages are not switched on yet.'|trans }}</p></div>
+  {% elseif threads|length %}
+    <div class="ag-list">
+      {% for t in threads %}
+        <a class="ag-list__row dm-row{{ t.unread ? ' dm-row--new' }}" href="/account/messages/{{ t.id }}">
+          {% include 'partials/avatar.twig' with {name: t.with.name, id: t.with.id, src: t.with.avatar, size: 44, named: true} only %}
+          <span class="ag-list__b">
+            <span class="ag-list__label">{{ t.with.name }}</span>
+            <span class="ag-list__sub dm-row__last">{% if t.mine %}{{ 'You:'|trans }} {% endif %}{{ t.last }}</span>
+          </span>
+          {% if t.unread %}<span class="acc__new">{{ 'New'|trans }}</span>{% endif %}
+          <span class="ag-list__sub"><time datetime="{{ t.at|date('c') }}">{{ t.at|date('j M') }}</time></span>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="ag-empty acc__empty">
+      {% if box == 'requests' %}
+        <p class="ag-empty__t">{{ 'No requests.'|trans }}</p>
+        <p>{{ 'When somebody new writes to you, it waits here until you reply or accept. They are not told whether you have read it.'|trans }}</p>
+      {% else %}
+        <p class="ag-empty__t">{{ 'No messages yet.'|trans }}</p>
+        <p>{{ 'Press Message on somebody’s profile to start a conversation.'|trans }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+  <p class="dm-note">{{ 'Messages are encrypted on our server and moderated: a moderator reads a conversation only if it is reported or flagged by our scam check.'|trans }} <a href="/privacy#messages">{{ 'How messages are kept'|trans }}</a></p>
+{% endblock %}

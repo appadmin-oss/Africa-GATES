@@ -22,7 +22,7 @@ use Illuminate\Support\Carbon;
  */
 class SpamService
 {
-    private const BLOCKLIST = [
+    public const BLOCKLIST = [
         'viagra','casino','crypto giveaway','telegram dm','onlyfans','sex chat',
         'bitcoin mining','make money fast','click here','seo expert','buy followers',
     ];

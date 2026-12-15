@@ -58,6 +58,8 @@ class ModerationController
         $ads = \AfricaGates\Services\Ads\AdReview::queue();
         // Running ads readers reported. A report never takes an ad down by itself.
         $adsReported = \AfricaGates\Services\Ads\AdReview::reported();
+        // Reported or flagged private conversations (Social\Messages). Opened here and only here.
+        $dmReports = \AfricaGates\Services\Social\Messages::openReports();
 
         return $this->view->render($res, 'admin/moderation/index.twig', [
             'page_title'  => 'Moderation Queue — Admin',
@@ -67,8 +69,9 @@ class ModerationController
             'vote_messages' => $voteMessages,
             'ads'         => $ads,
             'ads_reported' => $adsReported,
+            'dm_reports'  => $dmReports,
             'recent_log'  => $recentLog,
-            'pending'     => count($comments) + count($threads) + count($voteMessages) + count($ads) + count($adsReported),
+            'pending'     => count($comments) + count($threads) + count($voteMessages) + count($ads) + count($adsReported) + count($dmReports),
             // Flash banners render from the Twig globals via the layout — passing
             // them here would shadow the (already-consumed) global with null.
         ]);
@@ -246,5 +249,24 @@ class ModerationController
             $_SESSION['flash_error'] = 'Could not update the thread.';
         }
         return $res->withHeader('Location', '/admin/moderation')->withStatus(302);
+    }
+
+    /**
+     * POST /admin/moderation/dm/{id}/{dismiss|suspend} — a decision on a reported private
+     * conversation. Suspending stops the account SENDING (Messages::refusal reads
+     * dm_suspended); it does not touch their sign-in, votes or anything else they own.
+     */
+    public function dmDecision(Request $req, Response $res, array $args): Response
+    {
+        $id = (int) ($args['id'] ?? 0);
+        $suspend = ($args['decision'] ?? '') === 'suspend';
+        $reported = \AfricaGates\Services\Social\Messages::resolve($id, $suspend);
+        if ($reported === null) {
+            $_SESSION['flash_error'] = 'That report was not found.';
+        } else {
+            $this->audit->record((int) ($_SESSION['admin_id'] ?? 0), $suspend ? 'dm.suspend' : 'dm.dismiss', 'user', $reported, ['report' => $id]);
+            $_SESSION['flash_ok'] = $suspend ? 'Closed. They can no longer send private messages.' : 'Closed with no action.';
+        }
+        return $res->withHeader('Location', '/admin/moderation#dm-reports')->withStatus(302);
     }
 }

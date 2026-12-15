@@ -186,8 +186,11 @@ final class LegalDocumentTest extends TestCase
     {
         $outline = L::outline($this->doc('terms'));
 
-        $this->assertSame(['Who we are', 'Voting'], array_column($outline, 'title'));
-        $this->assertSame(['who-we-are', 'voting'], array_column($outline, 'id'));
+        // The authored headings, in order, then the generated private-messages rules
+        // (LegalDocument::messagesConductHtml) — generated sections are part of the
+        // document a reader navigates, so they belong in its contents.
+        $this->assertSame(['Who we are', 'Voting', 'Private messages'], array_column($outline, 'title'));
+        $this->assertSame(['who-we-are', 'voting'], array_slice(array_column($outline, 'id'), 0, 2));
     }
 
     /** Every heading the contents links to must have that id in the body. */
@@ -212,7 +215,7 @@ final class LegalDocumentTest extends TestCase
      */
     public function test_an_accented_heading_keeps_its_letters(): void
     {
-        $doc = ['slug' => 'terms', 'title' => 'T', 'updated_at' => '2026-08-08 10:00:00',
+        $doc = ['slug' => 'refunds', 'title' => 'T', 'updated_at' => '2026-08-08 10:00:00',
                 'body_html' => '<h2>Frais et rémunération</h2><p>x</p><h2>Côte d’Ivoire</h2><p>y</p>'];
 
         // `cote-d-ivoire`, not `cote-divoire`: Slug::make treats the apostrophe as a
@@ -228,7 +231,7 @@ final class LegalDocumentTest extends TestCase
     /** Two headings with the same words still get distinct ids. */
     public function test_duplicate_headings_do_not_collide(): void
     {
-        $doc = ['slug' => 'terms', 'title' => 'T', 'updated_at' => '2026-08-08 10:00:00',
+        $doc = ['slug' => 'refunds', 'title' => 'T', 'updated_at' => '2026-08-08 10:00:00',
                 'body_html' => '<h2>Fees</h2><p>a</p><h2>Fees</h2><p>b</p>'];
 
         $this->assertSame(['fees', 'fees-2'], array_column(L::outline($doc), 'id'));

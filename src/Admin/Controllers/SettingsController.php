@@ -246,6 +246,11 @@ class SettingsController
             'press_ai_per_day'  => \AfricaGates\Services\Business\PressWriter::perDay(),
             'annc_welcome_days' => \AfricaGates\Services\Announcements\PersonalMoments::welcomeDays(),
             'greetings_casual'  => \AfricaGates\Support\Greeting::enabled(),
+            // The WhatsApp button's site-wide opening message (Social\WhatsApp): the stored
+            // value as typed (blank means the built-in line, shown as the placeholder).
+            'wa_greeting_set'   => (string) ($this->settings->get(\AfricaGates\Services\Social\WhatsApp::SETTING) ?? ''),
+            'wa_fallback'       => \AfricaGates\Services\Social\WhatsApp::FALLBACK,
+            'wa_max'            => \AfricaGates\Services\Social\WhatsApp::MAX_GREETING,
             'views_min'         => \AfricaGates\Services\PageViews::showMin(), 'views_secs' => \AfricaGates\Services\PageViews::ENGAGED_SECONDS,
             'visits_days_value' => \AfricaGates\Services\VisitTracker::keepDays(),
             'visits_mode'       => \AfricaGates\Services\CookiePrefs::mode(),
@@ -1332,6 +1337,12 @@ class SettingsController
             $this->settings->set(\AfricaGates\Support\Greeting::SETTING, $casual, $adminId);
             $this->audit->record($adminId, 'settings.enquiry_limits', null, null, ['per_ip_hour' => $ip, 'per_nominee_day' => $nom, 'press_ai_per_day' => $press,
                 'annc_welcome_days' => $welcome, 'greetings_casual' => $casual]);
+        }
+
+        if (array_key_exists('whatsapp_settings', $b)) {
+            $g = trim(is_string($b[\AfricaGates\Services\Social\WhatsApp::SETTING] ?? null) ? $b[\AfricaGates\Services\Social\WhatsApp::SETTING] : '');
+            $this->settings->set(\AfricaGates\Services\Social\WhatsApp::SETTING, mb_substr($g, 0, \AfricaGates\Services\Social\WhatsApp::MAX_GREETING), $adminId);
+            $this->audit->record($adminId, 'settings.whatsapp_greeting', null, null, ['greeting' => $g]);
         }
 
         if (array_key_exists('nomination_settings', $b)) {

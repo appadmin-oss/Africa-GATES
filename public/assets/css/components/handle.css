@@ -378,3 +378,18 @@
 /* A member's Pulse posts are the feed's own cards (pulse.css); here they only need to sit
    in the profile's column without the feed's outer padding. */
 .hpm-feed{ margin:8px -8px 0 }
+
+/* X's action pair under the bio: Message and WhatsApp, equal width, full row. */
+.hp-pair{ display:flex; gap:8px; margin:12px 0 4px }
+.hp-pair__b{ flex:1 1 0; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  min-height:44px; padding:0 16px; border:1px solid var(--ag-line-2); border-radius:var(--ag-r-pill);
+  background:var(--ag-surface); color:var(--ag-ink); font-size:var(--ag-fs-15); font-weight:700; text-decoration:none }
+.hp-pair__b:hover{ background:var(--ag-ground) }
+.hp-pair__b--go{ background:var(--ag-ink); border-color:var(--ag-ink); color:var(--ag-surface) }
+.hp-pair__b--go:hover{ background:var(--ag-ink-2) }
+.hp-pair__b:focus-visible{ outline:2px solid var(--ag-green); outline-offset:2px }
+
+/* The seal beside a name (partials/verified-tick.twig): sits on the name's x-height rather
+   than its baseline, and a thin white halo keeps the scallops crisp on any ground. */
+.hp-tick{ display:inline-flex; align-self:center; line-height:0 }
+.ag-seal{ display:block; filter:drop-shadow(0 0 .5px var(--ag-surface)) }

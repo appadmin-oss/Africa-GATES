@@ -56,6 +56,10 @@ final class MemberProfile
             // poorer rendering of the same post (owner, Dec 2026: "the posts it structured
             // wrongly"). Approved only, because that is all the feed serves.
             'posts'       => self::posts((int) $u->id, $viewerId),
+            // The WhatsApp button only when they switched it on (WhatsApp::button checks the
+            // switch and the number), and Message for anybody else when messages are live.
+            'whatsapp'    => WhatsApp::button($u),
+            'can_message' => Messages::ready() && $viewerId !== (int) $u->id,
         ];
     }
 

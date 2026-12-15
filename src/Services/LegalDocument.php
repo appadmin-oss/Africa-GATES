@@ -58,6 +58,10 @@ final class LegalDocument
             $html .= self::disclosureHtml();
             $html .= self::voiceHtml();
             $html .= self::thirdPartiesHtml();
+            $html .= self::messagesHtml();
+        }
+        if (($doc['slug'] ?? '') === 'terms') {
+            $html .= self::messagesConductHtml();
         }
         if (($doc['slug'] ?? '') === 'cookies') {
             $html .= self::cookiesHtml();
@@ -466,6 +470,112 @@ final class LegalDocument
                  . 'survives the day, and it is reported only as totals.</p>';
         }
 
+        return implode("\n", $h);
+    }
+
+    /**
+     * Private messages and the WhatsApp button, in the privacy notice.
+     *
+     * Generated rather than typed into the editable body for the reason every other section
+     * here is: the facts it states — the cipher, the limits, who may read a message and when
+     * — live in code ({@see \AfricaGates\Support\MessageCipher}, {@see \AfricaGates\Services\Social\Messages}),
+     * and prose that restates code goes stale the day the code moves. It also has to say the
+     * uncomfortable half plainly: this is encryption AT REST, not end to end, because a
+     * moderator must be able to read a reported conversation. A notice that said "encrypted"
+     * and stopped would be true and would mislead everybody who read it.
+     */
+    public static function messagesHtml(): string
+    {
+        $M = \AfricaGates\Services\Social\Messages::class;
+        $alg = htmlspecialchars(\AfricaGates\Support\MessageCipher::ALGORITHM, ENT_QUOTES, 'UTF-8');
+        $h = [];
+        $h[] = '<h2 id="messages">Private messages</h2>';
+        // The short version first. Most readers stop after the first paragraph of a section,
+        // so the paragraph they read has to carry the one fact that matters most.
+        $h[] = '<p><strong>In short:</strong> your messages are encrypted when we store them, but we hold the '
+             . 'key. That lets us keep the service safe: a moderator can read a conversation that somebody '
+             . 'reports. Nobody at Africa GATES reads private messages for any other reason.</p>';
+
+        $h[] = '<h3>What we keep</h3>';
+        $h[] = '<ul>'
+             . '<li>The messages themselves, and when each one was sent and read.</li>'
+             . '<li>Which two accounts are in the conversation.</li>'
+             . '<li>Any block or report either of you makes.</li>'
+             . '</ul>';
+        $h[] = '<p>Sending a message does not share your email address or phone number with the other person.</p>';
+
+        $h[] = '<h3>How your messages are protected</h3>';
+        $h[] = '<p>Each message is encrypted with ' . $alg . ' before it is saved. Anyone who got hold of a '
+             . 'copy of our database or a backup would see scrambled text, and a message that had been altered '
+             . 'would be detected rather than shown.</p>';
+        $h[] = '<p>This is <strong>not end-to-end encryption</strong>. In an end-to-end service only the people '
+             . 'in a conversation can ever read it, so nobody can step in when something goes wrong. Some of the '
+             . 'people on Africa GATES are young, and we have chosen to be able to act on a report. If you need a '
+             . 'conversation that no one else could ever read, please use a service built for that.</p>';
+
+        $h[] = '<h3>When a message is opened</h3>';
+        $h[] = '<p>Our systems open a message only to:</p>';
+        $h[] = '<ol>'
+             . '<li><strong>Show it to the two of you.</strong></li>'
+             . '<li><strong>Check it for scams as it is sent.</strong> This check runs on our own server. It does '
+             . 'not send your message to any other company, including AI services. It blocks a message only when '
+             . 'it is plainly a scam, such as a known scam phrase together with a link. Anything less certain is '
+             . 'delivered as normal and passed to a person to look at.</li>'
+             . '<li><strong>Let a moderator review a conversation</strong> that one of you reported, or that the '
+             . 'scam check flagged. The moderator sees that conversation&rsquo;s recent messages and nothing else. '
+             . 'Every decision they make is recorded.</li>'
+             . '<li><strong>Meet a legal obligation</strong>, where the law requires us to share it.</li>'
+             . '</ol>';
+
+        $h[] = '<h3>Who can message you</h3>';
+        $h[] = '<p>Only members who can see your public page. A first message from somebody new arrives as a '
+             . '<em>request</em>. They are not told whether you have read it, and they cannot send a second message '
+             . 'until you reply or accept. In your settings you can stop new people from messaging you. You can '
+             . 'also block anyone, or report a conversation, which blocks them too.</p>';
+        $h[] = '<p>To limit spam, each member can start up to ' . (int) $M::NEW_PER_DAY . ' new conversations a '
+             . 'day and send up to ' . (int) $M::PER_HOUR . ' messages an hour. A single message can be up to '
+             . number_format((int) $M::MAX_LEN) . ' characters long.</p>';
+
+        $h[] = '<h3>How long we keep them</h3>';
+        // There is no self-service account deletion on this platform yet, so this says what a
+        // person can actually do today rather than describing a button that does not exist.
+        $h[] = '<p>We keep messages for as long as your account exists. To have the messages you sent deleted, '
+             . 'or to close your account, email <a href="mailto:privacy@afrovanguard.org.ng">'
+             . 'privacy@afrovanguard.org.ng</a>. The other person keeps the messages they sent to you. A reported '
+             . 'conversation is kept for as long as we need it to deal with the report.</p>';
+
+        $h[] = '<h3 id="whatsapp">Your WhatsApp number</h3>';
+        $h[] = '<p>You can add a WhatsApp number to your account. It stays <strong>private</strong> unless you '
+             . 'turn on the WhatsApp button for your public page.</p>';
+        $h[] = '<p>When the button is on, anyone who taps it opens WhatsApp with your number and a greeting ready '
+             . 'to send. The greeting is the one you wrote, or ours if you did not write one. From that point the '
+             . 'conversation takes place on WhatsApp and is covered by WhatsApp&rsquo;s terms, not ours. We cannot '
+             . 'see, moderate or recover anything said there.</p>';
+        $h[] = '<p>You can turn the button off at any time and it disappears from your page straight away. Anyone '
+             . 'who already has your number will still have it.</p>';
+        return implode("\n", $h);
+    }
+
+    /** The conduct rules for private messages, in the terms. Same reasoning as above. */
+    public static function messagesConductHtml(): string
+    {
+        $h = [];
+        $h[] = '<h2 id="messages">Private messages</h2>';
+        $h[] = '<p>Private messages are for genuine contact with the people and work on Africa GATES. When you use '
+             . 'them, you agree not to:</p>';
+        $h[] = '<ul>'
+             . '<li>harass, threaten, pressure or bully anyone;</li>'
+             . '<li>ask anyone for money, bank details, codes or passwords;</li>'
+             . '<li>send scams, chain messages or advertising that nobody asked for;</li>'
+             . '<li>contact a young person in a way their parent or guardian would not expect.</li>'
+             . '</ul>';
+        $h[] = '<h3>How messages are moderated</h3>';
+        $h[] = '<p>If a conversation is reported, or our scam check flags it, a moderator reads it. Depending on '
+             . 'what they find, the moderator can close the report or stop the sender from messaging anyone. '
+             . 'Where someone&rsquo;s safety is at risk, we may also pass the conversation to the authorities. '
+             . 'A message our scam check blocks is not delivered.</p>';
+        $h[] = '<p>Our <a href="/privacy#messages">privacy policy</a> explains how messages are stored and who '
+             . 'can read them.</p>';
         return implode("\n", $h);
     }
 

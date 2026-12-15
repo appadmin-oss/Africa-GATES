@@ -79,6 +79,25 @@
 </div></div>
 {% endif %}
 
+{% if dm_reports|default([])|length %}
+{# Private messages are sealed at rest (Support\MessageCipher). This is the ONE place a
+   member's private conversation is opened for somebody who is not in it, and only because a
+   member reported it or the send-time check flagged it — never as a browse. #}
+<div class="ad-card" id="dm-reports"><div class="ad-card__head"><div class="ad-card__title">Reported private messages<small>{{ dm_reports|length }} open · the last messages of each conversation, opened for review only</small></div></div><div class="ad-card__body">
+  {% for r in dm_reports %}
+  <div class="u-mb10" style="border:1px solid var(--cn-line-card);border-radius:10px;padding:14px">
+    <div class="u-fs12 u-c-soft">{{ r.reporter }} reported {{ r.reported }} · {{ r.at|date('j M Y, H:i') }}{% if r.suspended %} · already stopped from messaging{% endif %}</div>
+    {% if r.reason %}<div class="u-fs14 u-c-ink u-mt2">{{ r.reason }}</div>{% endif %}
+    <ol class="u-mt2" style="margin:8px 0;padding-left:18px">
+      {% for m in r.messages %}<li class="u-fs14"><strong>{{ m.from_reported ? r.reported : 'Other member' }}:</strong> {{ m.body }}</li>{% endfor %}
+    </ol>
+    <form class="u-d-inline" method="post" action="/admin/moderation/dm/{{ r.id }}/dismiss"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Close this report with no action against the sender?">Close, no action</button></form>
+    {% if not r.suspended %}<form class="u-d-inline" method="post" action="/admin/moderation/dm/{{ r.id }}/suspend"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn" type="submit" data-confirm="Stop {{ r.reported }} from sending any private message? They are not told why on the site; give the reason for the audit log.">Stop them messaging</button></form>{% endif %}
+  </div>
+  {% endfor %}
+</div></div>
+{% endif %}
+
 {% if vote_messages|default([])|length %}
 <div class="ad-card"><div class="ad-card__head"><div class="ad-card__title">Messages of support<small>{{ vote_messages|length }} awaiting review · shown on a nominee's page once approved</small></div></div><div class="ad-card__body">
   {% for m in vote_messages %}

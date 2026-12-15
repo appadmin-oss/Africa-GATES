@@ -402,7 +402,10 @@
       <span class="vn-head__sub">{{ [n.tagline, n.organisation|default(''), n.programme_title ~ (edition_label ? ', ' ~ edition_label)]|filter(v => v)|join(' · ') }}</span>
       <div class="vn-head__chips">
         {# Their profile at their handle (Social\Handles): every nominee has one, registered or not. #}
-        {% if handle|default('') %}<a class="vn-chip vn-chip--link" href="/@{{ handle }}">@{{ handle }}</a>{% endif %}
+        {# A labelled way through, not a bare @handle chip (owner, Dec 2026: "you should be able
+           to access nominee profile from their voting page") — a handle reads as a tag, and
+           nobody guessed it opened their whole story. #}
+        {% if handle|default('') %}<a class="vn-chip vn-chip--link vn-chip--profile" href="/@{{ handle }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>{{ 'View profile'|trans }}<span class="vn-chip__h">@{{ handle }}</span></a>{% endif %}
         {% if shortlisted %}<span class="vn-chip">{{ 'Shortlisted by judges'|trans }}</span>{% endif %}
         {% if backer_count|default(0) > 0 %}<span class="vn-chip">{{ backer_count == 1 ? '1 supporter'|trans : '%n% supporters'|trans({'%n%': backer_count|number_format}) }}</span>{% endif %}
       </div>

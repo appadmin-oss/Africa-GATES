@@ -1,0 +1,83 @@
+{% extends 'pages/account/_frame.twig' %}
+{#
+  ONE CONVERSATION — /account/messages/{id}, or /account/messages/to/{handle} before the
+  first message. The reply box is drawn only when the service would accept a send; when it
+  would not, its own sentence says why (a closed inbox and a block read the same, so a
+  block cannot be detected). Report and block are plain forms: never a script to stop
+  somebody.
+#}
+{% set acc_tab = 'activity' %}
+{% set colour_tier = '1' %}
+{% set _post = thread_id ? '/account/messages/' ~ thread_id : '/account/messages/to/' ~ to_handle|default('') %}
+{% block acc_body %}
+  <div class="dm-head">
+    <a class="dm-back" href="/account/messages" aria-label="{{ 'Back to messages'|trans }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></a>
+    {% include 'partials/avatar.twig' with {name: with.name, id: with.id, src: with.avatar, size: 44, named: true} only %}
+    <span class="dm-head__b">
+      <span class="dm-head__n">{{ with.name }}</span>
+      {% if with.handle %}<a class="dm-head__h" href="/@{{ with.handle }}">@{{ with.handle }}</a>{% endif %}
+    </span>
+  </div>
+
+  {% if is_request %}
+    <div class="dm-req">
+      <p>{{ 'This is a message request. They will not know you have seen it unless you accept or reply.'|trans }}</p>
+      <div class="dm-req__a">
+        <form method="post" action="/account/messages/{{ thread_id }}/accept">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <button class="ag-btn ag-btn--primary ag-btn--pill" type="submit">{{ 'Accept'|trans }}</button>
+        </form>
+        <form method="post" action="/account/messages/{{ thread_id }}/block">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <button class="ag-btn ag-btn--secondary ag-btn--pill" type="submit">{{ 'Block'|trans }}</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
+  <ol class="dm-msgs" aria-label="{{ 'Conversation'|trans }}">
+    {% for m in msgs %}
+      <li class="dm-msg{{ m.mine ? ' dm-msg--mine' }}"{% if loop.last %} id="latest"{% endif %}>
+        <span class="ag-sr">{{ m.mine ? 'You'|trans : with.name }}:</span>
+        <p class="dm-msg__b">{{ m.body|nl2br }}</p>
+        <time class="dm-msg__t" datetime="{{ m.at|date('c') }}">{{ m.at|date('j M, H:i') }}</time>
+      </li>
+    {% endfor %}
+  </ol>
+
+  {% if refusal %}
+    <p class="dm-refused">{{ refusal }}</p>
+  {% else %}
+    <form class="dm-send" method="post" action="{{ _post }}">
+      <input type="hidden" name="_token" value="{{ csrf_token }}">
+      <label class="ag-sr" for="dm-body">{{ 'Message'|trans }}</label>
+      <textarea class="dm-send__in" id="dm-body" name="body" rows="2" maxlength="{{ max_len }}" required placeholder="{{ 'Message…'|trans }}"></textarea>
+      <button class="ag-btn ag-btn--primary ag-btn--pill" type="submit">{{ 'Send'|trans }}</button>
+    </form>
+    {% if not thread_id %}<p class="dm-note">{{ 'Your first message arrives as a request. You can send more once they reply.'|trans }}</p>{% endif %}
+  {% endif %}
+
+  {% if thread_id %}
+    <details class="dm-safety">
+      <summary>{{ 'Block or report'|trans }}</summary>
+      {% if i_blocked %}
+        <form method="post" action="/account/messages/{{ thread_id }}/unblock">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <button class="ag-btn ag-btn--secondary ag-btn--pill" type="submit">{{ 'Unblock'|trans }}</button>
+        </form>
+      {% else %}
+        <form method="post" action="/account/messages/{{ thread_id }}/block">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <button class="ag-btn ag-btn--secondary ag-btn--pill" type="submit">{{ 'Block'|trans }}</button>
+        </form>
+      {% endif %}
+      <form class="dm-report" method="post" action="/account/messages/{{ thread_id }}/report">
+        <input type="hidden" name="_token" value="{{ csrf_token }}">
+        <label for="dm-reason">{{ 'What is wrong? (optional)'|trans }}</label>
+        <input class="dm-send__in" id="dm-reason" name="reason" maxlength="300">
+        <button class="ag-btn ag-btn--secondary ag-btn--pill" type="submit">{{ 'Report and block'|trans }}</button>
+      </form>
+      <p class="dm-note">{{ 'A report sends this conversation to a moderator and blocks them.'|trans }}</p>
+    </details>
+  {% endif %}
+{% endblock %}

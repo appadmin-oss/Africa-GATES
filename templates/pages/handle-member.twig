@@ -38,6 +38,15 @@
     </div>
     {% if mp.headline %}<p class="hp-bio">{{ mp.headline }}</p>{% endif %}
 
+    {# X's pair: two equal buttons under the bio. Message opens the inbox (a request, for
+       somebody new); WhatsApp appears only when they switched it on themselves. #}
+    {% if not mp.owner and (mp.can_message or mp.whatsapp) %}
+      <div class="hp-pair">
+        {% if mp.can_message %}<a class="hp-pair__b hp-pair__b--go" href="/account/messages/to/{{ mp.handle }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>{{ 'Message'|trans }}</a>{% endif %}
+        {% if mp.whatsapp %}<a class="hp-pair__b" href="{{ mp.whatsapp.href }}" target="_blank" rel="noopener nofollow" aria-label="{{ 'WhatsApp %n% (opens WhatsApp)'|trans({'%n%': mp.name}) }}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1.2-1.2 1.8.8-.4 1.6c-3.6.4-7.7-3.7-7.3-7.3l1.6-.4.8 1.8z"/></svg>{{ 'WhatsApp'|trans }}</a>{% endif %}
+      </div>
+    {% endif %}
+
     <ul class="hp-meta">
       <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg>{{ 'Member'|trans }}</li>
       {% if mp.based_in %}<li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>{{ mp.based_in }}</li>{% endif %}

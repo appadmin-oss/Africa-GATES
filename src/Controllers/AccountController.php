@@ -1444,6 +1444,9 @@ class AccountController
             // card (owner, 30 Oct 2026: "people need to be able to set up their profile").
             'profile_done'   => \AfricaGates\Services\MemberActivityService::completeness($user),
             'my_handle'      => \AfricaGates\Services\Social\Handles::forMember((int) $user->id),
+            // The WhatsApp form's default and limit, from the one resolver (Social\WhatsApp).
+            'wa_default'     => $tab === 'profile' ? \AfricaGates\Services\Social\WhatsApp::siteGreeting() : '',
+            'wa_max'         => \AfricaGates\Services\Social\WhatsApp::MAX_GREETING,
             'my_stats'       => $tab === 'overview' ? \AfricaGates\Services\MemberActivityService::profileStats((string) $user->email) : null,
             'my_roles'       => $this->roles($user),
             'events_led'     => \AfricaGates\Services\EventPlan\Plan::ready() ? count(\AfricaGates\Services\EventPlan\Plan::leadEvents((int) $user->id)) : 0,
@@ -1701,6 +1704,143 @@ class AccountController
         if (!$user) return $res->withHeader('Location', '/account/login')->withStatus(302);
         (new \AfricaGates\Services\AlertService())->markRead((int) $user->id);
         return $res->withHeader('Location', '/account/notifications')->withStatus(303);
+    }
+
+    // ── PRIVATE MESSAGES (Social\Messages) ───────────────────────────────────
+    //
+    // Plain forms that post, no script: a message box that needs JavaScript is missing for
+    // exactly the phones it most needs to work on. The service decides every rule; these
+    // methods only find the member, count the sends, and say what happened.
+
+    /** GET /account/messages[?box=requests] */
+    public function messagesInbox(Request $req, Response $res): Response
+    {
+        $user = $this->accounts->current();
+        if (!$user) return $res->withHeader('Location', '/account/login')->withStatus(302);
+        $box = (($req->getQueryParams()['box'] ?? '') === 'requests') ? 'requests' : 'chats';
+        $me = (int) $user->id;
+        return $this->view->render($res, 'pages/account/messages.twig', $this->railFor($user, 'activity') + [
+            'page_title' => 'Messages — Africa GATES', 'gates_page' => 'account',
+            'box' => $box,
+            'threads' => \AfricaGates\Services\Social\Messages::inbox($me, $box),
+            'counts' => \AfricaGates\Services\Social\Messages::unread($me),
+            'dm_ready' => \AfricaGates\Services\Social\Messages::ready(),
+        ]);
+    }
+
+    /** GET /account/messages/{id} */
+    public function messagesThread(Request $req, Response $res, array $args): Response
+    {
+        $user = $this->accounts->current();
+        if (!$user) return $res->withHeader('Location', '/account/login')->withStatus(302);
+        $M = \AfricaGates\Services\Social\Messages::class;
+        $me = (int) $user->id;
+        $t = $M::ready() ? $M::threadFor((int) ($args['id'] ?? 0), $me) : null;
+        if ($t === null) return $res->withHeader('Location', '/account/messages')->withStatus(302);
+        $other = $M::other($t, $me);
+        $msgs = $M::messages($t, $me);
+        $M::markRead($t, $me);
+        return $this->view->render($res, 'pages/account/message-thread.twig', $this->railFor($user, 'activity') + [
+            'page_title' => 'Messages — Africa GATES', 'gates_page' => 'account',
+            'thread_id' => (int) $t->id,
+            'with' => $M::person($other),
+            'msgs' => $msgs,
+            'is_request' => $M::isRequestFor($t, $me),
+            'i_blocked' => $M::hasBlocked($me, $other),
+            'refusal' => $M::refusal($me, $other, $t),
+            'max_len' => $M::MAX_LEN,
+        ]);
+    }
+
+    /** GET /account/messages/to/{handle} — the Message button on a profile. */
+    public function messagesTo(Request $req, Response $res, array $args): Response
+    {
+        $user = $this->accounts->current();
+        $handle = (string) ($args['handle'] ?? '');
+        if (!$user) return $res->withHeader('Location', '/account/login?next=' . rawurlencode('/account/messages/to/' . $handle))->withStatus(302);
+        $M = \AfricaGates\Services\Social\Messages::class;
+        $me = (int) $user->id;
+        $to = $M::ready() ? $M::recipientFor($handle) : 0;
+        if ($to > 0 && ($t = $M::threadBetween($me, $to)) !== null) {
+            return $res->withHeader('Location', '/account/messages/' . (int) $t->id)->withStatus(302);
+        }
+        return $this->view->render($res, 'pages/account/message-thread.twig', $this->railFor($user, 'activity') + [
+            'page_title' => 'New message — Africa GATES', 'gates_page' => 'account',
+            'thread_id' => 0, 'to_handle' => $handle,
+            'with' => $to > 0 ? $M::person($to) : ['id' => 0, 'name' => '@' . $handle, 'avatar' => '', 'handle' => null],
+            'msgs' => [], 'is_request' => false, 'i_blocked' => false,
+            'refusal' => $M::refusal($me, $to),
+            'max_len' => $M::MAX_LEN,
+        ]);
+    }
+
+    /** POST /account/messages/to/{handle} and /account/messages/{id} */
+    public function messagesSend(Request $req, Response $res, array $args): Response
+    {
+        $user = $this->accounts->current();
+        if (!$user) return $res->withHeader('Location', '/account/login')->withStatus(302);
+        $M = \AfricaGates\Services\Social\Messages::class;
+        $me = (int) $user->id;
+        $back = '/account/messages';
+        if (isset($args['handle'])) {
+            $to = $M::ready() ? $M::recipientFor((string) $args['handle']) : 0;
+            $back = '/account/messages/to/' . rawurlencode((string) $args['handle']);
+        } else {
+            $t = $M::ready() ? $M::threadFor((int) ($args['id'] ?? 0), $me) : null;
+            if ($t === null) return $res->withHeader('Location', $back)->withStatus(303);
+            $to = $M::other($t, $me);
+            $back = '/account/messages/' . (int) $t->id;
+        }
+        // Counted per ACCOUNT here, because the account is the thing that sends; the
+        // service's per-day count of new conversations is the second limit.
+        if ($this->rateLimit && !$this->rateLimit->check('dm:' . $me, 'dm_send', $M::PER_HOUR, 3600)) {
+            $_SESSION['flash_error'] = 'You have sent a lot of messages in the last hour. Try again a little later.';
+            return $res->withHeader('Location', $back)->withStatus(303);
+        }
+        $r = $M::send($me, $to, (string) (((array) $req->getParsedBody())['body'] ?? ''));
+        if (!$r['ok']) {
+            $_SESSION['flash_error'] = $r['message'];
+            return $res->withHeader('Location', $back)->withStatus(303);
+        }
+        return $res->withHeader('Location', '/account/messages/' . (int) $r['thread_id'] . '#latest')->withStatus(303);
+    }
+
+    /** POST /account/messages/{id}/{action} — accept, block, unblock, report. */
+    public function messagesAct(Request $req, Response $res, array $args): Response
+    {
+        $user = $this->accounts->current();
+        if (!$user) return $res->withHeader('Location', '/account/login')->withStatus(302);
+        $M = \AfricaGates\Services\Social\Messages::class;
+        $me = (int) $user->id;
+        $t = $M::ready() ? $M::threadFor((int) ($args['id'] ?? 0), $me) : null;
+        if ($t === null) return $res->withHeader('Location', '/account/messages')->withStatus(303);
+        $other = $M::other($t, $me);
+        switch ((string) ($args['action'] ?? '')) {
+            case 'accept':
+                $M::accept($t, $me);
+                $_SESSION['flash_notice'] = 'Accepted. It is in your chats now.';
+                break;
+            case 'block':
+                $M::block($me, $other);
+                $_SESSION['flash_notice'] = 'Blocked. They cannot message you, and this conversation is hidden.';
+                return $res->withHeader('Location', '/account/messages')->withStatus(303);
+            case 'unblock':
+                $M::unblock($me, $other);
+                $_SESSION['flash_notice'] = 'Unblocked.';
+                break;
+            case 'report':
+                $reason = (string) (((array) $req->getParsedBody())['reason'] ?? '');
+                $M::report($t, $me, $reason);
+                if ($this->otp) {
+                    try {
+                        \AfricaGates\Services\Notifier::adminAlert($this->otp, 'Private message reported',
+                            "A member reported a conversation. Review it at /admin/moderation#dm-reports\n\nReason: " . mb_substr(trim($reason), 0, 300));
+                    } catch (\Throwable) {}
+                }
+                $_SESSION['flash_notice'] = 'Reported, and blocked. A moderator will read the conversation.';
+                return $res->withHeader('Location', '/account/messages')->withStatus(303);
+        }
+        return $res->withHeader('Location', '/account/messages/' . (int) $t->id)->withStatus(303);
     }
 
     /** GET /account/points — the balance, how it is earned and spent, and its whole history. */
@@ -2230,8 +2370,28 @@ class AccountController
         }
         $b = (array) $req->getParsedBody();
         $on = !empty($b['public_profile']);
-        \Illuminate\Database\Capsule\Manager::table('gates_users')->where('id', (int) $user->id)
-            ->update(['public_profile' => $on ? 1 : 0, 'public_backed' => $on && !empty($b['public_backed']) ? 1 : 0]);
+        $row = ['public_profile' => $on ? 1 : 0, 'public_backed' => $on && !empty($b['public_backed']) ? 1 : 0];
+
+        // WhatsApp and messages (2027_06_28_member_messages). Guarded on the columns, so a
+        // database a migration behind saves the two switches it has rather than 500ing.
+        if (\AfricaGates\Support\SchemaHas::column('gates_users', 'whatsapp')) {
+            $rawWa = trim(is_string($b['whatsapp'] ?? null) ? $b['whatsapp'] : '');
+            $wa = $rawWa === '' ? null : \AfricaGates\Services\Social\WhatsApp::normalise($rawWa);
+            if ($rawWa !== '' && $wa === null) {
+                // Refused, not silently dropped: a number that vanished on save reads as saved.
+                $_SESSION['flash_error'] = 'That WhatsApp number does not look right. Include the country code, like +234 803 123 4567.';
+                return $res->withHeader('Location', '/account?tab=profile#public')->withStatus(303);
+            }
+            $greet = trim(is_string($b['whatsapp_greeting'] ?? null) ? $b['whatsapp_greeting'] : '');
+            $row += [
+                'whatsapp'          => $wa,
+                'whatsapp_greeting' => $greet === '' ? null : mb_substr($greet, 0, \AfricaGates\Services\Social\WhatsApp::MAX_GREETING),
+                // A button with no number behind it is a button that opens an error.
+                'public_whatsapp'   => $wa !== null && !empty($b['public_whatsapp']) ? 1 : 0,
+                'dm_open'           => !empty($b['dm_open']) ? 1 : 0,
+            ];
+        }
+        \Illuminate\Database\Capsule\Manager::table('gates_users')->where('id', (int) $user->id)->update($row);
         $h = $on ? \AfricaGates\Services\Social\Handles::forMember((int) $user->id) : null;
         $_SESSION['flash_ok'] = $on
             ? ($h !== null ? 'Your public profile is on, at /@' . $h . '.' : 'Your public profile is on.')

@@ -56,6 +56,17 @@
       <input type="hidden" name="_token" value="{{ csrf_token }}">
       <label class="acx-check"><input type="checkbox" name="public_profile" value="1"{% if _u.public_profile|default(0) %} checked{% endif %}> <span><b>{{ 'Turn on my public profile'|trans }}</b> {{ 'Anyone with the link can see it. It is not listed in search engines.'|trans }}</span></label>
       <label class="acx-check"><input type="checkbox" name="public_backed" value="1"{% if _u.public_backed|default(0) %} checked{% endif %}> <span><b>{{ 'Show the nominees I back'|trans }}</b> {{ 'Your votes stay private unless you tick this.'|trans }}</span></label>
+
+      {# WHATSAPP (Social\WhatsApp): the number is private; the button is a third, separate
+         yes. The greeting is what a visitor's WhatsApp opens with — theirs, or the site's,
+         which the placeholder shows so they know what blank means. #}
+      <h3 class="acx-h3" id="acc-wa-h">{{ 'WhatsApp'|trans }}</h3>
+      {{ f.text({id: 'p-wa', name: 'whatsapp', label: 'Your WhatsApp number'|trans, type: 'tel', value: _u.whatsapp|default(''), maxlength: 40, autocomplete: 'tel', inputmode: 'tel', optional: true, hint: 'Private unless you tick the box below.'|trans}, '') }}
+      {{ f.textarea({id: 'p-wa-msg', name: 'whatsapp_greeting', label: 'Message people start with'|trans, value: _u.whatsapp_greeting|default(''), rows: 2, maxlength: wa_max, optional: true, placeholder: wa_default, hint: 'Leave it empty to use: “%g%”. {name} becomes your first name.'|trans({'%g%': wa_default})}, '') }}
+      <label class="acx-check"><input type="checkbox" name="public_whatsapp" value="1"{% if _u.public_whatsapp|default(0) %} checked{% endif %}> <span><b>{{ 'Show a WhatsApp button on my profile'|trans }}</b> {{ 'People who open your profile can chat with you on WhatsApp. Your number shows in their WhatsApp once they tap it.'|trans }}</span></label>
+
+      <h3 class="acx-h3">{{ 'Messages'|trans }}</h3>
+      <label class="acx-check"><input type="checkbox" name="dm_open" value="1"{% if _u.dm_open|default(1) %} checked{% endif %}> <span><b>{{ 'Let people message me'|trans }}</b> {{ 'A first message from somebody new waits in Requests until you answer it. People you already talk to can always reply.'|trans }}</span></label>
       <button class="ag-btn ag-btn--primary ag-btn--pill" type="submit">{{ 'Save'|trans }}</button>
     </form>
   </section>

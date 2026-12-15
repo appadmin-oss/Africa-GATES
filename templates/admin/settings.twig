@@ -1831,6 +1831,18 @@
       <p class="hint">How many times a nominee may ask for an AI-written press release and posts from their own page. Each answer is checked against their recorded facts and thrown away if it states a figure or an award they do not hold; the public press page never asks a model.</p>
     </div>
   </div></div>
+  {# Member WhatsApp buttons (Services\Social\WhatsApp): the site's opening message, used
+     by every member who has not written their own. Read by WhatsApp::siteGreeting() only. #}
+  <div class="ad-card" data-sec="nominations" data-keys="whatsapp greeting message contact member profile button default" x-show="show($el)"><div class="ad-card__head"><div class="ad-card__title">WhatsApp button<small>What a visitor's WhatsApp opens with when they tap a member's button.</small></div></div><div class="ad-card__body">
+    <input type="hidden" name="whatsapp_settings" value="1">
+    <div class="ad-form">
+      <div>
+        <label for="f-whatsapp_default_greeting">Default opening message</label>
+        <textarea name="whatsapp_default_greeting" id="f-whatsapp_default_greeting" rows="2" maxlength="{{ wa_max }}" placeholder="{{ wa_fallback }}" aria-describedby="f-whatsapp_default_greeting-h">{{ wa_greeting_set }}</textarea>
+      </div>
+      <p class="hint" id="f-whatsapp_default_greeting-h">Used for every member who has not written their own. {name} becomes the member's first name. Left empty, it is “{{ wa_fallback }}”. Members turn the button on themselves; their number stays private until they do.</p>
+    </div>
+  </div></div>
   {# ── AI governance ─────────────────────────────────────────────────────────
      Spend and agreement were both unmeasurable before: nothing recorded token
      usage, and nothing recorded whether a reviewer agreed with a suggestion. #}

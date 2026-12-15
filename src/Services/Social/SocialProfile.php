@@ -377,6 +377,33 @@ final class SocialProfile
     }
 
     /** Members who hold these nominee rows through an ACTIVE claim. @return list<int> */
+    /**
+     * The member accounts that hold a page — who a Message button reaches, and whose posts
+     * and works the page shows. A nominee: its active claimants. A profile: the verified
+     * account on its own address plus the claimants of every nomination standing as it.
+     * A member: themselves. The same rules the page's `owner` flag already applies.
+     *
+     * @return list<int>
+     */
+    public static function holdersFor(string $type, int $id): array
+    {
+        if ($id < 1) return [];
+        try {
+            if ($type === 'user') return [$id];
+            if ($type === 'nominee') return array_values(array_unique(self::claimants([$id])));
+            if ($type === 'profile') {
+                $ids = array_map('intval', DB::table('gates_nominees')->where('profile_id', $id)->pluck('id')->all());
+                $out = self::claimants($ids);
+                $email = strtolower(trim((string) DB::table('gates_profiles')->where('id', $id)->value('email')));
+                if ($email !== '') {
+                    foreach (DB::table('gates_users')->whereRaw('LOWER(email) = ?', [$email])->where('email_verified', 1)->pluck('id') as $u) $out[] = (int) $u;
+                }
+                return array_values(array_unique($out));
+            }
+        } catch (\Throwable) {}
+        return [];
+    }
+
     private static function claimants(array $nomineeIds): array
     {
         if ($nomineeIds === [] || !SchemaHas::table('gates_nominee_claims')) return [];

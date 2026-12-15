@@ -66,7 +66,7 @@
     </div>
 
     <div class="hp-who">
-      <h1 class="hp-name">{{ _name }}{% if sp.verified %}<svg class="hp-tick" width="19" height="19" viewBox="0 0 20 20" role="img" aria-label="{{ sp.holder.type == 'profile' ? 'Verified profile'|trans : 'Claimed by %n%'|trans({'%n%': _name}) }}"><circle cx="10" cy="10" r="9" fill="var(--ag-green)"/><path d="M5.5 10.5 8.5 13.5 14.5 7" fill="none" stroke="var(--ag-surface)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endif %}</h1>
+      <h1 class="hp-name">{{ _name }}{% if sp.verified %}<span class="hp-tick">{% include 'partials/verified-tick.twig' with {label: sp.holder.type == 'profile' ? 'Verified profile'|trans : 'Claimed by %n%'|trans({'%n%': _name}), size: 20} only %}</span>{% endif %}</h1>
       <p class="hp-handle">@{{ sp.handle }}</p>
     </div>
 
