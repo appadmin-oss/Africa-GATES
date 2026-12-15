@@ -76,6 +76,35 @@ final class PublicController
         ]);
     }
 
+    /**
+     * The open needs as JSON, for partners who bring helpers to them (Afrovanguard's weekly
+     * newsletter). Exactly what /love-exchange/needs shows, and no more: Needs::openNeeds() is
+     * the only source, so its status rule (checked, open for help) and its column whitelist hold
+     * here too; names, phones, details, values and offerers never leave the module. While
+     * operations are closed the list is empty and says so. No query parameters: one cached shape.
+     */
+    public function needsJson(Request $req, Response $res): Response
+    {
+        $open = Operations::open();
+        $needs = [];
+        foreach ($open ? Needs::openNeeds() : [] as $n) {
+            $needs[] = [
+                'ref' => (string) $n->ref,
+                'status' => Needs::ST_CHECKED,
+                'kind' => (string) $n->kind,
+                'item' => (string) ($n->item_label ?? ''),
+                'summary' => (string) $n->summary,
+                'station' => (string) $n->station,
+                'area' => (string) ($n->area ?? ''),
+                'offers' => (int) ($n->offers ?? 0),
+                'published_at' => (string) ($n->published_at ?? ''),
+            ];
+        }
+        $res->getBody()->write((string) json_encode(['open' => $open, 'needs' => $needs], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        return $res->withHeader('Content-Type', 'application/json; charset=utf-8')->withHeader('Cache-Control', 'public, max-age=900')
+            ->withHeader('X-Robots-Tag', 'noindex');
+    }
+
     /** @param array<string,string> $args */
     public function need(Request $req, Response $res, array $args): Response
     {
