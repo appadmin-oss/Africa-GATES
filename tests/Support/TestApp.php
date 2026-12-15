@@ -19,6 +19,7 @@ final class TestApp
         $app->addRoutingMiddleware();
         $app->add(\Slim\Views\TwigMiddleware::createFromContainer($app, \Slim\Views\Twig::class));
         $app->add(new \AfricaGates\Middleware\CsrfMiddleware());
+        $app->add(new \AfricaGates\Middleware\SiteNavPostMiddleware());
         $app->addBodyParsingMiddleware();
         $err = $app->addErrorMiddleware(false, false, false);
         $err->setDefaultErrorHandler(new \AfricaGates\Handlers\ErrorHandler($app));

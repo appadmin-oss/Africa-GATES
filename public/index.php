@@ -273,6 +273,8 @@ $errMiddleware->setDefaultErrorHandler(new ErrorHandler($app));
  * Being outermost costs nothing else: the middleware only reads the finished
  * response and sets headers on it, so it cannot change what any inner layer did.
  */
+// Outside CSRF, so its 303-back is also answered to the script (SiteNavPostMiddleware).
+$app->add(new \AfricaGates\Middleware\SiteNavPostMiddleware());
 $app->add(new SecurityHeadersMiddleware());
 
 // Routes

@@ -133,8 +133,11 @@ final class SiteNavTest extends TestCase
     public function test_a_post_is_never_sent_by_script_and_the_refusals_match_the_prefetch_list(): void
     {
         $js = ChromeRender::code('public/assets/js/site-nav.js');
-        $this->assertMatchesRegularExpression("~if \(method !== 'get'\) return;~", $js, 'a vote or a payment must always be a full navigation');
-        $this->assertStringNotContainsString("method: 'POST'", $js);
+        // Since Dec 2026 a POST IS sent by script (owner: "NO reloads. FULL SPA, everywhere"),
+        // but never with a followed redirect — SiteNavPostTest holds that, and that nothing
+        // already sent is ever sent again.
+        $this->assertMatchesRegularExpression("~method: 'POST'[^;]*redirect: 'manual'~s", $js, 'a POST redirect followed by fetch could only be recovered by paying twice');
+        $this->assertStringNotContainsString("method: 'POST', body: body, credentials: 'same-origin', redirect: 'follow'", $js);
         foreach (['logout', 'account\/(login', 'claim', 'email', 'ads\/go', 'vote\/verify', 'n\/confirm', 'nominee\/start', 'admin', 'api'] as $needle) {
             $this->assertStringContainsString($needle, $js, "site-nav fetches a path whose GET does something: $needle");
         }

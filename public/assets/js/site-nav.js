@@ -22,8 +22,11 @@
    WHAT IT WILL NOT SWAP, and loads the ordinary way instead:
 
      · another origin, a file, the consoles and sign-in, anything instant-nav.twig already
-       refuses to prefetch (a GET there DOES something), and every POST — a vote, a payment,
-       a form that sends somebody to a gateway is a full navigation, always;
+       refuses to prefetch (a GET there DOES something);
+     · (a POST is swapped too since Dec 2026 — "NO reloads. FULL SPA, everywhere" — but
+       never by FOLLOWING its redirect: SiteNavPostMiddleware hands the destination back,
+       a page here is fetched and swapped, anywhere else (a payment gateway) is an ordinary
+       navigation. Nothing is ever submitted twice; see `post()` below.)
      · a page in another LAYOUT, another language, or whose shared overlays differ (Pulse
        has no Gee): the shells would not match;
      · a page with a script of its own that has not been checked to be safe to run again.
@@ -59,7 +62,7 @@
   // A tab's page is kept for a minute (owner, 3 Nov 2026: "switching tabs in a page should
   // not need to reload"): long enough to read one tab and go back to the last without a
   // request, short enough that nothing on it is older than a minute. Any POST — the only
-  // way anything here changes — is a full load, which empties this cache with the page.
+  // way anything here changes — empties this cache (post()).
   var TAB_TTL = 60000, WARM_MAX = 8;
   // The same refusals as instant-nav.twig's prefetch list: a GET here does something.
   var SKIP = /^\/(admin|judge|volunteer|lead|__|hooks|api|ads\/go|email|claim|form|account\/(login|logout|verify|reset|confirm|switch|register|forgot)|n\/confirm|nominee\/start|vote\/verify|shop\/back-in-stock\/stop|events\/[^/]+\/door)(\/|$)/;
@@ -481,12 +484,83 @@
     go(u.href, { keep: u.pathname === location.pathname, tabBar: bar, tabLink: a });
   });
 
-  // GET forms only: a search, a filter. Every POST is a full navigation, deliberately.
+  /* A POST, without a reload. The redirect is never FOLLOWED by fetch: a cross-origin one
+     (a payment gateway) would be refused after the POST had already happened, and the only
+     way left to get there would be to submit again — twice the payment. So the server
+     answers with the destination (SiteNavPostMiddleware) and this decides: here → fetch
+     and swap; elsewhere → an ordinary navigation. Whatever goes wrong AFTER the request was
+     sent, the form is never sent again: the page is fetched fresh instead, and says what
+     happened. The one exception is a refusal the server made without doing anything (403
+     with no page — the token check), where submitting natively is safe and recovers. */
+  function postOk(u) { return u.origin === location.origin && !FILE.test(u.pathname) && !/logout/.test(u.pathname); }
+  function post(f, b, action) {
+    if (f.getAttribute('data-nav-busy')) return;
+    f.setAttribute('data-nav-busy', '1');
+    var fd;
+    try { fd = new FormData(f, b); } catch (_) { fd = new FormData(f); if (b && b.name) fd.append(b.name, b.value); }
+    var enc = ((b && b.getAttribute('formenctype')) || f.getAttribute('enctype') || '').toLowerCase();
+    var body = enc === 'multipart/form-data' ? fd : new URLSearchParams(fd);
+    var done = function () { f.removeAttribute('data-nav-busy'); };
+    busy(true);
+    cache.clear();   // anything prefetched before this POST may be the page before it
+    fetch(action.href, { method: 'POST', body: body, credentials: 'same-origin', redirect: 'manual',
+                         headers: { 'Accept': 'text/html,application/xhtml+xml', 'X-Site-Nav': '1', 'X-Site-Nav-Post': '1' } })
+      .then(function (res) {
+        var to = res.headers.get('X-Site-Nav-Location');
+        if (to) {
+          done();
+          var u = new URL(to, action.href);
+          if (u.origin === location.origin && eligible(u) && !stuck) { busy(false); go(u.href, { fresh: true }); }
+          else location.assign(u.href);
+          return;
+        }
+        var type = (res.headers.get('Content-Type') || '').toLowerCase();
+        var disp = res.headers.get('Content-Disposition') || '';
+        if (/attachment/i.test(disp)) {
+          return res.blob().then(function (blob) {
+            var m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disp);
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = m ? decodeURIComponent(m[1]) : '';
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+            busy(false); done();
+          });
+        }
+        if (type.indexOf('text/html') !== -1) {
+          return res.text().then(function (html) {
+            done();
+            // The answer IS a page (a form shown again with what was wrong). It stays at
+            // this address: pushing the form's action would make a refresh a GET of a POST.
+            return apply({ url: location.href, html: html, status: res.status }, new URL(location.href), { replace: true, keep: true });
+          });
+        }
+        done(); busy(false);
+        if (res.status === 403) { nativeSubmit(f, b); return; }
+        go(location.href, { fresh: true, replace: true, keep: true });
+      })
+      .catch(function () { done(); busy(false); go(location.href, { fresh: true, replace: true, keep: true }); });
+  }
+  function nativeSubmit(f, b) {
+    f.setAttribute('data-nav', 'off');
+    if (b && b.name) { var h = document.createElement('input'); h.type = 'hidden'; h.name = b.name; h.value = b.value; f.appendChild(h); }
+    HTMLFormElement.prototype.submit.call(f);
+  }
+
+  // A search, a filter: GET, swapped. A POST: post() above.
   window.addEventListener('submit', function (e) {
     if (e.defaultPrevented) return;
     var f = e.target, b = e.submitter || null;
     if (optedOut(f) || optedOut(b)) return;
     var method = ((b && b.getAttribute('formmethod')) || f.getAttribute('method') || 'get').toLowerCase();
+    if (method === 'post') {
+      var pt = (b && b.getAttribute('formtarget')) || f.getAttribute('target');
+      if ((pt && pt !== '_self') || stuck || !window.fetch || !window.FormData) return;
+      var pa = new URL((b && b.getAttribute('formaction')) || f.getAttribute('action') || location.href, location.href);
+      if (!postOk(pa)) return;
+      e.preventDefault();
+      post(f, b, pa);
+      return;
+    }
     if (method !== 'get') return;
     var target = (b && b.getAttribute('formtarget')) || f.getAttribute('target');
     if (target && target !== '_self') return;
