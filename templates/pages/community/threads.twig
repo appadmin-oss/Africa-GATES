@@ -1,53 +1,115 @@
 {% extends "layout/gates.twig" %}
 {% block content %}
 
-{% set has_threads = (threads|default([])|length > 0) %}
-{% set rows = has_threads ? threads : [] %}
-{% set FLAGS = {'NG':'🇳🇬','GH':'🇬🇭','ZA':'🇿🇦','KE':'🇰🇪','ET':'🇪🇹','EG':'🇪🇬','MA':'🇲🇦','RW':'🇷🇼'} %}
+{% set rows = threads|default([]) %}
+{% set FLAGS = {'NG':'🇳🇬','GH':'🇬🇭','ZA':'🇿🇦','KE':'🇰🇪','ET':'🇪🇹','EG':'🇪🇬','MA':'🇲🇦','TZ':'🇹🇿','UG':'🇺🇬','CI':'🇨🇮','CM':'🇨🇲','SN':'🇸🇳','RW':'🇷🇼'} %}
+{% set active_title = '' %}
+{% for p in programmes|default([]) %}{% if p.id == active_programme %}{% set active_title = p.title %}{% endif %}{% endfor %}
 
 <section class="r26-hero" style="padding-block:clamp(2.5rem,6vw,4.25rem) clamp(1.5rem,3vw,2.5rem);text-align:center">
   <div class="aurora aurora--soft" aria-hidden="true"></div>
   <img class="r26-hero__wm" src="/assets/img/africa-watermark.svg?v={{ asset_version }}" alt="" aria-hidden="true">
   <div class="wrap">
     <div class="r26-hero__inner">
-      <p class="r26-eyebrow r26-reveal r26-d1" style="justify-content:center;display:inline-flex">Community channels</p>
+      <p class="r26-eyebrow r26-reveal r26-d1" style="justify-content:center;display:inline-flex">Community</p>
       <h1 class="r26-hl r26-reveal r26-d2" style="font-size:clamp(2.2rem,5.2vw,3.9rem)">Where the <em style="color:var(--emerald-600)">conversation</em> lives.</h1>
-      <p class="r26-sub r26-reveal r26-d3" style="margin-left:auto;margin-right:auto">Programme-specific channels, moderated for signal. Open to every verified profile.</p>
-      <div class="r26-reveal r26-d4" style="margin-top:1.5rem">
-        <a href="/community/new" class="btn btn--emerald">Start a thread</a>
+      <p class="r26-sub r26-reveal r26-d3" style="margin-left:auto;margin-right:auto">Talk about the awards, back a nominee, and meet the people on the registry. Every post is checked by a moderator.</p>
+      <div class="r26-cta r26-reveal r26-d4" style="justify-content:center">
+        <a href="/community/new{% if active_programme %}?programme={{ active_programme }}{% endif %}" class="btn btn--emerald">Start a thread</a>
+        <a href="/registry" class="btn btn--white">Find members</a>
       </div>
     </div>
   </div>
 </section>
 
-<section class="section" style="padding-top:1rem">
+<section class="section" style="padding-top:1rem" aria-labelledby="threadsHeading">
   <div class="wrap">
-    {% if rows is empty %}
-    <div class="r26-empty">
-      <img class="r26-empty__icon" src="/assets/img/africa-mark.svg?v={{ asset_version }}" alt="" aria-hidden="true">
-      <h3>No threads yet</h3>
-      <p>The community channels are open — be the first to start a conversation.</p>
-      <a href="/community/new" class="btn btn--emerald">Start a thread</a>
-    </div>
-    {% else %}
+    {% if notice %}
+    <div class="r26-note r26-note--emerald" role="status" style="margin-bottom:1.25rem">{{ notice }}</div>
+    {% endif %}
+
     <div class="r26-surface">
       <div class="r26-head">
-        <p class="r26-eyebrow">Latest</p>
-        <h2 class="r26-h2">Open <em>threads</em></h2>
+        <p class="r26-eyebrow">{{ active_title ?: 'All channels' }}</p>
+        <h2 class="r26-h2" id="threadsHeading">{% if search %}Threads matching &ldquo;{{ search }}&rdquo;{% else %}Open <em>threads</em>{% endif %}</h2>
       </div>
-      <div style="display:flex;flex-direction:column;gap:0.75rem" data-anim>
+
+      <form method="get" action="/community" class="reg-filters" role="search" aria-label="Search threads">
+        <div class="reg-filters__search">
+          <label for="threadSearch" class="sr-only">Search threads</label>
+          <input id="threadSearch" name="q" class="filter-search" type="search" value="{{ search }}" maxlength="80" placeholder="Search threads by topic, nominee or author…">
+          {% if active_programme %}<input type="hidden" name="programme" value="{{ active_programme }}">{% endif %}
+          <button class="btn btn--emerald" type="submit">Search</button>
+        </div>
+      </form>
+
+      <nav aria-label="Channels">
+        <ul class="channel-tabs">
+          <li><a class="filter-chip {% if not active_programme %}is-active{% endif %}" href="/community{% if search %}?q={{ search|url_encode }}{% endif %}" {% if not active_programme %}aria-current="page"{% endif %}>All channels</a></li>
+          {% for p in programmes|default([]) %}
+          <li><a class="filter-chip {% if p.id == active_programme %}is-active{% endif %}" href="/community?{{ {programme: p.id, q: search}|filter(v => v)|url_encode }}" {% if p.id == active_programme %}aria-current="page"{% endif %}>{{ p.title }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+
+      {% if rows is empty %}
+      <div class="r26-empty" style="margin-top:0.5rem">
+        <img class="r26-empty__icon" src="/assets/img/africa-mark.svg?v={{ asset_version }}" alt="" aria-hidden="true">
+        {% if search or active_programme %}
+        <h3>No threads here yet</h3>
+        <p>Nothing matches{% if search %} &ldquo;{{ search }}&rdquo;{% endif %}{% if active_title %} in {{ active_title }}{% endif %}. Start the conversation, or look through every channel.</p>
+        <div class="r26-cta" style="justify-content:center">
+          <a href="/community/new{% if active_programme %}?programme={{ active_programme }}{% endif %}" class="btn btn--emerald">Start a thread</a>
+          <a href="/community" class="btn btn--white">All channels</a>
+        </div>
+        {% else %}
+        <h3>No threads yet</h3>
+        <p>The channels are open. Be the first to start a conversation.</p>
+        <a href="/community/new" class="btn btn--emerald">Start a thread</a>
+        {% endif %}
+      </div>
+      {% else %}
+      <ul style="display:flex;flex-direction:column;gap:0.75rem;list-style:none;padding:0;margin:0" data-anim>
         {% for t in rows %}
-        <a href="/community/{{ t.slug }}" style="display:flex;align-items:center;gap:1rem;background:#fff;border:1px solid var(--r26-hair,rgba(16,41,44,0.08));border-radius:16px;padding:1rem 1.25rem;text-decoration:none;color:inherit">
-          <span style="font-size:1.375rem;flex:none" aria-hidden="true">{{ FLAGS[t.country_code]|default('💬') }}</span>
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600;color:var(--r26-ink,#10292c);line-height:1.3">{{ t.title }}</div>
-            <div style="font-size:0.85rem;color:var(--neutral-500,#6b7478);margin-top:0.2rem">{{ t.programme }} · {{ t.author }} · {{ t.last_at|date('d M, H:i') }}</div>
-          </div>
-          <span class="r26-chip2" style="flex:none">{{ t.replies }} replies</span>
-          <span class="r26-chip2" style="flex:none">♡ {{ t.cheers }}</span>
-        </a>
+        {% set replies_n = t.reply_count|default(0) %}
+        <li>
+          <a href="/community/{{ t.slug }}" class="thread-row">
+            <span style="font-size:1.375rem;flex:none" aria-hidden="true">{% if t.is_pinned %}📌{% else %}💬{% endif %}</span>
+            <div style="flex:1;min-width:0">
+              <div class="thread-row__title">{% if t.is_pinned %}<span class="sr-only">Pinned: </span>{% endif %}{{ t.title }}</div>
+              <div class="thread-row__meta">{{ t.programme_title ?: 'General' }} · {{ t.author_name }} · <time datetime="{{ t.last_activity|date('c') }}">{{ t.last_activity|date('d M, H:i') }}</time></div>
+            </div>
+            <span class="r26-chip2" style="flex:none">{{ replies_n }} {{ replies_n == 1 ? 'reply' : 'replies' }}</span>
+            <span class="r26-chip2" style="flex:none"><span aria-hidden="true">♡</span> {{ t.cheer_count|default(0) }}<span class="sr-only"> cheers</span></span>
+          </a>
+        </li>
         {% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+
+    {% if members|default([]) is not empty %}
+    <div class="r26-surface" style="margin-top:1.5rem" aria-labelledby="membersHeading">
+      <div class="r26-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap">
+        <div>
+          <p class="r26-eyebrow">Registry</p>
+          <h2 class="r26-h2" id="membersHeading">Meet the <em>members</em></h2>
+        </div>
+        <a href="/registry" class="btn btn--white btn--sm">Browse all members</a>
       </div>
+      <ul class="member-strip">
+        {% for m in members %}
+        <li>
+          <a href="/registry/{{ m.slug }}">
+            <span class="member-strip__avatar" {% if m.avatar_path %}style="background-image:url('{{ m.avatar_path|e('css') }}')"{% endif %} aria-hidden="true">{% if not m.avatar_path %}{{ m.display_name|slice(0,1)|upper }}{% endif %}</span>
+            <span style="min-width:0">
+              <span class="member-strip__name" style="display:block">{{ m.display_name }}</span>
+              <span class="member-strip__sub" style="display:block">{{ FLAGS[m.country_code]|default('') }} {{ m.category ?: m.country_code }}</span>
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
     </div>
     {% endif %}
   </div>

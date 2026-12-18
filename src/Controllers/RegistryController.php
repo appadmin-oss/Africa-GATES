@@ -16,10 +16,36 @@ class RegistryController {
         private readonly ?CommunityService $community = null,
         private readonly ?OtpService $mailer = null
     ){}
+    public const TIERS = ['diamond','platinum','gold','silver','bronze'];
+    public const TYPES = ['individual'=>'Individuals','business'=>'Businesses','organisation'=>'Organisations'];
+    public const SORTS = ['cpi_desc'=>'Highest CPI','recent'=>'Newest','name_asc'=>'Name A–Z'];
+    private const PER_PAGE = 24;
+
+    /** Registry directory: server-side search, filters and pagination over every approved profile. */
     public function index(Request $req,Response $res):Response {
-        $page=max(1,(int)($req->getQueryParams()['page']??1));
-        $data=$this->cache->remember("reg:p{$page}",300,fn()=>$this->profiles->paginatedList($page,18,'','','','cpi_desc','',''));
-        return $this->view->render($res,'pages/registry/index.twig',['page_title'=>'Registry — Africa GATES','meta_description'=>'Browse the Africa GATES registry — the verified record of African creatives, businesses and organisations, ranked by live Cultural Power Index scores.','gates_page'=>'registry','has_hero'=>false,'current_section'=>'projects','initial_profiles'=>json_encode($data['profiles']),'total_profiles'=>$data['total']]);
+        $qp=$req->getQueryParams();
+        $f=[
+            'q'       => mb_substr(trim((string)($qp['q']??'')),0,80),
+            'tier'    => in_array($qp['tier']??'', self::TIERS, true) ? (string)$qp['tier'] : '',
+            'type'    => isset(self::TYPES[$qp['type']??'']) ? (string)$qp['type'] : '',
+            'country' => preg_match('/^[A-Z]{2}$/', (string)($qp['country']??'')) ? (string)$qp['country'] : '',
+            'sort'    => isset(self::SORTS[$qp['sort']??'']) ? (string)$qp['sort'] : 'cpi_desc',
+        ];
+        $page=max(1,(int)($qp['page']??1));
+        $filtered = $f['q']!=='' || $f['tier']!=='' || $f['type']!=='' || $f['country']!=='' || $f['sort']!=='cpi_desc';
+        $load=fn()=>$this->profiles->paginatedList($page,self::PER_PAGE,$f['type'],$f['tier'],$f['q'],$f['sort'],'',$f['country']);
+        $data=$filtered ? $load() : $this->cache->remember("reg:v2:p{$page}",300,$load,['registry']);
+        $pages=max(1,(int)ceil($data['total']/self::PER_PAGE));
+        $countries=$this->cache->remember('reg:countries',900,fn()=>$this->profiles->countriesInUse(),['registry']);
+        return $this->view->render($res,'pages/registry/index.twig',[
+            'page_title'=>($f['q']!=='' ? 'Search: '.$f['q'].' — ' : '').'Registry — Africa GATES',
+            'meta_description'=>'Browse the Africa GATES registry — the verified record of African creatives, businesses and organisations, ranked by live Cultural Power Index scores.',
+            'meta_robots'=>$filtered||$page>1 ? 'noindex,follow' : null,
+            'gates_page'=>'registry','has_hero'=>false,'current_section'=>'projects',
+            'profiles'=>$data['profiles'],'total_profiles'=>$data['total'],
+            'page'=>min($page,$pages),'pages'=>$pages,'filters'=>$f,'is_filtered'=>$filtered,
+            'tiers'=>self::TIERS,'types'=>self::TYPES,'sorts'=>self::SORTS,'countries'=>$countries,
+        ]);
     }
     public function profile(Request $req,Response $res,array $args):Response {
         $slug=$args['slug']??''; $p=$this->cache->remember("profile:{$slug}",1800,fn()=>$this->profiles->getBySlug($slug));

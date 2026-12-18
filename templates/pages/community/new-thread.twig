@@ -15,44 +15,43 @@
 <section class="section" style="padding-top:1rem">
   <div class="wrap" style="max-width:46rem">
     <div class="r26-surface">
+      {% if error %}
+      <div class="r26-note" role="alert" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;margin-bottom:1rem">{{ error }}</div>
+      {% endif %}
       <form method="POST" action="/community/new" class="form-stack" data-anim>
         <input type="hidden" name="_token" value="{{ csrf_token }}">
         <div class="form-group">
           <label class="form-label" for="tProg">Channel</label>
           <select id="tProg" name="programme_id" class="form-select">
-            <option value="">— General —</option>
-            {% for p in channels|default([
-              {id:1, title:'Principals Awards'},
-              {id:2, title:'Incorruptible Awards'},
-              {id:3, title:'Carol Awards'},
-              {id:4, title:'Business Excellence'}
-            ]) %}
-            <option value="{{ p.id }}">{{ p.title }}</option>
+            <option value="">General</option>
+            {% for p in programmes|default([]) %}
+            <option value="{{ p.id }}" {% if p.id == selected_programme %}selected{% endif %}>{{ p.title }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="form-group">
           <label class="form-label" for="tTitle">Title</label>
-          <input id="tTitle" name="title" class="form-input" type="text" required maxlength="140" placeholder="A one-line question or claim">
+          <input id="tTitle" name="title" class="form-input" type="text" required maxlength="140" value="{{ old.title|default('') }}" placeholder="A one-line question or claim">
         </div>
         <div class="form-group">
-          <label class="form-label" for="tBody">Body</label>
-          <textarea id="tBody" name="body" class="form-textarea" rows="6" required minlength="40" placeholder="Specifics, evidence, links. The first paragraph matters."></textarea>
+          <label class="form-label" for="tBody">Your post</label>
+          <textarea id="tBody" name="body" class="form-textarea" rows="6" required minlength="40" maxlength="5000" aria-describedby="tBodyHint" placeholder="Specifics, evidence, links. The first paragraph matters.">{{ old.body|default('') }}</textarea>
+          <small id="tBodyHint" class="text-soft">At least 40 characters.</small>
         </div>
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="tName">Your name</label>
-            <input id="tName" name="author_name" class="form-input" type="text" required>
+            <input id="tName" name="author_name" class="form-input" type="text" required maxlength="80" autocomplete="name" value="{{ old.author_name|default('') }}">
           </div>
           <div class="form-group">
-            <label class="form-label" for="tEmail">Email <span class="text-soft" style="font-weight:400">(OTP)</span></label>
-            <input id="tEmail" name="author_email" class="form-input" type="email" required>
+            <label class="form-label" for="tEmail">Email <span class="text-soft" style="font-weight:400">(never shown)</span></label>
+            <input id="tEmail" name="author_email" class="form-input" type="email" required autocomplete="email" value="{{ old.author_email|default('') }}">
           </div>
         </div>
         <button class="btn btn--emerald" type="submit" style="align-self:flex-start">Publish thread</button>
       </form>
     </div>
-    <div class="r26-note r26-note--emerald" style="margin-top:1.25rem"><strong>Before you post:</strong> threads are reviewed by moderators. Specific, evidenced posts surface faster — your email is used only for one-time verification.</div>
+    <div class="r26-note r26-note--emerald" style="margin-top:1.25rem"><strong>Before you post:</strong> threads are reviewed by moderators. Specific, evidenced posts surface faster — your email is never shown publicly.</div>
   </div>
 </section>
 

@@ -12,6 +12,7 @@ use AfricaGates\Admin\Controllers\{
     AuthController as AdminAuthController,
     DashboardController as AdminDashboardController,
     ProfilesController as AdminProfilesController,
+    CommunityController as AdminCommunityController,
     NominationsController as AdminNominationsController,
     ProgrammesController as AdminProgrammesController,
     NomineesController as AdminNomineesController,
@@ -205,6 +206,8 @@ return function(App $app) {
         $a->post('/profiles/{id:[0-9]+}',         AdminProfilesController::class.':update');
         $a->post('/profiles/{id:[0-9]+}/{action}', AdminProfilesController::class.':action');
 
+        $a->get('/community',       AdminCommunityController::class.':index');
+        $a->post('/community/{kind:thread|comment}/{id:[0-9]+}/{action:approve|reject|pin|unpin}', AdminCommunityController::class.':action');
         $a->get('/nominations',     AdminNominationsController::class.':index');
         $a->get('/nominations/{id:[0-9]+}',           AdminNominationsController::class.':review');
         $a->post('/nominations/{id:[0-9]+}/{action}', AdminNominationsController::class.':action');

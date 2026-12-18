@@ -7,7 +7,6 @@ use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
 use AfricaGates\Services\{CommunityService, CacheService, OtpService, Notifier, RateLimitService};
-use Illuminate\Database\Capsule\Manager as DB;
 
 class CommunityController
 {
@@ -28,16 +27,24 @@ class CommunityController
     // ── Threads list (forum index) ──────────────────────────────
     public function threadsIndex(Request $req, Response $res): Response
     {
-        $progId = (int)($req->getQueryParams()['programme'] ?? 0);
-        $threads = $this->community->listThreads($progId ?: null, 60);
-        $progs = DB::table('gates_award_programmes')->where('is_active', 1)->orderBy('sort_order')->get()->map(fn($r) => (array)$r)->all();
+        $qp = $req->getQueryParams();
+        $progId = (int)($qp['programme'] ?? 0);
+        $search = mb_substr(trim((string)($qp['q'] ?? '')), 0, 80);
+        $channels = $this->community->channels();
+        if ($progId && !in_array($progId, array_map('intval', array_column($channels, 'id')), true)) $progId = 0;
+        $notice = $_SESSION['flash_notice'] ?? null;
+        unset($_SESSION['flash_notice']);
         return $this->view->render($res, 'pages/community/threads.twig', [
-            'page_title' => 'Programme channels — Africa GATES',
+            'page_title' => ($search !== '' ? 'Search: ' . $search . ' — ' : '') . 'Community — Africa GATES',
             'meta_description' => 'Join the Africa GATES community. Discuss award programmes, rally support for nominees and connect with the people shaping African cultural recognition.',
+            'meta_robots' => ($progId || $search !== '') ? 'noindex,follow' : null,
             'gates_page' => 'community',
-            'threads' => $threads,
-            'programmes' => $progs,
+            'threads' => $this->community->listThreads($progId ?: null, 60, $search),
+            'programmes' => $channels,
             'active_programme' => $progId,
+            'search' => $search,
+            'members' => $this->cache->remember('community:members', 600, fn() => $this->community->recentMembers(8), ['registry']),
+            'notice' => $notice,
         ]);
     }
 
@@ -63,32 +70,42 @@ class CommunityController
     // ── New thread (form) ───────────────────────────────────────
     public function threadNew(Request $req, Response $res): Response
     {
-        $progs = DB::table('gates_award_programmes')->where('is_active', 1)->orderBy('sort_order')->get()->map(fn($r) => (array)$r)->all();
+        $old = $_SESSION['flash_old'] ?? [];
+        $error = $_SESSION['flash_error'] ?? null;
+        unset($_SESSION['flash_old'], $_SESSION['flash_error']);
         return $this->view->render($res, 'pages/community/new-thread.twig', [
             'page_title' => 'Start a thread — Africa GATES',
             'meta_description' => 'Start a new thread in the Africa GATES community — open a discussion on an award programme, champion a nominee or rally the continent behind African excellence.',
             'gates_page' => 'community',
-            'programmes' => $progs,
-            'error' => $_SESSION['flash_error'] ?? null,
+            'programmes' => $this->community->channels(),
+            'selected_programme' => (int)($old['programme_id'] ?? ($req->getQueryParams()['programme'] ?? 0)),
+            'old' => $old,
+            'error' => $error,
         ]);
     }
 
     public function threadCreate(Request $req, Response $res): Response
     {
-        unset($_SESSION['flash_error']);
+        unset($_SESSION['flash_error'], $_SESSION['flash_old']);
+        if ($this->tooMany($req, 'community_thread', 5, 3600)) {
+            $_SESSION['flash_error'] = 'You are posting too fast. Please wait a little and try again.';
+            return $res->withHeader('Location', '/community/new')->withStatus(302);
+        }
         $b = (array)$req->getParsedBody();
         $ip = (string)($req->getServerParams()['REMOTE_ADDR'] ?? '');
         $r = $this->community->postThread($b, $ip);
         if (!$r['ok']) {
             $_SESSION['flash_error'] = $r['message'];
+            $_SESSION['flash_old'] = array_intersect_key($b, array_flip(['programme_id', 'title', 'body', 'author_name', 'author_email']));
             return $res->withHeader('Location', '/community/new')->withStatus(302);
         }
         $slug = $r['slug'];
         // Alert moderators about the new thread (esp. ones held for review).
         Notifier::adminAlert($this->mailer, 'New community thread (' . $r['status'] . ')',
-            "Title: " . trim((string)($b['title'] ?? '')) . "\nBy: " . trim((string)($b['author_name'] ?? '')) . "\nStatus: " . $r['status'] . "\nSlug: " . $slug);
+            "Title: " . trim((string)($b['title'] ?? '')) . "\nBy: " . trim((string)($b['author_name'] ?? '')) . "\nStatus: " . $r['status'] . "\nSlug: " . $slug
+            . ($r['status'] !== 'approved' ? "\nReview it in Admin → Community." : ''));
         if ($r['status'] !== 'approved') {
-            $_SESSION['flash_notice'] = 'Thread is queued for review.';
+            $_SESSION['flash_notice'] = 'Thanks — your thread is with a moderator and will appear here once approved.';
             return $res->withHeader('Location', '/community')->withStatus(302);
         }
         return $res->withHeader('Location', '/community/' . $slug)->withStatus(302);

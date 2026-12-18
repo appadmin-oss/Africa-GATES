@@ -8,12 +8,12 @@
   <img class="r26-hero__wm" src="/assets/img/africa-watermark.svg?v={{ asset_version }}" alt="" aria-hidden="true">
   <div class="wrap" style="position:relative;z-index:1">
     <div class="r26-reveal r26-d1" style="display:flex;gap:1.5rem;align-items:center;flex-wrap:wrap">
-      <div style="width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--kale-700),#1e4d52);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-body);font-weight:700;font-size:2.25rem;flex-shrink:0;box-shadow:var(--shadow-md)">
+      <div aria-hidden="true" style="width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,var(--kale-700),#1e4d52);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-body);font-weight:700;font-size:2.25rem;flex-shrink:0;box-shadow:var(--shadow-md)">
         {{ p.display_name|slice(0,1) }}
       </div>
       <div style="min-width:0">
         <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-bottom:0.5rem">
-          <span class="flag-chip"><span class="flag-chip__icon">{{ FLAGS[p.country_code]|default('🌍') }}</span> {{ p.country_code }}</span>
+          <span class="flag-chip"><span class="flag-chip__icon" aria-hidden="true">{{ FLAGS[p.country_code]|default('🌍') }}</span> {{ p.country_code }}</span>
           <span class="tier-badge tier-badge--{{ p.cpi_tier }}">{{ p.cpi_tier }}</span>
           {% if p.verification_tier and p.verification_tier != 'none' %}
           <span class="pill" style="background:var(--bg-light-emerald);color:var(--emerald-700)">✓ {{ p.verification_tier|capitalize }} verified</span>
@@ -94,8 +94,14 @@
       </aside>
     </div>
 
-    <div class="text-center" style="margin-top:2rem" data-anim>
+    <div style="max-width:48rem;width:100%;margin:0 auto">
+      {% include 'partials/comments.twig' with {target_type:'profile', target_id:p.id, comments:comments|default([]), cheer_count:cheer_count|default(0), heading:'Messages for ' ~ p.display_name|split(' ')|first} %}
+    </div>
+
+    <div class="r26-cta" style="margin-top:2rem;justify-content:center" data-anim>
       <a href="/registry" class="btn btn--white">← All profiles</a>
+      {% if p.country_code %}<a href="/registry?country={{ p.country_code }}" class="btn btn--white">More from {{ p.country_code }}</a>{% endif %}
+      <a href="/community" class="btn btn--white">Community</a>
     </div>
   </div>
 </section>

@@ -5,6 +5,18 @@ use Illuminate\Support\Carbon;
 use Illuminate\Database\Capsule\Manager as DB;
 
 class ProfileService {
+    /** Countries offered at registration, used to label registry filters. */
+    public const COUNTRIES = ['NG'=>'Nigeria','GH'=>'Ghana','ZA'=>'South Africa','KE'=>'Kenya','ET'=>'Ethiopia','EG'=>'Egypt','MA'=>'Morocco','TZ'=>'Tanzania','UG'=>'Uganda','CI'=>"Côte d'Ivoire",'CM'=>'Cameroon','SN'=>'Senegal','RW'=>'Rwanda','ZM'=>'Zambia','ZW'=>'Zimbabwe','BF'=>'Burkina Faso','MZ'=>'Mozambique','BW'=>'Botswana','NA'=>'Namibia','GA'=>'Gabon','TN'=>'Tunisia','DZ'=>'Algeria'];
+
+    /** Country codes that have at least one approved profile, as code => name. */
+    public function countriesInUse(): array {
+        $codes = DB::table('gates_profiles')->where('status','approved')->distinct()->orderBy('country_code')->pluck('country_code')->all();
+        $out = [];
+        foreach ($codes as $c) { $c = (string)$c; if ($c !== '') $out[$c] = self::COUNTRIES[$c] ?? $c; }
+        asort($out);
+        return $out;
+    }
+
     private const GRADS=[['#003020','#006040'],['#2a0050','#6020a0'],['#003060','#0060c0'],['#3a0060','#7a40b0'],['#002040','#004880'],['#400010','#900020'],['#3a0820','#6a1840'],['#302000','#604000'],['#001840','#003880'],['#003800','#007000']];
     private function g(int $id): array { return self::GRADS[$id%count(self::GRADS)]; }
 
@@ -14,7 +26,7 @@ class ProfileService {
         if($tier) $q->where('cpi_tier',$tier);
         if($region) $q->where('region',$region);
         if($country) $q->where('country_code',$country);
-        if($search) $q->where(fn($s)=>$s->where('display_name','LIKE',"%$search%")->orWhere('bio','LIKE',"%$search%")->orWhere('category','LIKE',"%$search%"));
+        if($search) $q->where(fn($s)=>$s->where('display_name','LIKE',"%$search%")->orWhere('bio','LIKE',"%$search%")->orWhere('category','LIKE',"%$search%")->orWhere('location_city','LIKE',"%$search%")->orWhere('tags','LIKE',"%$search%"));
         [$col,$dir]=[['cpi_desc','cpi_score','desc'],['cpi_asc','cpi_score','asc'],['recent','registered_at','desc'],['name_asc','display_name','asc']][array_search($sort,['cpi_desc','cpi_asc','recent','name_asc'])??0] ?? ['cpi_score','desc'];
         $ordArr=['cpi_desc'=>['cpi_score','desc'],'cpi_asc'=>['cpi_score','asc'],'recent'=>['registered_at','desc'],'name_asc'=>['display_name','asc']];
         [$oc,$od]=$ordArr[$sort]??['cpi_score','desc'];

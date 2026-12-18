@@ -25,7 +25,8 @@ use AfricaGates\Admin\Controllers\{
     JudgesController as AdminJudgesController,
     AdminsController as AdminAdminsController,
     SettingsController as AdminSettingsController,
-    CertificatesController as AdminCertificatesController
+    CertificatesController as AdminCertificatesController,
+    CommunityController as AdminCommunityController
 };
 
 return [
@@ -53,7 +54,7 @@ return [
             // pinned ASSET_VERSION (set at deploy) for stable far-future caching.
             'asset_version'     => (($_ENV['APP_DEBUG'] ?? 'false') === 'true')
                 ? (string) (@filemtime(__DIR__ . '/../public/assets/css/redesign-2026.css') ?: 'dev')
-                : ($_ENV['ASSET_VERSION'] ?? 'v1'),
+                : ($_ENV['ASSET_VERSION'] ?? ((string) (@filemtime(__DIR__ . '/../public/assets/css/main.css') ?: 'v1'))),
             'csrf_token'        => $_SESSION['csrf_token'] ?? '',
             'current_section'   => 'projects',
             'has_hero'          => false,
@@ -172,6 +173,7 @@ return [
     AdminNominationsController::class  => fn(ContainerInterface $c)=>new AdminNominationsController($c->get(Twig::class), $c->get(AuditService::class), $c->get(OtpService::class)),
     AdminProgrammesController::class   => fn(ContainerInterface $c)=>new AdminProgrammesController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CertificateService::class), $c->get(OtpService::class)),
     AdminNomineesController::class     => fn(ContainerInterface $c)=>new AdminNomineesController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CertificateService::class)),
+    AdminCommunityController::class    => fn(ContainerInterface $c)=>new AdminCommunityController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CommunityService::class)),
     AdminCertificatesController::class => fn(ContainerInterface $c)=>new AdminCertificatesController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CertificateService::class), $c->get(CertificateRenderer::class), $c->get(SettingsService::class), $c->get(UploadService::class), $c->get(OtpService::class)),
     CertificateController::class => fn(ContainerInterface $c)=>new CertificateController($c->get(Twig::class), $c->get(CertificateService::class), $c->get(CertificateRenderer::class), $c->get(RateLimitService::class)),
     AdminLegacyController::class       => fn(ContainerInterface $c)=>new AdminLegacyController($c->get(Twig::class), $c->get(AuditService::class), $c->get(UploadService::class)),

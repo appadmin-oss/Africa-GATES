@@ -1,0 +1,80 @@
+{% extends "admin/layout.twig" %}
+{% block topbar_eyebrow %}<small>Moderation</small>{% endblock %}
+{% block topbar_title %}Community{% endblock %}
+
+{% macro act(kind, id, action, label, status, style, confirm) %}
+<form method="post" action="/admin/community/{{ kind }}/{{ id }}/{{ action }}" style="display:inline">
+  <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="back" value="{{ status }}">
+  <button class="ad-btn ad-btn--sm {{ style }}" type="submit" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>{{ label }}</button>
+</form>
+{% endmacro %}
+{% import _self as m %}
+
+{% block content %}
+<div class="ad-filters">
+  <p style="margin:0;font-size:13px;color:var(--ad-text-soft);max-width:560px">Posts the spam filter is unsure about wait here as <strong>Held</strong> until you approve or reject them. Approved posts appear on the site straight away.</p>
+  <div style="margin-left:auto;display:flex;gap:6px">
+    <a class="ad-tab {% if status == 'quarantined' %}is-active{% endif %}" href="/admin/community?status=quarantined">Held <span class="n">{{ counts.quarantined }}</span></a>
+    <a class="ad-tab {% if status == 'approved' %}is-active{% endif %}" href="/admin/community?status=approved">Approved <span class="n">{{ counts.approved }}</span></a>
+    <a class="ad-tab {% if status == 'rejected' %}is-active{% endif %}" href="/admin/community?status=rejected">Rejected <span class="n">{{ counts.rejected }}</span></a>
+  </div>
+</div>
+
+<div class="ad-card" style="margin-bottom:18px">
+  <div class="ad-card__head"><h3 style="margin:0;font-size:15px">Threads</h3></div>
+  <div class="ad-table-wrap"><table class="ad-table">
+    <thead><tr><th>Thread</th><th>Channel</th><th>By</th><th>When</th><th class="col-actions">Actions</th></tr></thead>
+    <tbody>
+      {% for t in threads %}
+      <tr>
+        <td>
+          <strong>{% if t.is_pinned %}📌 {% endif %}{{ t.title }}</strong>
+          <div style="font-size:12.5px;color:var(--ad-text-soft);max-width:520px;white-space:pre-wrap">{{ t.body|length > 280 ? t.body|slice(0,280) ~ '…' : t.body }}</div>
+          {% if status == 'approved' %}<a href="/community/{{ t.slug }}" target="_blank" rel="noopener" style="font-size:12px">View on site ↗</a>{% endif %}
+        </td>
+        <td>{{ t.programme_title|default('General') }}</td>
+        <td>{{ t.author_name }}</td>
+        <td style="font-size:12px;color:var(--ad-text-soft);font-family:'Space Mono',monospace">{{ t.created_at|slice(0,16) }}</td>
+        <td class="col-actions">
+          {% if status != 'approved' %}{{ m.act('thread', t.id, 'approve', 'Approve', status, 'ad-btn--primary', '') }}{% endif %}
+          {% if status != 'rejected' %}{{ m.act('thread', t.id, 'reject', 'Reject', status, 'ad-btn--danger', 'Reject this thread? It will disappear from the site.') }}{% endif %}
+          {% if status == 'approved' %}{{ m.act('thread', t.id, t.is_pinned ? 'unpin' : 'pin', t.is_pinned ? 'Unpin' : 'Pin', status, '', '') }}{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;color:var(--ad-text-mute);padding:24px">No threads here.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="ad-card">
+  <div class="ad-card__head"><h3 style="margin:0;font-size:15px">Comments &amp; replies</h3></div>
+  <div class="ad-table-wrap"><table class="ad-table">
+    <thead><tr><th>Message</th><th>On</th><th>By</th><th>When</th><th class="col-actions">Actions</th></tr></thead>
+    <tbody>
+      {% for c in comments %}
+      <tr>
+        <td>
+          <div style="font-size:13px;max-width:520px;white-space:pre-wrap">{{ c.body }}</div>
+          {% if c.ai_reason and status == 'quarantined' %}<div style="font-size:11.5px;color:var(--ad-text-mute);margin-top:4px">Held because: {{ c.ai_reason }}</div>{% endif %}
+        </td>
+        <td style="font-size:12.5px">
+          {% if c.target_type == 'thread' %}Thread: {% if c.thread_slug %}<a href="/community/{{ c.thread_slug }}" target="_blank" rel="noopener">{{ c.thread_title }}</a>{% else %}#{{ c.target_id }}{% endif %}
+          {% elseif c.target_type == 'profile' %}Profile: {% if c.profile_slug %}<a href="/registry/{{ c.profile_slug }}" target="_blank" rel="noopener">{{ c.profile_name }}</a>{% else %}#{{ c.target_id }}{% endif %}
+          {% else %}{{ c.target_type|capitalize }} #{{ c.target_id }}{% endif %}
+        </td>
+        <td>{{ c.author_name }}</td>
+        <td style="font-size:12px;color:var(--ad-text-soft);font-family:'Space Mono',monospace">{{ c.created_at|slice(0,16) }}</td>
+        <td class="col-actions">
+          {% if status != 'approved' %}{{ m.act('comment', c.id, 'approve', 'Approve', status, 'ad-btn--primary', '') }}{% endif %}
+          {% if status != 'rejected' %}{{ m.act('comment', c.id, 'reject', 'Reject', status, 'ad-btn--danger', 'Reject this message? It will disappear from the site.') }}{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;color:var(--ad-text-mute);padding:24px">No messages here.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}
