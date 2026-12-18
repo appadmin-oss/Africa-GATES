@@ -1,6 +1,6 @@
 .env
 vendor/
-var/cache/twig/*.php
+var/cache/twig/
 var/data/
 public/assets/vendor/*.map
 var/logs/
