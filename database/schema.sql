@@ -368,3 +368,33 @@ CREATE TABLE IF NOT EXISTS gates_posts (
   PRIMARY KEY (id),
   UNIQUE KEY uq_posts_slug (slug)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Certificates (participation / nomination / award). One active row per
+-- recipient per cycle; superseded or withdrawn rows are kept with revoked_at
+-- so a printed code still resolves to an honest "revoked" verdict.
+CREATE TABLE IF NOT EXISTS gates_certificates (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  code VARCHAR(32) NOT NULL,
+  cycle_id BIGINT UNSIGNED NOT NULL,
+  nominee_id BIGINT UNSIGNED DEFAULT NULL,
+  nomination_id BIGINT UNSIGNED DEFAULT NULL,
+  tier ENUM('winner','runner_up','shortlisted','participation') NOT NULL,
+  recipient_name VARCHAR(200) NOT NULL,
+  recipient_email VARCHAR(191) DEFAULT NULL,
+  category_title VARCHAR(200) DEFAULT NULL,
+  programme_title VARCHAR(200) NOT NULL,
+  cycle_year SMALLINT UNSIGNED NOT NULL,
+  edition_label VARCHAR(120) DEFAULT NULL,
+  issued_by VARCHAR(60) NOT NULL DEFAULT 'system',
+  issued_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  email_status ENUM('pending','sent','failed','no_email') NOT NULL DEFAULT 'pending',
+  email_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  emailed_at DATETIME DEFAULT NULL,
+  last_error VARCHAR(500) DEFAULT NULL,
+  download_count INT UNSIGNED NOT NULL DEFAULT 0,
+  revoked_at DATETIME DEFAULT NULL,
+  revoked_reason VARCHAR(200) DEFAULT NULL,
+  PRIMARY KEY (id), UNIQUE KEY uq_cert_code (code),
+  KEY idx_cert_cycle (cycle_id), KEY idx_cert_nominee (nominee_id),
+  KEY idx_cert_nomination (nomination_id), KEY idx_cert_email (email_status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -2,8 +2,8 @@
 declare(strict_types=1);
 use Psr\Container\ContainerInterface;
 use Slim\Views\Twig;
-use AfricaGates\Services\{CacheService,ProfileService,AwardService,LegacyService,OpportunityService,OtpService,VoteService,BonusVoteService,RateLimitService,SpamService,CommunityService,GoogleSheetsService,TurnstileService,StatsService,FraudService,EventService,MilestoneService,PaymentService};
-use AfricaGates\Controllers\{HomeController,ApiController,RegistryController,AwardsController,LeaderboardController,LegacyController,OpportunityController,NominationController,PartnerController,VoteController,CommunityController,EventsController,BlogController,PaymentController};
+use AfricaGates\Services\{CacheService,ProfileService,AwardService,LegacyService,OpportunityService,OtpService,VoteService,BonusVoteService,RateLimitService,SpamService,CommunityService,GoogleSheetsService,TurnstileService,StatsService,FraudService,EventService,MilestoneService,PaymentService,CertificateService,CertificateRenderer};
+use AfricaGates\Controllers\{HomeController,ApiController,RegistryController,AwardsController,LeaderboardController,LegacyController,OpportunityController,NominationController,PartnerController,VoteController,CommunityController,EventsController,BlogController,PaymentController,CertificateController};
 use AfricaGates\Judge\Services\JudgeService;
 use AfricaGates\Judge\Controllers\{
     AuthController as JudgeAuthController,
@@ -24,7 +24,8 @@ use AfricaGates\Admin\Controllers\{
     PartnersController as AdminPartnersController,
     JudgesController as AdminJudgesController,
     AdminsController as AdminAdminsController,
-    SettingsController as AdminSettingsController
+    SettingsController as AdminSettingsController,
+    CertificatesController as AdminCertificatesController
 };
 
 return [
@@ -123,6 +124,8 @@ return [
     ),
     CommunityService::class     => fn(ContainerInterface $c)=>new CommunityService($c->get(SpamService::class)),
     JudgeService::class         => fn()=>new JudgeService(),
+    CertificateService::class   => fn()=>new CertificateService(),
+    CertificateRenderer::class  => fn()=>new CertificateRenderer(),
     GoogleSheetsService::class  => fn(ContainerInterface $c)=>new GoogleSheetsService(
         (string)($_ENV['GAS_URL'] ?? ''),
         $c->has(\AfricaGates\Admin\Services\LogService::class) ? $c->get(\AfricaGates\Admin\Services\LogService::class) : null
@@ -167,8 +170,10 @@ return [
     AdminDashboardController::class    => fn(ContainerInterface $c)=>new AdminDashboardController($c->get(Twig::class), $c->get(AuditService::class)),
     AdminProfilesController::class     => fn(ContainerInterface $c)=>new AdminProfilesController($c->get(Twig::class), $c->get(AuditService::class)),
     AdminNominationsController::class  => fn(ContainerInterface $c)=>new AdminNominationsController($c->get(Twig::class), $c->get(AuditService::class), $c->get(OtpService::class)),
-    AdminProgrammesController::class   => fn(ContainerInterface $c)=>new AdminProgrammesController($c->get(Twig::class), $c->get(AuditService::class)),
-    AdminNomineesController::class     => fn(ContainerInterface $c)=>new AdminNomineesController($c->get(Twig::class), $c->get(AuditService::class)),
+    AdminProgrammesController::class   => fn(ContainerInterface $c)=>new AdminProgrammesController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CertificateService::class), $c->get(OtpService::class)),
+    AdminNomineesController::class     => fn(ContainerInterface $c)=>new AdminNomineesController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CertificateService::class)),
+    AdminCertificatesController::class => fn(ContainerInterface $c)=>new AdminCertificatesController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CertificateService::class), $c->get(CertificateRenderer::class), $c->get(SettingsService::class), $c->get(UploadService::class), $c->get(OtpService::class)),
+    CertificateController::class => fn(ContainerInterface $c)=>new CertificateController($c->get(Twig::class), $c->get(CertificateService::class), $c->get(CertificateRenderer::class), $c->get(RateLimitService::class)),
     AdminLegacyController::class       => fn(ContainerInterface $c)=>new AdminLegacyController($c->get(Twig::class), $c->get(AuditService::class), $c->get(UploadService::class)),
     AdminOpportunitiesController::class=> fn(ContainerInterface $c)=>new AdminOpportunitiesController($c->get(Twig::class), $c->get(AuditService::class)),
     AdminEventsController::class       => fn(ContainerInterface $c)=>new AdminEventsController($c->get(Twig::class), $c->get(AuditService::class), $c->get(CacheService::class)),

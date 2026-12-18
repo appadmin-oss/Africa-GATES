@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace AfricaGates\Console\Commands;
 
 use AfricaGates\Console\CronLog;
+use AfricaGates\Services\CertificateService;
+use AfricaGates\Services\OtpService;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Support\Carbon;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -88,17 +90,47 @@ class CycleAdvanceCommand extends Command
                 }
                 $changed++;
             }
+            // Certificates: every shortlisted nominee of a released cycle gets one
+            // (idempotent, so this also picks up result changes), then a batch of
+            // queued certificate emails goes out.
+            $certNote = $dry ? '' : $this->issueCertificates($io);
+
             // Invalidate the cached active-programmes view so the change shows immediately.
             if ($changed > 0 && !$dry) {
                 try { DB::table('gates_cache')->where('cache_key', 'like', 'awards:%')->delete(); } catch (\Throwable $e) {}
                 try { DB::table('gates_cache')->where('cache_key', 'like', '%leaderboard%')->delete(); } catch (\Throwable $e) {}
             }
             return ['message' => ($dry ? '[dry-run] ' : '') . "checked $checked, advanced $changed cycle(s)"
-                . ($promoted ? ", promoted $promoted winner(s)" : '')];
+                . ($promoted ? ", promoted $promoted winner(s)" : '') . $certNote];
         });
 
         $io->success(($dry ? '[dry-run] ' : '') . $result['message']);
         return Command::SUCCESS;
+    }
+
+    /**
+     * Issue/refresh certificates for every cycle in 'results' and send up to
+     * 50 queued certificate emails. Never lets a certificate problem fail
+     * the cycle transitions above.
+     */
+    private function issueCertificates(SymfonyStyle $io): string
+    {
+        try {
+            $svc = new CertificateService();
+            $issued = 0;
+            foreach (DB::table('gates_award_cycles')->where('status', 'results')->pluck('id') as $cid) {
+                $r = $svc->issueForCycle((int) $cid, 'system:cycles:advance');
+                $issued += $r['issued'] + $r['reissued'];
+                if ($r['issued'] || $r['reissued'] || $r['revoked']) {
+                    $io->writeln(sprintf('  cycle #%d certificates: %d issued, %d re-issued, %d withdrawn', $cid, $r['issued'], $r['reissued'], $r['revoked']));
+                }
+            }
+            $sent = $svc->sendPending(OtpService::fromEnv(), 50);
+            return ($issued ? ", issued $issued certificate(s)" : '') . ($sent['sent'] ? ", emailed {$sent['sent']}" : '');
+        } catch (\Throwable $e) {
+            $io->warning('Certificates: ' . $e->getMessage());
+            return ', certificates failed (see output)';
+        }
     }
 
     /**

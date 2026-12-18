@@ -1,0 +1,10 @@
+Fonts used to render certificate PDFs (dompdf). All are licensed under the
+SIL Open Font License 1.1 — https://openfontlicense.org
+
+- DM Sans (Colophon Foundry / Google): headings and body. latin, latin-ext,
+  vietnamese subsets, which cover Yoruba/Igbo dot-below letters such as ẹ ọ ṣ.
+- JetBrains Mono (JetBrains): date, credential ID and small labels.
+- Mrs Saint Delafield (Sudtipos): the script signature drawn when a signatory
+  has not uploaded a signature image.
+
+Fetched from Google Fonts.

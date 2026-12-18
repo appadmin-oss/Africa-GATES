@@ -8,12 +8,14 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
 use Illuminate\Database\Capsule\Manager as DB;
 use AfricaGates\Admin\Services\AuditService;
+use AfricaGates\Services\CertificateService;
 
 class NomineesController
 {
     public function __construct(
         private readonly Twig $view,
         private readonly AuditService $audit,
+        private readonly ?CertificateService $certs = null,
     ) {}
 
     public function index(Request $req, Response $res): Response
@@ -56,6 +58,11 @@ class NomineesController
         DB::table('gates_nominees')->where('id', $id)->update(['status' => $map[$action]]);
         $this->audit->record((int)$_SESSION['admin_id'], "nominee.$action", 'nominee', $id);
         $_SESSION['flash_ok'] = 'Nominee updated.';
+        // Keep an existing certificate in step with the new result (re-issue on
+        // a tier change, withdraw if no longer shortlisted).
+        $sync = $this->certs?->syncNominee($id, 'admin:' . (int)$_SESSION['admin_id']);
+        if (in_array($sync, ['issued', 'reissued'], true)) $_SESSION['flash_ok'] .= ' Certificate updated to match.';
+        if ($sync === 'revoked') $_SESSION['flash_ok'] .= ' Their certificate was withdrawn.';
         $back = $req->getServerParams()['HTTP_REFERER'] ?? '/admin/nominees';
         return $res->withHeader('Location', $back)->withStatus(302);
     }
@@ -94,6 +101,7 @@ class NomineesController
     public function delete(Request $req, Response $res, array $args): Response
     {
         $id = (int)$args['id'];
+        $this->certs?->revokeForNominee($id, 'Nominee removed');
         DB::table('gates_nominees')->where('id', $id)->delete();
         $this->audit->record((int)$_SESSION['admin_id'], 'nominee.delete', 'nominee', $id);
         $_SESSION['flash_ok'] = 'Nominee deleted.';

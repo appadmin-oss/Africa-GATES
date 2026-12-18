@@ -33,6 +33,19 @@ class OtpService
     ══════════════════════════════════════════════════════════ */
 
     /** True when real (non-placeholder) SMTP credentials are configured. */
+    /** A mailer configured from SMTP_* / MAIL_FROM_* env vars (console commands have no container). */
+    public static function fromEnv(?LoggerInterface $log = null): self
+    {
+        return new self([
+            'host'         => $_ENV['SMTP_HOST'] ?? 'smtp-relay.brevo.com',
+            'port'         => (int) ($_ENV['SMTP_PORT'] ?? 587),
+            'username'     => $_ENV['SMTP_USER'] ?? '',
+            'password'     => $_ENV['SMTP_PASS'] ?? '',
+            'from_address' => $_ENV['MAIL_FROM_ADDRESS'] ?? 'noreply@afrovanguard.org.ng',
+            'from_name'    => $_ENV['MAIL_FROM_NAME'] ?? 'Africa GATES',
+        ], $log);
+    }
+
     public function smtpConfigured(): bool
     {
         $u = (string)($this->smtp['username'] ?? '');

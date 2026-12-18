@@ -478,3 +478,32 @@ CREATE TABLE IF NOT EXISTS gates_rule_sets (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(scope, scope_id)
 );
+
+-- Certificates (participation / nomination / award). See schema.sql.
+CREATE TABLE IF NOT EXISTS gates_certificates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  cycle_id INTEGER NOT NULL,
+  nominee_id INTEGER,
+  nomination_id INTEGER,
+  tier TEXT NOT NULL CHECK(tier IN ('winner','runner_up','shortlisted','participation')),
+  recipient_name TEXT NOT NULL,
+  recipient_email TEXT,
+  category_title TEXT,
+  programme_title TEXT NOT NULL,
+  cycle_year INTEGER NOT NULL,
+  edition_label TEXT,
+  issued_by TEXT NOT NULL DEFAULT 'system',
+  issued_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  email_status TEXT NOT NULL DEFAULT 'pending' CHECK(email_status IN ('pending','sent','failed','no_email')),
+  email_attempts INTEGER NOT NULL DEFAULT 0,
+  emailed_at TEXT,
+  last_error TEXT,
+  download_count INTEGER NOT NULL DEFAULT 0,
+  revoked_at TEXT,
+  revoked_reason TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_cert_cycle ON gates_certificates(cycle_id);
+CREATE INDEX IF NOT EXISTS idx_cert_nominee ON gates_certificates(nominee_id);
+CREATE INDEX IF NOT EXISTS idx_cert_nomination ON gates_certificates(nomination_id);
+CREATE INDEX IF NOT EXISTS idx_cert_email ON gates_certificates(email_status);

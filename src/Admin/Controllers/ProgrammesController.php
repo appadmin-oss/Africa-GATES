@@ -9,12 +9,16 @@ use Slim\Views\Twig;
 use Illuminate\Database\Capsule\Manager as DB;
 use Illuminate\Support\Carbon;
 use AfricaGates\Admin\Services\AuditService;
+use AfricaGates\Services\CertificateService;
+use AfricaGates\Services\OtpService;
 
 class ProgrammesController
 {
     public function __construct(
         private readonly Twig $view,
         private readonly AuditService $audit,
+        private readonly ?CertificateService $certs = null,
+        private readonly ?OtpService $mailer = null,
     ) {}
 
     public function index(Request $req, Response $res): Response
@@ -115,6 +119,20 @@ class ProgrammesController
         }
         $this->audit->record((int)$_SESSION['admin_id'], 'cycle.save', 'cycle', $cid);
         $_SESSION['flash_ok'] = 'Cycle saved.';
+        // Releasing results issues every shortlisted nominee's certificate and
+        // starts emailing them (the hourly cron sends the rest).
+        if ($this->certs && in_array($data['status'], CertificateService::RELEASED_STATUSES, true)) {
+            try {
+                $r = $this->certs->issueForCycle($cid, 'admin:' . (int)$_SESSION['admin_id']);
+                $sent = $this->certs->sendPending($this->mailer, 25);
+                if ($r['issued'] || $r['reissued']) {
+                    $_SESSION['flash_ok'] .= sprintf(' %d certificate(s) issued%s.', $r['issued'] + $r['reissued'],
+                        $sent['sent'] ? ", {$sent['sent']} emailed so far" : '');
+                }
+            } catch (\Throwable $e) {
+                $_SESSION['flash_error'] = 'Cycle saved, but certificates could not be issued: ' . $e->getMessage();
+            }
+        }
         return $res->withHeader('Location', "/admin/programmes/$programmeId/cycle")->withStatus(302);
     }
 

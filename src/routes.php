@@ -2,7 +2,7 @@
 declare(strict_types=1);
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
-use AfricaGates\Controllers\{HomeController,ApiController,RegistryController,AwardsController,LeaderboardController,LegacyController,OpportunityController,NominationController,PartnerController,VoteController,CommunityController,EventsController,BlogController,PaymentController};
+use AfricaGates\Controllers\{HomeController,ApiController,RegistryController,AwardsController,LeaderboardController,LegacyController,OpportunityController,NominationController,PartnerController,VoteController,CommunityController,EventsController,BlogController,PaymentController,CertificateController};
 use AfricaGates\Judge\Controllers\{
     AuthController as JudgeAuthController,
     BallotController as JudgeBallotController
@@ -22,7 +22,8 @@ use AfricaGates\Admin\Controllers\{
     PartnersController as AdminPartnersController,
     JudgesController as AdminJudgesController,
     AdminsController as AdminAdminsController,
-    SettingsController as AdminSettingsController
+    SettingsController as AdminSettingsController,
+    CertificatesController as AdminCertificatesController
 };
 use AfricaGates\Admin\Middleware\AdminAuthMiddleware;
 use AfricaGates\Admin\Middleware\RoleMiddleware;
@@ -45,6 +46,10 @@ return function(App $app) {
         $tv = fn($req) => $twig;
         $g->get('[/]',            HomeController::class.':index');
         $g->get('/awards',        AwardsController::class.':index');
+        // Certificate verification + recipient download (see docs/CERTIFICATES.md)
+        $g->get('/certificate',                                  CertificateController::class.':lookup');
+        $g->get('/certificate/{code:[A-Za-z0-9-]{10,24}}',       CertificateController::class.':verify');
+        $g->get('/certificate/{code:[A-Za-z0-9-]{10,24}}/pdf',   CertificateController::class.':pdf');
         $g->get('/awards/{p}',    AwardsController::class.':programme');
         $g->get('/leaderboard',   LeaderboardController::class.':index');
         $g->get('/registry',      RegistryController::class.':index');
@@ -218,6 +223,19 @@ return function(App $app) {
         $a->post('/nominees/{id:[0-9]+}/link',     AdminNomineesController::class.':link');
         $a->post('/nominees/{id:[0-9]+}/delete',   AdminNomineesController::class.':delete');
         $a->post('/nominees/{id:[0-9]+}/{action}', AdminNomineesController::class.':action');
+
+        // Certificates: any admin may view and download; changes are superadmin-only.
+        $a->get('/certificates',                          AdminCertificatesController::class.':index');
+        $a->get('/certificates/preview',                  AdminCertificatesController::class.':preview');
+        $a->get('/certificates/{id:[0-9]+}/pdf',          AdminCertificatesController::class.':pdf');
+        $a->get('/certificates/nominee/{id:[0-9]+}/pdf',  AdminCertificatesController::class.':nomineePdf');
+        $a->get('/certificates/cycle/{cycleId:[0-9]+}/zip', AdminCertificatesController::class.':zip');
+        $a->group('/certificates', function (RouteCollectorProxy $s) {
+            $s->post('/cycle/{cycleId:[0-9]+}/issue',     AdminCertificatesController::class.':issue');
+            $s->post('/cycle/{cycleId:[0-9]+}/send',      AdminCertificatesController::class.':sendPending');
+            $s->post('/signatories',                      AdminCertificatesController::class.':saveSignatories');
+            $s->post('/{id:[0-9]+}/{action:resend|revoke|restore|email}', AdminCertificatesController::class.':action');
+        })->add(new RoleMiddleware('superadmin'));
 
         $a->get('/legacy',                       AdminLegacyController::class.':index');
         $a->get('/legacy/new',                   AdminLegacyController::class.':form');

@@ -1,0 +1,84 @@
+{% extends "layout/gates.twig" %}
+{% block content %}
+{% set tier_desc = {
+  'winner':        'Awarded to the top-ranked nominee in a category, decided by the Cultural Power Index: 45% verified community vote and 55% independent expert judging.',
+  'runner_up':     'Awarded to the second-ranked nominee in a category under the same Cultural Power Index methodology.',
+  'shortlisted':   'Awarded to every nominee approved onto the public shortlist after moderation, and who went forward to the community vote and expert judging.',
+  'participation': 'Given to people nominated by the community who were not shortlisted, in appreciation of the work that inspired the nomination.'
+} %}
+
+<section class="r26-hero" style="padding-block:clamp(2.5rem,6vw,4rem) clamp(1.25rem,3vw,2rem);text-align:center">
+  <img class="r26-hero__wm" src="/assets/img/africa-watermark.svg?v={{ asset_version }}" alt="" aria-hidden="true">
+  <div class="wrap">
+    <div class="r26-hero__inner">
+      <p class="r26-eyebrow" style="justify-content:center;display:inline-flex">Certificate verification</p>
+      <h1 class="r26-hl" style="font-size:clamp(2rem,4.6vw,3.4rem)">Is this certificate <em style="color:var(--emerald-600)">genuine?</em></h1>
+      <p class="r26-sub" style="margin-left:auto;margin-right:auto">Every Africa GATES certificate carries a unique number and a QR code that leads here.</p>
+    </div>
+  </div>
+</section>
+
+<article class="wrap" style="max-width:760px;padding-bottom:4rem">
+
+  {% if cert %}
+    {% set valid = cert.revoked_at is empty %}
+    <div style="border:1px solid {{ valid ? '#b6f0d0' : '#f4cbcb' }};background:{{ valid ? '#f3faf3' : '#fef2f2' }};border-radius:16px;padding:1.5rem 1.75rem;margin-bottom:1.5rem">
+      <p style="margin:0 0 .35rem;font-weight:700;font-size:1.15rem;color:{{ valid ? '#056b3b' : '#b91c1c' }}">
+        {{ valid ? '✓ Valid certificate' : '✕ This certificate has been revoked' }}
+      </p>
+      <p style="margin:0;color:var(--neutral-600,#4a5256)">
+        {% if valid %}
+          This certificate was issued by Africa GATES and is on record.
+        {% else %}
+          It is no longer valid{% if cert.revoked_reason %} ({{ cert.revoked_reason }}){% endif %}. If you were sent this certificate, ask the holder for their current one.
+        {% endif %}
+      </p>
+    </div>
+
+    <dl style="display:grid;grid-template-columns:minmax(130px,auto) 1fr;gap:.6rem 1.5rem;margin:0 0 1.5rem;font-size:1rem">
+      <dt style="color:var(--neutral-500,#6b7280)">Awarded to</dt>       <dd style="margin:0;font-weight:700">{{ cert.recipient_name }}</dd>
+      <dt style="color:var(--neutral-500,#6b7280)">Certificate</dt>      <dd style="margin:0">{{ meta.title }} — {{ meta.label }}</dd>
+      {% if cert.category_title %}
+      <dt style="color:var(--neutral-500,#6b7280)">Category</dt>         <dd style="margin:0">{{ cert.category_title }}</dd>
+      {% endif %}
+      <dt style="color:var(--neutral-500,#6b7280)">Programme</dt>        <dd style="margin:0">{{ cert.edition_label ?: cert.programme_title }} · {{ cert.cycle_year }}</dd>
+      <dt style="color:var(--neutral-500,#6b7280)">Issued</dt>           <dd style="margin:0">{{ cert.issued_at|date('j F Y') }}</dd>
+      <dt style="color:var(--neutral-500,#6b7280)">Certificate No.</dt>  <dd style="margin:0;font-family:var(--font-mono,monospace)">{{ cert.code }}</dd>
+      <dt style="color:var(--neutral-500,#6b7280)">Issuer</dt>           <dd style="margin:0">Africa GATES — an Afrovanguard initiative</dd>
+    </dl>
+
+    <p style="color:var(--neutral-600,#4a5256);font-size:.95rem;line-height:1.6;margin:0 0 1.5rem"><strong>What this certificate means:</strong> {{ tier_desc[cert.tier] }} <a href="/integrity">How results are decided →</a></p>
+
+    {% if valid %}
+      <p><a class="btn btn--emerald" href="/certificate/{{ cert.code|url_encode }}/pdf" rel="nofollow">Download certificate (PDF)</a></p>
+    {% endif %}
+  {% else %}
+    {% if error == 'notfound' %}
+      <div style="border:1px solid #f4cbcb;background:#fef2f2;border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+        <p style="margin:0;font-weight:700;color:#b91c1c">No certificate found with number “{{ typed }}”.</p>
+        <p style="margin:.35rem 0 0;color:var(--neutral-600,#4a5256)">Check the number on the certificate (format AG-YYYY-XXXX-XXXX). A certificate that is not on record is not genuine.</p>
+      </div>
+    {% elseif error == 'invalid' %}
+      <div style="border:1px solid #f6deaa;background:#fef6dd;border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+        <p style="margin:0;color:#84610b">That does not look like a certificate number. The format is <strong>AG-YYYY-XXXX-XXXX</strong>.</p>
+      </div>
+    {% elseif error == 'held' %}
+      <div style="border:1px solid #cfe3cf;background:#f1f8f1;border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+        <p style="margin:0;font-weight:700;color:#10292C">Certificate {{ typed }} is on record.</p>
+        <p style="margin:.35rem 0 0;color:var(--neutral-600,#4a5256)">Its details become verifiable here once this cycle's results are officially announced.</p>
+      </div>
+    {% elseif error == 'limited' %}
+      <div style="border:1px solid #f6deaa;background:#fef6dd;border-radius:16px;padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+        <p style="margin:0;color:#84610b">Too many lookups from your connection. Please try again in a few minutes.</p>
+      </div>
+    {% endif %}
+  {% endif %}
+
+  <form method="get" action="/certificate" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-top:2rem">
+    <label for="cert-code" class="sr-only" style="position:absolute;left:-9999px">Certificate number</label>
+    <input id="cert-code" name="code" value="{{ cert ? '' : typed }}" placeholder="AG-2026-XXXX-XXXX" autocomplete="off"
+           style="flex:1 1 240px;padding:.8rem 1rem;border:1px solid var(--color-border,#d6dcdc);border-radius:999px;font-size:1rem;font-family:var(--font-mono,monospace);text-transform:uppercase">
+    <button class="btn btn--emerald" type="submit">Verify</button>
+  </form>
+</article>
+{% endblock %}

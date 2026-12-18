@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ meta.title }} — {{ c.recipient_name }}</title>
+{#
+  Rendered by dompdf (CSS 2.1, no flexbox/grid). The page is 1123 × 794 CSS px
+  (A4 landscape at 96 dpi) and every block is absolutely positioned in px.
+  Side panels and the seal are SVG built in CertificateRenderer.
+  The centre column runs from x = panel_w + 64 to 1123 - panel_w - 64.
+#}
+<style>
+  @font-face { font-family: 'DM Sans'; font-weight: normal; font-style: normal; src: url('{{ font_dir }}/DMSans-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'DM Sans'; font-weight: bold;   font-style: normal; src: url('{{ font_dir }}/DMSans-Bold.ttf') format('truetype'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: normal; font-style: normal; src: url('{{ font_dir }}/JetBrainsMono-Medium.ttf') format('truetype'); }
+  @font-face { font-family: 'JetBrains Mono'; font-weight: bold;   font-style: normal; src: url('{{ font_dir }}/JetBrainsMono-Bold.ttf') format('truetype'); }
+  @font-face { font-family: 'Signature'; font-weight: normal; font-style: normal; src: url('{{ font_dir }}/MrsSaintDelafield-Regular.ttf') format('truetype'); }
+
+  @page { margin: 0; size: A4 landscape; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', 'DejaVu Sans', sans-serif; color: #10292C; background: #ffffff; }
+
+  .abs  { position: absolute; }
+  .col  { position: absolute; left: {{ panel_w + 64 }}px; width: {{ 1123 - 2 * panel_w - 128 }}px; text-align: center; }
+  .mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
+
+  .word   { top: 104px; font-size: 13px; line-height: 16px; font-weight: bold; letter-spacing: 4px; }
+  .prog   { top: 124px; font-size: 10px; line-height: 13px; letter-spacing: 1.5px; color: #4a5256; text-transform: uppercase; }
+  .title  { top: 168px; font-size: 84px; line-height: 84px; font-weight: bold; letter-spacing: -3px; }
+  .sub    { top: 258px; font-size: 22px; line-height: 26px; color: #237b22; }
+  .lead   { top: 312px; font-size: 14px; line-height: 18px; color: #4a5256; }
+  .name   { top: 336px; height: 52px; line-height: 52px; font-weight: bold; letter-spacing: -1px; font-size: {{ name_size }}px; }
+  .rule   { top: 398px; left: {{ (1123 - 72) // 2 }}px; width: 72px; height: 3px; background: {{ meta.seal_color }}; }
+  .line   { top: 416px; left: {{ panel_w + 100 }}px; width: {{ 1123 - 2 * panel_w - 200 }}px; font-size: 16px; line-height: 23px; }
+  .line b { font-weight: bold; }
+  .hl     { font-weight: bold; color: {{ tier == 'runner_up' ? '#4a5256' : '#237b22' }}; }
+  .cite   { margin: 8px 44px 0; font-size: 12.5px; line-height: 18px; color: #4a5256; }
+
+  .blk       { position: absolute; top: 590px; width: 180px; text-align: center; }
+  .blk .ink  { height: 52px; position: relative; }
+  .blk .img  { position: absolute; bottom: 4px; left: 0; width: 180px; text-align: center; }
+  .blk .img img { max-width: 170px; max-height: 50px; }
+  .blk .script { position: absolute; bottom: 2px; left: 0; width: 180px; font-family: 'Signature', cursive; font-size: 38px; line-height: 40px; white-space: nowrap; }
+  .blk .date { position: absolute; bottom: 8px; left: 0; width: 180px; font-size: 13px; line-height: 16px; font-weight: bold; letter-spacing: 1px; }
+  .blk .rl   { border-top: 1px solid #10292C; height: 0; }
+  .blk .who  { margin-top: 7px; font-size: 11px; line-height: 14px; font-weight: bold; }
+  .blk .role { margin-top: 2px; font-size: 9.5px; line-height: 12px; letter-spacing: 1.6px; color: #4a5256; text-transform: uppercase; }
+
+  .seal    { top: 548px; left: {{ (1123 - 140) // 2 }}px; width: 140px; height: 140px; }
+  .seal-t  { top: 548px; left: {{ (1123 - 140) // 2 }}px; width: 140px; text-align: center; }
+  .seal-t .t1 { margin-top: 50px; font-size: {{ meta.seal|length > 7 ? 10 : 12 }}px; line-height: 14px; font-weight: bold; letter-spacing: 1.5px; }
+  .seal-t .t2 { font-size: 22px; line-height: 24px; font-weight: bold; }
+  .seal-t .t3 { font-size: 6.5px; line-height: 10px; letter-spacing: 0.6px; color: #4a5256; }
+
+  .foot-rule { top: 706px; left: {{ panel_w + 64 }}px; width: {{ 1123 - 2 * panel_w - 128 }}px; border-top: 1px solid #e5e7e7; height: 0; }
+  .qr     { top: 718px; width: 44px; height: 44px; }
+  .cred   { top: 724px; font-size: 9.5px; line-height: 15px; letter-spacing: 0.8px; color: #4a5256; }
+  .cred b { color: #10292C; }
+
+  .flag   { top: 24px; left: {{ 1123 - panel_w - 64 - 200 }}px; width: 200px; text-align: center; padding: 5px 0;
+            font-size: 10px; font-weight: bold; letter-spacing: 1.6px; color: #ffffff; background: #9C2A22; }
+</style>
+</head>
+<body>
+  <img class="abs" src="{{ left_uri }}"  style="left:0; top:0; width:{{ panel_w }}px; height:794px;" alt="">
+  <img class="abs" src="{{ right_uri }}" style="left:{{ 1123 - panel_w }}px; top:0; width:{{ panel_w }}px; height:794px;" alt="">
+
+  {% if c.id == 0 %}
+    <div class="abs flag" style="background:#4a5256">SAMPLE — NOT VALID</div>
+  {% elseif c.revoked_at %}
+    <div class="abs flag">REVOKED</div>
+  {% endif %}
+
+  {% if logo_uri %}<img class="abs" src="{{ logo_uri }}" style="top:54px; left:{{ (1123 - 34) // 2 }}px; width:34px; height:40px;" alt="Africa GATES">{% endif %}
+  <div class="col word">AFRICA GATES</div>
+  <div class="col prog">{{ edition }}</div>
+
+  <div class="col title">Certificate</div>
+  <div class="col sub">{{ meta.sub }}</div>
+  <div class="col lead">This certificate is proudly presented to</div>
+  <div class="col name">{{ c.recipient_name }}</div>
+  <div class="abs rule"></div>
+
+  <div class="abs line" style="text-align:center">
+    {% if tier == 'winner' %}
+      is the <span class="hl">Winner</span>{% if c.category_title %} of the <b>{{ c.category_title }}</b>{% endif %}, {{ edition }}.
+    {% elseif tier == 'runner_up' %}
+      is the <span class="hl">Runner-up</span>{% if c.category_title %} for the <b>{{ c.category_title }}</b>{% endif %}, {{ edition }}.
+    {% elseif tier == 'shortlisted' %}
+      was shortlisted as an <span class="hl">Official Nominee</span>{% if c.category_title %} for the <b>{{ c.category_title }}</b>{% endif %}, {{ edition }}.
+    {% else %}
+      was nominated by the community{% if c.category_title %} for the <b>{{ c.category_title }}</b>{% endif %} in the {{ edition }}.
+    {% endif %}
+    <div class="cite">
+    {% if tier == 'winner' or tier == 'runner_up' %}
+      Decided by verified public vote (45%) and an independent judging panel (55%).
+    {% elseif tier == 'shortlisted' %}
+      Shortlisted by the Africa GATES screening panel for verified impact.
+    {% else %}
+      With thanks for the work that led others to put this name forward for recognition.
+    {% endif %}
+    </div>
+  </div>
+
+  {% import _self as m %}
+  {# Bottom row: one signatory → date | seal | signature; two → signature | seal | signature. #}
+  {% set left_x = panel_w + 64 %}
+  {% set right_x = 1123 - panel_w - 64 - 180 %}
+  {% macro sigblock(s, x) %}
+    <div class="blk" style="left:{{ x }}px;">
+      <div class="ink">
+        {% if s.image_uri %}
+          <div class="img"><img src="{{ s.image_uri }}" alt="Signature of {{ s.name }}"></div>
+        {% else %}
+          <div class="script">{{ s.script }}</div>
+        {% endif %}
+      </div>
+      <div class="rl"></div>
+      <div class="who">{{ s.name }}</div>
+      {% if s.title %}<div class="role">{{ s.title }}</div>{% endif %}
+    </div>
+  {% endmacro %}
+
+  {% if signatories|length >= 2 %}
+    {{ m.sigblock(signatories[0], left_x) }}
+    {{ m.sigblock(signatories[1], right_x) }}
+  {% else %}
+    <div class="blk" style="left:{{ left_x }}px;">
+      <div class="ink"><div class="date mono">{{ issued_on|date('d · M · Y')|upper }}</div></div>
+      <div class="rl"></div>
+      <div class="role" style="margin-top:7px">Date of issue</div>
+    </div>
+    {% if signatories|length == 1 %}{{ m.sigblock(signatories[0], right_x) }}{% endif %}
+  {% endif %}
+
+  <img class="abs seal" src="{{ seal_uri }}" alt="">
+  <div class="abs seal-t">
+    <div class="t1 mono">{{ meta.seal }}</div>
+    <div class="t2">{{ c.cycle_year }}</div>
+    <div class="t3 mono">AFRICA GATES</div>
+  </div>
+
+  <div class="abs foot-rule"></div>
+  <img class="abs qr" src="{{ qr_uri }}" style="left:{{ (1123 // 2) - 150 }}px;" alt="QR code to verify this certificate">
+  <div class="abs cred mono" style="left:{{ (1123 // 2) - 96 }}px; width:420px;">
+    CREDENTIAL ID <b>{{ c.code }}</b>{% if signatories|length >= 2 %} · ISSUED {{ issued_on|date('d M Y')|upper }}{% endif %}<br>
+    VERIFY · {{ verify_host }}
+  </div>
+</body>
+</html>

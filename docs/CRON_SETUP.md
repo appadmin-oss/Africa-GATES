@@ -12,6 +12,7 @@ in cPanel, Linux crontab, and as systemd timers, and how to verify they're runni
 | CPI Recompute | `cron/recalculate-cpi.php` | Every 6 hours | Recalculates Cultural Power Index scores for all profiles (votes + judge scores) |
 | Dashboard Aggregation | `cron/aggregate-dashboard.php` | Every 4 hours | Rebuilds cached stats, region/tier distributions, and country data |
 | Maintenance | `cron/maintenance.php` | Daily at 2 AM | Purges expired OTPs, stale cache rows, and old rate-limit records |
+| Cycle advance | `bin/console cycles:advance` | Hourly | Moves cycles through their date windows, promotes winners at results, issues certificates and sends queued certificate emails (see `docs/CERTIFICATES.md`) |
 
 ---
 

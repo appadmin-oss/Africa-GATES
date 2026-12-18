@@ -22,3 +22,4 @@ composer.phar
 
 # PHPUnit cache
 .phpunit.cache/
+var/cache/dompdf/

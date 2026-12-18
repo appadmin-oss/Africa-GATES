@@ -1,0 +1,164 @@
+{% extends "admin/layout.twig" %}
+{% block topbar_title %}Certificates{% endblock %}
+{% block topbar_actions %}
+  <a class="ad-btn" href="/certificate" target="_blank" rel="noopener">Public verify page ↗</a>
+{% endblock %}
+{% block content %}
+{% set is_super = admin_role == 'superadmin' %}
+{% set tier_label = {'winner':'Winner','runner_up':'Runner-up','shortlisted':'Official Nominee','participation':'Participation'} %}
+{% set tier_chip = {'winner':'gold','runner_up':'blue','shortlisted':'green','participation':'grey'} %}
+
+<form class="ad-filters" method="get" action="/admin/certificates">
+  <select name="cycle" onchange="this.form.submit()">
+    {% for c in cycles %}<option value="{{ c.id }}" {% if filters.cycle == c.id %}selected{% endif %}>{{ c.title }} · {{ c.year }} ({{ c.status }})</option>{% endfor %}
+  </select>
+  <select name="tier">
+    <option value="">All tiers</option>
+    {% for t in tiers %}<option value="{{ t }}" {% if filters.tier == t %}selected{% endif %}>{{ tier_label[t] }}</option>{% endfor %}
+  </select>
+  <select name="state">
+    {% for s, l in {'active':'Active','revoked':'Revoked','all':'All'} %}<option value="{{ s }}" {% if filters.state == s %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <input type="search" name="q" value="{{ filters.q }}" placeholder="Name, code or email…">
+  <button class="ad-btn ad-btn--primary" type="submit">Filter</button>
+</form>
+
+{% if cycle %}
+<div class="ad-card">
+  <div class="ad-card__head"><div class="ad-card__title">{{ cycle.title }} · {{ cycle.year }}</div></div>
+  <div class="ad-card__body">
+    {% if released %}
+      <p style="margin:0 0 12px"><span class="ad-chip ad-chip--green">Results released</span>
+        Shortlisted nominees were issued certificates automatically and are emailed in batches. Their verification pages are live.</p>
+    {% elseif downloads_allowed %}
+      <p style="margin:0 0 12px"><span class="ad-chip ad-chip--gold">Judging under way: early access</span>
+        You can issue and download certificates now, for example to print for the ceremony.
+        <strong>Nothing is emailed and the public verification page shows no details until results are released.</strong>
+        Certificates use each nominee's current result: mark winners and runners-up first.</p>
+    {% else %}
+      <p style="margin:0 0 12px"><span class="ad-chip ad-chip--grey">Not available yet</span>
+        Certificates become available once judging starts for this cycle.</p>
+    {% endif %}
+
+    {% if summary %}
+    <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:14px;margin-bottom:14px">
+      <span><strong>{{ summary.total }}</strong> active</span>
+      {% for t in tiers %}<span>{{ tier_label[t] }}: <strong>{{ summary.tiers[t] }}</strong></span>{% endfor %}
+      <span style="color:var(--ad-text-soft)">Email: {{ summary.email.sent }} sent · {{ summary.email.pending }} {{ released ? 'queued' : 'held until results' }} · {{ summary.email.failed }} failed · {{ summary.email.no_email }} no address</span>
+      {% if summary.revoked %}<span style="color:var(--ad-text-soft)">{{ summary.revoked }} revoked</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      {% if downloads_allowed and is_super %}
+        <form method="post" action="/admin/certificates/cycle/{{ cycle.id }}/issue" style="display:inline">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <button class="ad-btn ad-btn--primary" type="submit">{{ released ? 'Refresh shortlisted certificates' : 'Issue shortlisted certificates now' }}</button>
+        </form>
+        <form method="post" action="/admin/certificates/cycle/{{ cycle.id }}/issue" style="display:inline">
+          <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="scope" value="participation">
+          <button class="ad-btn" type="submit" data-confirm="Issue Certificates of Participation to the {{ not_shortlisted }} nomination(s) that were not shortlisted? Duplicates of the same name are merged.">Issue participation certificates ({{ not_shortlisted }} not shortlisted)</button>
+        </form>
+        {% if released %}
+        <form method="post" action="/admin/certificates/cycle/{{ cycle.id }}/send" style="display:inline">
+          <input type="hidden" name="_token" value="{{ csrf_token }}">
+          <button class="ad-btn" type="submit">Send pending emails</button>
+        </form>
+        {% endif %}
+      {% endif %}
+      {% if summary and summary.total %}
+        <a class="ad-btn" href="/admin/certificates/cycle/{{ cycle.id }}/zip{% if filters.tier %}?tier={{ filters.tier }}{% endif %}">Download all{% if filters.tier %} ({{ tier_label[filters.tier] }}){% endif %} as ZIP</a>
+      {% endif %}
+      <span style="flex:1"></span>
+      {% for t in tiers %}<a class="ad-btn ad-btn--ghost ad-btn--sm" href="/admin/certificates/preview?tier={{ t }}" target="_blank">Sample: {{ tier_label[t] }}</a>{% endfor %}
+    </div>
+    {% if released and not mail_ready %}
+      <p style="margin:12px 0 0;color:#b45309;font-size:13px">SMTP is not configured, so emails stay queued. Set it up in Settings, then press “Send pending emails”.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="ad-card"><div class="ad-table-wrap">
+  <table class="ad-table">
+    <thead><tr><th>Recipient</th><th>Tier · Category</th><th>Code</th><th>Email</th><th>Downloads</th><th class="col-actions">Actions</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr {% if r.revoked_at %}style="opacity:.6"{% endif %}>
+        <td><strong>{{ r.recipient_name }}</strong>{% if r.revoked_at %}<div style="font-size:12px;color:#b91c1c">Revoked: {{ r.revoked_reason }}</div>{% endif %}</td>
+        <td><span class="ad-chip ad-chip--{{ tier_chip[r.tier] }}">{{ tier_label[r.tier] }}</span><div style="font-size:12px;color:var(--ad-text-soft)">{{ r.category_title|default('—') }}</div></td>
+        <td><span style="font-family:'Space Mono',monospace;font-size:12px">{{ r.code }}</span></td>
+        <td style="font-size:12px">
+          {{ r.recipient_email|default('—') }}
+          <div style="color:var(--ad-text-mute)">{{ r.email_status == 'pending' and not released ? 'held until results' : r.email_status|replace({'_':' '}) }}{% if r.last_error %} · {{ r.last_error|slice(0, 60) }}{% endif %}</div>
+          {% if is_super %}
+          <form method="post" action="/admin/certificates/{{ r.id }}/email" style="display:flex;gap:4px;margin-top:4px">
+            <input type="hidden" name="_token" value="{{ csrf_token }}">
+            <input type="email" name="email" value="{{ r.recipient_email }}" placeholder="add email" style="width:150px;font-size:12px;padding:2px 6px">
+            <button class="ad-btn ad-btn--xs" type="submit">Save</button>
+          </form>
+          {% endif %}
+        </td>
+        <td style="font-family:'Space Mono',monospace">{{ r.download_count }}</td>
+        <td class="col-actions">
+          <a class="ad-btn ad-btn--xs ad-btn--primary" href="/admin/certificates/{{ r.id }}/pdf">PDF</a>
+          <a class="ad-btn ad-btn--xs" href="/admin/certificates/{{ r.id }}/pdf?inline=1" target="_blank">View</a>
+          {% if is_super %}
+            {% if r.revoked_at %}
+              <form method="post" action="/admin/certificates/{{ r.id }}/restore" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs" type="submit">Restore</button></form>
+            {% else %}
+              {% if released and r.recipient_email %}<form method="post" action="/admin/certificates/{{ r.id }}/resend" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--xs" type="submit">Resend</button></form>{% endif %}
+              <form method="post" action="/admin/certificates/{{ r.id }}/revoke" style="display:inline"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="reason" value="Revoked by admin"><button class="ad-btn ad-btn--xs ad-btn--danger" type="submit" data-confirm="Revoke {{ r.code }}? Its verification page will say it is no longer valid.">Revoke</button></form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;color:var(--ad-text-mute);padding:30px">
+        No certificates yet.{% if downloads_allowed %} Use “Issue shortlisted certificates now”, or download one from the Nominees list.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+
+<div class="ad-card">
+  <div class="ad-card__head"><div class="ad-card__title">Signatories</div></div>
+  <div class="ad-card__body">
+    <p style="margin:0 0 12px;color:var(--ad-text-soft);font-size:14px">
+      Printed at the bottom of every certificate. Upload a signature (PNG with a transparent background works best).
+      Without one, the name is written in a script style, for example “{{ sig_form[0].script }}”.
+      With one signatory the date of issue sits opposite the signature; with two, both signatures are shown.
+    </p>
+    {% if is_super %}
+    <form class="ad-form" method="post" action="/admin/certificates/signatories" enctype="multipart/form-data">
+      <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="cycle" value="{{ filters.cycle }}">
+      {% for s in sig_form %}
+      <div style="padding:12px 0;border-top:1px solid var(--ad-line)">
+        <strong style="font-size:13px">Signatory {{ s.n }}{% if s.n == 2 %} (optional){% endif %}</strong>
+        <div class="row">
+          <div><label>Name</label><input type="text" name="certificate_sig{{ s.n }}_name" value="{{ s.name }}" placeholder="{{ s.default_name|default('e.g. Chair of the judging panel') }}" maxlength="80"></div>
+          <div><label>Title</label><input type="text" name="certificate_sig{{ s.n }}_title" value="{{ s.title }}" placeholder="{{ s.default_title|default('e.g. Chair, Judging Panel') }}" maxlength="80"></div>
+        </div>
+        <div class="row">
+          <div><label>Signature image</label><input type="file" name="certificate_sig{{ s.n }}_image" accept="image/png,image/jpeg"></div>
+          <div>
+            {% if s.image %}
+              <label>Current signature</label>
+              <img src="{{ s.image }}" alt="Signature {{ s.n }}" style="max-height:48px;max-width:200px;background:#fff;border:1px solid var(--ad-line);padding:4px;border-radius:6px">
+              <label class="checkbox"><input type="checkbox" name="certificate_sig{{ s.n }}_image_remove" value="1"> Remove and use the script name</label>
+            {% else %}
+              <label>Shown as</label><span style="font-family:'Mrs Saint Delafield',cursive;font-size:28px">{{ s.script }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      <div style="display:flex;justify-content:flex-end"><button class="ad-btn ad-btn--primary" type="submit">Save signatories</button></div>
+    </form>
+    {% else %}
+      <ul style="margin:0;padding-left:18px">{% for s in signatories %}<li>{{ s.name }}{% if s.title %}, {{ s.title }}{% endif %}{% if not s.image %} (script: {{ s.script }}){% endif %}</li>{% endfor %}</ul>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
