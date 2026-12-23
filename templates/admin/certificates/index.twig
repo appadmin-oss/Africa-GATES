@@ -1,0 +1,121 @@
+{% extends "admin/layout.twig" %}
+{#
+  Certificates: what has been printed for an edition, and the few things that may be done to
+  one. Placings come from the announced standing (CertificateService), never from here.
+#}
+{% block topbar_title %}Certificates{% endblock %}
+{% block topbar_actions %}<a class="ad-btn" href="/certificate" target="_blank" rel="noopener">Public checking page<span class="sr-only"> (opens in a new tab)</span></a>{% endblock %}
+{% block content %}
+{% set chip = {winner: 'gold', runner_up: 'blue', shortlisted: 'green', participation: 'grey'} %}
+{% set mail = {pending: stage == 'released' ? 'Queued' : 'Waits for the release', sending: 'Sending, or interrupted', sent: 'Sent', failed: 'Not delivered', no_email: 'No address'} %}
+{% if not ready %}
+<div class="ad-callout ad-callout--warn"><strong>One step left</strong> Certificates need a database update that has not been applied yet. Run the pending updates, then come back.</div>
+{% elseif not cycles %}
+<div class="ad-card"><div class="ad-card__body"><p class="u-m0">There are no award editions yet. <a href="/admin/programmes">Create a programme and an edition</a> first.</p></div></div>
+{% else %}
+
+<form class="ad-filters" method="get" action="/admin/certificates">
+  <label class="sr-only" for="cfCycle">Edition</label>
+  <select id="cfCycle" name="cycle" data-ag-do="submit-form">{% for c in cycles %}<option value="{{ c.id }}"{% if c.id == filters.cycle %} selected{% endif %}>{{ c.title }} · {{ c.edition_label ?: c.year }}</option>{% endfor %}</select>
+  <label class="sr-only" for="cfTier">Kind</label>
+  <select id="cfTier" name="tier"><option value="">Every kind</option>{% for k, l in tiers %}<option value="{{ k }}"{% if k == filters.tier %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="sr-only" for="cfState">State</label>
+  <select id="cfState" name="state">{% for k, l in {active: 'Standing', revoked: 'Revoked', all: 'Standing and revoked'} %}<option value="{{ k }}"{% if k == filters.state %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="sr-only" for="cfQ">Find</label>
+  <input type="search" id="cfQ" name="q" value="{{ filters.q }}" placeholder="Name, number or email">
+  <button class="ad-btn" type="submit">Show</button>
+</form>
+
+<div class="ad-card">
+  <div class="ad-card__head"><div class="ad-card__title">{{ {released: 'Results are out', early: 'With the judges', unsealed: 'Not announced', closed: 'Too early', sandbox: 'Not live'}[stage] }}</div></div>
+  <div class="ad-card__body">
+    <p class="u-m0">{{ {
+      released: 'Certificates were issued from the announced standing when the result was released, and are emailed in batches. Press Refresh after correcting a name.',
+      early: 'You can print now for the ceremony. Nothing is emailed, and the public page confirms nothing, until the result is released. If the final standing differs, the certificate printed today stops being valid and a new one is issued.',
+      unsealed: 'This edition is marked as released but was never announced, so there is no final standing to print from. Release it on Result release first.',
+      closed: 'Certificates can be issued once this edition is with the judges.',
+      sandbox: 'This programme is not live.'
+    }[stage] }}</p>
+    {% if summary.total or summary.revoked %}
+    <p class="u-m0 u-mt12">{% for k, l in tiers %}{% if summary.tiers[k] %}<strong>{{ summary.tiers[k]|number_format }}</strong> {{ l }}{{ not loop.last ? ' · ' }}{% endif %}{% endfor %}{% if summary.revoked %} <strong>{{ summary.revoked|number_format }}</strong> revoked{% endif %}</p>
+    <p class="u-m0 u-fs13 u-c-ink3">Email: {% for k, l in mail %}{% if summary.email[k] %}{{ l }} {{ summary.email[k]|number_format }}. {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if stage == 'released' and not mail_ready %}<p class="u-m0 u-mt12">Email is not set up, so nothing can be sent. <a href="/admin/settings/mail">Open Email health</a></p>{% endif %}
+    <div class="u-d-flex u-wrap u-gap8 u-mt12">
+      {% if stage in ['early', 'released'] %}
+      <form method="post" action="/admin/certificates/cycle/{{ filters.cycle }}/issue"{% if stage == 'released' and not summary.total %} data-confirm="Issue this edition's certificates? Its winners, runners-up and shortlisted nominees will be emailed."{% endif %}><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="ad-btn ad-btn--primary" type="submit">{{ summary.total ? 'Refresh certificates' : 'Issue certificates' }}</button></form>
+      {% if participants %}<form method="post" action="/admin/certificates/cycle/{{ filters.cycle }}/issue" data-confirm="Issue a certificate of participation to {{ participants }} {{ participants == 1 ? 'person' : 'people' }} who {{ participants == 1 ? 'was' : 'were' }} nominated but not placed or shortlisted? Rejected nominations are included.{{ stage == 'released' ? ' Those with an address are emailed.' }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="scope" value="participation"><button class="ad-btn" type="submit">Issue {{ participants|number_format }} for participation</button></form>{% endif %}
+      {% endif %}
+      {% if summary.total %}<a class="ad-btn" href="/admin/certificates/cycle/{{ filters.cycle }}.zip{{ filters.tier ? '?tier=' ~ filters.tier }}" download>Download {{ filters.tier ? tiers[filters.tier]|default('all') : 'all' }} (ZIP)</a>{% endif %}
+    </div>
+    <p class="u-m0 u-mt12 u-fs13 u-c-ink3">See the design: {% for k, l in tiers %}<a href="/admin/certificates/sample/{{ k }}.pdf" target="_blank" rel="noopener">{{ l }}<span class="sr-only"> sample (opens in a new tab)</span></a>{{ not loop.last ? ' · ' }}{% endfor %}</p>
+  </div>
+</div>
+
+<div class="ad-card"><div class="ad-table-wrap">
+  <table class="ad-table">
+    <thead><tr><th scope="col">Given to</th><th scope="col">Kind</th><th scope="col">Number</th><th scope="col">Email</th><th scope="col">Downloads</th><th scope="col" class="col-actions">Actions</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><strong>{{ r.recipient_name }}</strong>{% if r.revoked_at %}<div class="u-fs12 u-c-ink3">Revoked {{ r.revoked_at|date('j M Y') }}: {{ r.revoked_reason }}</div>{% endif %}</td>
+        <td><span class="ad-chip ad-chip--{{ chip[r.tier]|default('grey') }}">{{ tiers[r.tier]|default(r.tier) }}</span>{% if r.category_title %}<div class="u-fs12 u-c-ink3">{{ r.category_title }}</div>{% endif %}</td>
+        <td class="u-nowrap"><code>{{ r.code }}</code></td>
+        <td>
+          {% if r.revoked_at %}{{ r.recipient_email ?: 'No address' }}{% else %}
+          <form class="u-d-flex u-gap6" method="post" action="/admin/certificates/{{ r.id }}/email"><input type="hidden" name="_token" value="{{ csrf_token }}">
+            <label class="sr-only" for="cfE{{ r.id }}">Email address for {{ r.recipient_name }}</label>
+            <input type="email" id="cfE{{ r.id }}" name="email" value="{{ r.recipient_email }}" placeholder="Add an address" maxlength="190">
+            <button class="ad-btn ad-btn--xs" type="submit">Save</button></form>
+          <div class="u-fs12 u-c-ink3">{{ mail[r.email_status]|default(r.email_status) }}{% if r.email_status == 'sent' and r.emailed_at %} {{ r.emailed_at|date('j M Y') }}{% endif %}{% if r.last_error %}: {{ r.last_error|slice(0, 120) }}{% endif %}</div>
+          {% endif %}
+        </td>
+        <td class="u-tnum">{{ r.download_count|number_format }}</td>
+        <td class="col-actions">
+          <a class="ad-btn ad-btn--xs" href="/admin/certificates/{{ r.id }}.pdf" download aria-label="Download the certificate of {{ r.recipient_name }}">PDF</a>
+          <details class="cn-more"><summary class="ad-btn ad-btn--xs" aria-label="More actions for {{ r.recipient_name }}">More</summary>
+            <div class="cn-more__menu">
+              <a class="cn-more__i" href="/admin/certificates/{{ r.id }}.pdf?view=1" target="_blank" rel="noopener">Open it<span class="sr-only"> (opens in a new tab)</span></a>
+              {% if r.revoked_at %}
+                {% if r.revoked_kind == 'admin' %}<form method="post" action="/admin/certificates/{{ r.id }}/restore"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i" type="submit">Restore</button></form>{% endif %}
+              {% else %}
+                {% if stage == 'released' and r.recipient_email %}<form method="post" action="/admin/certificates/{{ r.id }}/resend"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i" type="submit">Send the email again</button></form>{% endif %}
+                <form method="post" action="/admin/certificates/{{ r.id }}/revoke" data-confirm="Revoke {{ r.code }}, given to {{ r.recipient_name }}? Its public page will say it no longer stands. Your reason stays in the console."><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i cn-more__i--danger" type="submit">Revoke…</button></form>
+              {% endif %}
+            </div>
+          </details>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6">{{ filters.q or filters.tier or filters.state == 'revoked' ? 'Nothing matches.' : 'No certificates for this edition yet.' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% if pages > 1 %}
+<nav class="ad-pager" aria-label="Pages of certificates">
+  {% if page_no > 1 %}<a href="?{{ qs }}&page={{ page_no - 1 }}" rel="prev">← Prev</a>{% endif %}
+  <span>Page {{ page_no }} of {{ pages }} · {{ total|number_format }} certificates</span>
+  {% if page_no < pages %}<a href="?{{ qs }}&page={{ page_no + 1 }}" rel="next">Next →</a>{% endif %}
+</nav>
+{% endif %}
+
+<form class="ad-form" method="post" action="/admin/certificates/signatories" enctype="multipart/form-data">
+  <input type="hidden" name="_token" value="{{ csrf_token }}"><input type="hidden" name="cycle" value="{{ filters.cycle }}">
+  <div class="ad-card">
+    <div class="ad-card__head"><div class="ad-card__title">Who signs <small>With no picture, the name is written in a script face. With one signatory, the date of issue takes the other side.</small></div></div>
+    <div class="ad-card__body">
+    {% for s in sigs %}
+      <div class="row">
+        <div><label for="cfN{{ s.n }}">Name{{ s.n == 2 ? ' of a second signatory (optional)' }}</label><input type="text" id="cfN{{ s.n }}" name="sig{{ s.n }}_name" value="{{ s.name }}" placeholder="{{ s.hint.name }}" maxlength="80"></div>
+        <div><label for="cfT{{ s.n }}">Role</label><input type="text" id="cfT{{ s.n }}" name="sig{{ s.n }}_title" value="{{ s.title }}" placeholder="{{ s.hint.title }}" maxlength="80"></div>
+        <div><label for="cfI{{ s.n }}">Signature picture</label><input type="file" id="cfI{{ s.n }}" name="sig{{ s.n }}_image" accept="image/png,image/jpeg">
+          {% if s.image %}<p class="hint"><img src="{{ s.image }}" alt="Signature of {{ s.name ?: s.hint.name }}" height="40"></p><label class="checkbox"><input type="checkbox" name="sig{{ s.n }}_remove" value="1"> Remove it and use the script face</label>{% endif %}</div>
+      </div>
+    {% endfor %}
+    <div class="ad-form__actions u-jc-end"><button class="ad-btn ad-btn--primary" type="submit">Save signatories</button></div>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

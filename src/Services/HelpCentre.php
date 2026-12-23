@@ -646,6 +646,26 @@ final class HelpCentre
 
         // ── RESULTS & INTEGRITY ──────────────────────────────────────────────
         [
+            'slug' => 'award-certificates',
+            'audience' => ['nominee', 'organisation', 'supporter'],
+            'cat'  => 'results',
+            'title' => 'How do I get my certificate, or check one?',
+            'summary' => 'Winners, runners-up and shortlisted nominees get a printable certificate when results are released.',
+            'keywords' => ['certificate', 'download certificate', 'verify certificate', 'is this certificate real',
+                           'linkedin', 'credential id', 'certificate number', 'print certificate'],
+            'body' => [
+                ['p' => 'When an award is announced, its winners, runners-up and everybody on the published '
+                      . 'shortlist get a certificate by email. It is a PDF you can print at A4 or share.'],
+                ['p' => 'Every certificate has a number and a QR code. Scan it, or type the number at '
+                      . '<a href="/certificate">Check a certificate</a>, and we will say whether we issued it, '
+                      . 'to whom, and whether it still stands. Your email address is never shown.'],
+                ['note' => 'Results are out and yours has not arrived, or your name is misspelled? Tell us through '
+                         . '<a href="/support">Support &amp; appeals</a>. We send a corrected certificate, and the '
+                         . 'old number then says it was replaced.'],
+            ],
+            'related' => ['how-cpi-works', 'dispute-a-result'],
+        ],
+        [
             'slug' => 'how-cpi-works',
             'audience' => ['supporter', 'nominee', 'judge', 'organisation'],
             'cat'  => 'results',

@@ -980,6 +980,8 @@ tr.ad-out > td { opacity: .62; }
   background: var(--cn-surface); font-size: var(--cn-fs-14);
 }
 .ad-filters input, .ad-filters select { width: auto; }
+/* An address corrected in its own row (/admin/certificates). */
+.ad-table td input[type=email] { width: 13rem; padding: 5px 10px; border: 1px solid var(--cn-line); border-radius: var(--cn-r-8); background: var(--cn-surface); font-size: var(--cn-fs-13); }
 .ad-form { display: grid; gap: 14px; }
 .ad-form .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ad-form .row > *, .ad-form .ad-form__row > * { min-width: 0; }

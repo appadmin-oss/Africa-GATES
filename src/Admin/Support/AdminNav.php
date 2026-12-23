@@ -122,6 +122,7 @@ final class AdminNav
              'sub' => 'What each edition will publish, and the release itself.',
              'children' => [
                  ['page' => 'recognitions', 'label' => 'Recognitions', 'href' => '/admin/recognitions'],
+                 ['page' => 'certificates', 'label' => 'Certificates', 'href' => '/admin/certificates'],
              ]],
         ]],
         ['key' => 'engage', 'label' => 'Engage', 'tip' => 'Events, challenges, giving and volunteers.', 'items' => [

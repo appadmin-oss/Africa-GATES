@@ -124,6 +124,9 @@ final class AdminNavTest extends TestCase
         // admin) because it holds the names and phone numbers of people asking for help, which
         // is that section's reason; the stations are run by volunteers.
         '/admin/love-exchange'      => 'volunteers',
+        // New 23 Dec 2026: printed certificates, under Result release. Left UNMAPPED —
+        // superadmin only — like its two neighbours: before a release it names the winners.
+        '/admin/certificates'       => null,
     ];
 
     private const ROLES = ['superadmin', 'admin', 'editor', 'moderator', 'viewer'];

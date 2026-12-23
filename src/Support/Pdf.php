@@ -182,6 +182,45 @@ final class Pdf
     }
 
     /**
+     * Fill one closed shape. Straight and curved edges only, in page millimetres:
+     * ['M', x, y], ['L', x, y] and ['C', x1, y1, x2, y2, x, y].
+     *
+     * Vector for the same reason the QR is: a certificate is printed at A4 and framed, and a
+     * rasterised pattern at that size shows its pixels.
+     *
+     * @param list<array<int,string|float|int>> $ops
+     * @param array{0:int,1:int,2:int} $rgb
+     */
+    public function path(array $ops, array $rgb): void
+    {
+        $out = '';
+        foreach ($ops as $o) {
+            for ($i = 1, $n = count($o); $i + 1 < $n; $i += 2) {
+                $out .= sprintf('%.2F %.2F ', $this->x((float) $o[$i]), $this->y((float) $o[$i + 1]));
+            }
+            $out .= match ($o[0]) { 'M' => 'm ', 'L' => 'l ', default => 'c ' };
+        }
+        if ($out !== '') $this->buffer .= self::colour($rgb) . ' rg ' . $out . "h f\n";
+    }
+
+    /**
+     * A filled disc, as the four Bézier quarters every PDF writer uses (0.5523 is the constant).
+     *
+     * @param array{0:int,1:int,2:int} $rgb
+     */
+    public function disc(float $cx, float $cy, float $r, array $rgb): void
+    {
+        $k = 0.5522847 * $r;
+        $this->path([
+            ['M', $cx + $r, $cy],
+            ['C', $cx + $r, $cy + $k, $cx + $k, $cy + $r, $cx, $cy + $r],
+            ['C', $cx - $k, $cy + $r, $cx - $r, $cy + $k, $cx - $r, $cy],
+            ['C', $cx - $r, $cy - $k, $cx - $k, $cy - $r, $cx, $cy - $r],
+            ['C', $cx + $k, $cy - $r, $cx + $r, $cy - $k, $cx + $r, $cy],
+        ], $rgb);
+    }
+
+    /**
      * A QR symbol drawn as filled squares, at an exact physical size.
      *
      * Takes the module matrix rather than an image, so there is no rasterisation anywhere in

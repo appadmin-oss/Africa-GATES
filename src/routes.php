@@ -3652,6 +3652,10 @@ return function(App $app) {
         $g->get('/spotlight/hide',  \AfricaGates\Controllers\SpotlightController::class . ':show');
         // Anybody checking a supporter's certificate of community recognition (SupporterRecord).
         $g->get('/certificates/{code:[0-9]+-[0-9]+-[a-f0-9]{12}}', \AfricaGates\Controllers\AccountController::class . ':certificateCheck');
+        // Anybody checking an AWARD certificate, by the number or QR printed on it.
+        $g->get('/certificate', \AfricaGates\Controllers\CertificateController::class . ':lookup');
+        $g->get('/certificate/{code}', \AfricaGates\Controllers\CertificateController::class . ':verify');
+        $g->get('/certificate/{code}/pdf', \AfricaGates\Controllers\CertificateController::class . ':pdf');
         $g->post('/spotlight/hide', \AfricaGates\Controllers\SpotlightController::class . ':hide');
 
         // SEO: robots.txt + sitemap.xml
@@ -4205,6 +4209,18 @@ return function(App $app) {
         // published reason. Unmapped in Permissions, so superadmin only — see the controller.
         $a->get('/recognitions', \AfricaGates\Admin\Controllers\RecognitionsController::class.':index');
         $a->post('/recognitions/{id:[0-9]+}/withdraw', \AfricaGates\Admin\Controllers\RecognitionsController::class.':withdraw');
+
+        // Certificates: printed from the sealed standing, or early while an edition is with the
+        // judges. Unmapped for the same reason — before a release this page names the winners.
+        $cx = \AfricaGates\Admin\Controllers\CertificatesController::class;
+        $a->get('/certificates', $cx . ':index');
+        $a->post('/certificates/signatories', $cx . ':signatories');
+        $a->get('/certificates/sample/{tier:winner|runner_up|shortlisted|participation}.pdf', $cx . ':sample');
+        $a->post('/certificates/cycle/{id:[0-9]+}/issue', $cx . ':issue');
+        $a->get('/certificates/cycle/{id:[0-9]+}.zip', $cx . ':zip');
+        $a->post('/certificates/nominee/{id:[0-9]+}', $cx . ':nominee');
+        $a->get('/certificates/{id:[0-9]+}.pdf', $cx . ':pdf');
+        $a->post('/certificates/{id:[0-9]+}/{action:resend|revoke|restore|email}', $cx . ':act');
 
         // ── AND THE MARKS UNDER IT ──────────────────────────────────────────
         //

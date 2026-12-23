@@ -183,6 +183,7 @@
             <div class="cn-more__menu">
               {% if r.status != 'winner' %}<form method="post" action="/admin/nominees/{{ r.id }}/winner"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i" type="submit" data-confirm="Mark {{ r.name }} as the winner of {{ r.category }}? Their status becomes Winner wherever it is shown, and the reason you give is kept on the audit log.">Mark as winner</button></form>{% endif %}
               {% if r.status != 'runner_up' %}<form method="post" action="/admin/nominees/{{ r.id }}/runner_up"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i" type="submit" data-confirm="Mark {{ r.name }} as runner-up in {{ r.category }}? Their status becomes Runner-up wherever it is shown, and the reason you give is kept on the audit log.">Mark as runner-up</button></form>{% endif %}
+              {% if admin_role == 'superadmin' %}<form method="post" action="/admin/certificates/nominee/{{ r.id }}"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i" type="submit">Certificate</button></form>{% endif %}
               <form method="post" action="/admin/nominees/{{ r.id }}/delete"><input type="hidden" name="_token" value="{{ csrf_token }}"><button class="cn-more__i cn-more__i--danger" type="submit" data-confirm="Delete {{ r.name }}? Their votes and judge scores are deleted with them. This cannot be undone — use Merge instead if this is a duplicate.">Delete…</button></form>
             </div>
           </details>

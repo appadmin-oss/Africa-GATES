@@ -225,6 +225,15 @@ class SnapshotService
         } catch (\Throwable) {
         }
 
+        // And of its certificates, from the same seal. Only HERE is anything issued without a
+        // person asking: a sweep over older released cycles would email winners about awards
+        // announced months ago. The 15-minute maintenance run sends what this queues.
+        try {
+            (new CertificateService())->syncCycle($cycleId, 'release');
+        } catch (\Throwable $e) {
+            error_log('[certificates] issue at release failed for cycle ' . $cycleId . ': ' . $e->getMessage());
+        }
+
         return $written;
     }
 

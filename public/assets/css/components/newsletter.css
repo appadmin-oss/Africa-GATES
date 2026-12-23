@@ -18,3 +18,10 @@
 .nl__sec{ display:flex; flex-direction:column; gap:var(--ag-sp-10) }
 .nl a.nl__alt{ align-self:flex-start; display:inline-flex; align-items:center; min-height:44px; color:var(--ag-ink); font-weight:600; text-decoration:underline; text-underline-offset:3px }
 @media (min-width:600px){ .nl{ padding-top:44px } .nl__h1{ font-size:var(--ag-fs-40) } .nl__card{ padding:28px 30px } }
+
+/* /certificate/{code}: the facts printed on the paper, to compare against it. */
+.nl__facts{ display:flex; flex-direction:column; margin:0; border-top:1px solid var(--ag-line) }
+.nl__facts > div{ display:flex; flex-wrap:wrap; gap:2px var(--ag-sp-12); padding:var(--ag-sp-10) 0; border-bottom:1px solid var(--ag-line) }
+.nl__facts dt{ flex:0 0 5.5rem; font-size:var(--ag-fs-13-5); line-height:1.6; color:var(--ag-ink-2) }
+.nl__facts dd{ flex:1 1 12rem; min-width:0; margin:0; font-size:var(--ag-fs-16); line-height:1.5; overflow-wrap:anywhere }
+.nl__facts .nl__code{ font-family:var(--ag-font-mono); font-size:var(--ag-fs-15) }

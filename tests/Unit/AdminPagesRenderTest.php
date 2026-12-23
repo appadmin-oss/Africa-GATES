@@ -92,6 +92,12 @@ final class AdminPagesRenderTest extends TestCase
         $n = DB::table('gates_nominees')->orderBy('id')->first();
         if ($n) DB::table('gates_nominees')->insert(['category_id' => $n->category_id, 'name' => $n->name, 'status' => 'approved']);
 
+        // One award certificate, so its PDF, its edition's ZIP and each sample design are drawn.
+        $cy = DB::table('gates_award_cycles')->orderBy('id')->value('id');
+        DB::table('gates_certificates')->insert(['code' => 'AG-2026-K7QM-R4XW', 'active_key' => 'render', 'cycle_id' => $cy, 'tier' => 'winner',
+            'recipient_name' => 'Render Winner', 'category_title' => 'Teacher', 'programme_title' => 'Render Award', 'edition' => '1st Edition',
+            'cycle_year' => 2026, 'community_pct' => 45, 'issued_by' => 'test', 'issued_at' => date('Y-m-d H:i:s'), 'email_status' => 'no_email']);
+
         $failed = []; $rendered = 0; $unreached = 0;
         foreach ($app->getRouteCollector()->getRoutes() as $r) {
             if (!in_array('GET', $r->getMethods(), true)) continue;
@@ -101,7 +107,7 @@ final class AdminPagesRenderTest extends TestCase
             $paths = [$p];
             if (str_contains($p, '{')) {
                 if (preg_match_all('/\{[^}]+\}/', $p) !== 1 || preg_match('~\[/~', $p)
-                    || !preg_match('~/([a-z_-]+)/\{(id|ref)[^}]*\}~', $p, $seg)) { $unreached++; continue; }
+                    || !preg_match('~/([a-z_-]+)/\{(id|ref|tier)[^}]*\}~', $p, $seg)) { $unreached++; continue; }
                 $vals = $this->rowsFor($seg[1], $seg[2] === 'ref' ? 'reference' : 'id');
                 if ($vals === []) { $unreached++; continue; }
                 $paths = array_map(static fn ($v) => (string) preg_replace('/\{[^}]+\}/', (string) $v, $p), $vals);
@@ -132,6 +138,9 @@ final class AdminPagesRenderTest extends TestCase
     private function rowsFor(string $segment, string $column): array
     {
         if ($segment === 'profiles') return DB::table('gates_nominees')->orderBy('id')->limit(3)->pluck('id')->all();
+        // The four certificate designs, and an edition's certificates (/admin/certificates/cycle/{id}.zip).
+        if ($segment === 'sample') return \AfricaGates\Services\CertificateService::TIERS;
+        if ($segment === 'cycle') return DB::table('gates_certificates')->limit(1)->pluck('cycle_id')->all();
         // An award programme's table carries its prefix; its edition pages hang off the id.
         if ($segment === 'programmes') return DB::table('gates_award_programmes')->orderBy('id')->limit(3)->pluck('id')->all();
         // A site event's pages (the public calendar's table): /admin/events/{id}/… hangs off it.

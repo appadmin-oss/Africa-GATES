@@ -270,7 +270,7 @@ final class Recognitions
         if ($id < 1 || $reason === '' || mb_strlen($reason) > 2000) return false;
         if (!SchemaHas::table('gates_recognitions')) return false;
         $now = date('Y-m-d H:i:s');
-        return (bool) DB::transaction(static function () use ($id, $reason, $adminId, $now): bool {
+        $done = (bool) DB::transaction(static function () use ($id, $reason, $adminId, $now): bool {
             // The predicate is the claim: two presses cannot both log a withdrawal.
             $n = DB::table('gates_recognitions')->where('id', $id)->whereNull('withdrawn_at')
                 ->update(['withdrawn_at' => $now, 'withdrawn_reason' => $reason]);
@@ -282,6 +282,16 @@ final class Recognitions
             ]);
             return true;
         });
+        // The printed certificate for the same honour stops verifying with it. Outside the
+        // transaction: a certificate table that is missing must not undo a withdrawal.
+        if ($done) {
+            try {
+                (new CertificateService())->recognitionWithdrawn($id);
+            } catch (\Throwable $e) {
+                error_log('[certificates] withdrawal did not reach the certificate: ' . $e->getMessage());
+            }
+        }
+        return $done;
     }
 
     /** Issue from every sealed, announced release. Idempotent. @return int recognitions written */
@@ -343,13 +353,7 @@ final class Recognitions
             ->get(['n.id', 'n.name', 'n.profile_id', 'n.category_id', 'cat.title as category_title'])
             ->keyBy('id');
 
-        $finalists = [];
-        if (SchemaHas::table('gates_shortlists') && SchemaHas::table('gates_shortlist_entries')) {
-            $finalists = array_flip(array_map('intval', DB::table('gates_shortlist_entries as e')
-                ->join('gates_shortlists as sl', 'sl.id', '=', 'e.shortlist_id')
-                ->where('sl.cycle_id', $cycleId)->where('sl.status', 'published')
-                ->pluck('e.nominee_id')->all()));
-        }
+        $finalists = self::finalistsOf($cycleId);
 
         $edition = EditionName::full($cycle);
         $issued  = $sealed['at'] !== '' ? $sealed['at'] : date('Y-m-d H:i:s');
@@ -359,12 +363,7 @@ final class Recognitions
             $n = $nominees[$nid] ?? null;
             if ($n === null) continue;
 
-            $in   = $s['in_running'] ?? ($s['rank'] !== null);
-            $rank = $s['rank'];
-            $standing = null;
-            if ($in && $rank === 1)               $standing = self::WINNER;
-            elseif ($in && $rank === 2)           $standing = self::RUNNER_UP;
-            elseif (isset($finalists[(int) $nid])) $standing = self::FINALIST;
+            $standing = self::standingOf($s, isset($finalists[(int) $nid]));
             if ($standing === null) continue;
 
             [$kind, $word] = self::STANDINGS[$standing];
@@ -397,6 +396,31 @@ final class Recognitions
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * What one sealed row was announced as, or null for nothing. The one answer: the
+     * recognition and the printed certificate ({@see CertificateService}) both ask it, so a
+     * profile and a framed page on a wall can never name two different placings.
+     *
+     * @param array{rank:?int, in_running?:?bool} $row
+     */
+    public static function standingOf(array $row, bool $finalist): ?string
+    {
+        $in = $row['in_running'] ?? ($row['rank'] !== null);
+        if ($in && $row['rank'] === 1) return self::WINNER;
+        if ($in && $row['rank'] === 2) return self::RUNNER_UP;
+        return $finalist ? self::FINALIST : null;
+    }
+
+    /** Who is on a PUBLISHED shortlist in this cycle. @return array<int,int> nominee id => (unused) */
+    public static function finalistsOf(int $cycleId): array
+    {
+        if (!SchemaHas::table('gates_shortlists') || !SchemaHas::table('gates_shortlist_entries')) return [];
+        return array_flip(array_map('intval', DB::table('gates_shortlist_entries as e')
+            ->join('gates_shortlists as sl', 'sl.id', '=', 'e.shortlist_id')
+            ->where('sl.cycle_id', $cycleId)->where('sl.status', 'published')
+            ->pluck('e.nominee_id')->all()));
+    }
 
     /** The issuer row for a programme, created on first need and verified by the count. */
     private static function issuerFor(int $programmeId, string $title): int

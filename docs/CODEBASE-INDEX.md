@@ -2611,3 +2611,24 @@ Held by `HandleProfileTest`, `PublicImpactTest` and `IndexNowTest`.
 
 **Known limit:** an unregistered person nominated in two categories has two nominee rows, so
 two handles, until staff link them to one profile or merge them.
+
+## Printed award certificates (23 Dec 2026)
+
+`/admin/certificates` prints them, `/certificate/{code}` checks them, and the release issues them.
+Runbook: `docs/CERTIFICATES.md`. Not to be confused with `/certificates/{digits}`, a supporter's
+community recognition.
+
+- **The placing is the sealed standing** (`ReleasedStanding` + `Recognitions::standingOf()`), so a
+  certificate and a public recognition cannot name different people. An edition in `results` with
+  no seal prints nothing: there is no announcement to print.
+- **`active_key` is UNIQUE and null once revoked**, so the database refuses a second standing
+  certificate while keeping every old number answering.
+- **`sendPending()` claims a row before it sends.** It runs in the 15-minute maintenance list.
+  Held is not failed: a deferred message waits and costs no attempt.
+- **Before the release the public page confirms nothing**, because confirming a winner's
+  certificate would announce the winner.
+- **`AGText-Bold` has an EMPTY glyph for the combining grave**, so "Adébáyọ̀" lost a tone mark with
+  no error. `CertificateRenderer::undot()` sets the accented letter from DM Sans and draws the
+  dot. Tickets and letters still have the fault.
+
+Held by `CertificateServiceTest`.

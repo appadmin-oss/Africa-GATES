@@ -67,6 +67,9 @@ class CommunityService
         if (!in_array($targetType, ['profile','legacy','thread','nominee'], true)) {
             return ['ok' => false, 'message' => 'Invalid target.'];
         }
+        if (!self::targetIsPublic($targetType, $targetId)) {
+            return ['ok' => false, 'message' => 'That page is no longer available.'];
+        }
 
         $verdict = $this->spam->evaluate($body, ['target' => $targetType]);
         $authorVerdict = $this->spam->evaluate($author, ['author' => true]);
@@ -154,7 +157,7 @@ class CommunityService
     public function react(string $targetType, int $targetId, string $fp, string $kind = 'cheer'): array
     {
         if (!in_array($targetType, ['profile','nominee','comment','thread'], true)
-            || !in_array($kind, self::REACTIONS, true)) {
+            || !in_array($kind, self::REACTIONS, true) || !self::targetIsPublic($targetType, $targetId)) {
             return ['cheered' => false, 'kind' => null, 'count' => $this->cheerCount($targetType, $targetId),
                     'breakdown' => $this->reactionBreakdown($targetType, $targetId)];
         }
@@ -267,6 +270,29 @@ class CommunityService
         } catch (\Throwable $e) {}
     }
 
+    /**
+     * Is there a page here that a member can see? A post or a reaction on a hidden, removed or
+     * never-existing id lands where nobody can read it or moderate it. An unreadable table
+     * answers yes: a check that cannot run must not close every comment box on the site.
+     */
+    private static function targetIsPublic(string $targetType, int $targetId): bool
+    {
+        if ($targetId < 1) return false;
+        try {
+            return match ($targetType) {
+                'profile' => DB::table('gates_profiles')->where('id', $targetId)->where('status', 'approved')->exists(),
+                // 'locked' has its own answer in replyToThread(); it is still a visible page.
+                'thread'  => DB::table('gates_threads')->where('id', $targetId)->whereIn('status', ['approved', 'locked'])->exists(),
+                'comment' => DB::table('gates_comments')->where('id', $targetId)->where('status', 'approved')->exists(),
+                'nominee' => DB::table('gates_nominees')->where('id', $targetId)->exists(),
+                'legacy'  => DB::table('gates_legacy_events')->where('id', $targetId)->where('is_published', 1)->exists(),
+                default   => false,
+            };
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
     private function resolveLabel(string $targetType, int $targetId): string
     {
         try {
@@ -315,7 +341,12 @@ class CommunityService
         $body  = trim((string)($data['body'] ?? ''));
         $author = trim((string)($data['author_name'] ?? ''));
         $email = strtolower(trim((string)($data['author_email'] ?? '')));
-        $progId = isset($data['programme_id']) ? (int)$data['programme_id'] : null;
+        // "General" posts '' and a stale form can name a programme that has closed. Either used to
+        // store 0 or an orphan id, and the thread then sat in no channel anybody can open.
+        $progId = (int) ($data['programme_id'] ?? 0) ?: null;
+        if ($progId !== null && !DB::table('gates_award_programmes')->where('id', $progId)->where('is_active', 1)->exists()) {
+            $progId = null;
+        }
         if (!$title || (!$body && !$bodyOptional) || !$author || !$email) return ['ok' => false, 'message' => 'All fields required.'];
 
         $verdict = $this->spam->evaluate($title . "\n\n" . $body);
@@ -323,7 +354,8 @@ class CommunityService
         $status = $verdict['decision'] === 'allow' ? 'approved' : 'quarantined';
 
         $slug = preg_replace('/[^a-z0-9-]+/i','-', strtolower($title));
-        $slug = trim((string)$slug, '-');
+        // A title in Arabic, Amharic or emoji alone leaves nothing here, and an empty slug is /community/.
+        $slug = trim(substr(trim((string) $slug, '-'), 0, 80), '-') ?: 'thread';
         $base = $slug; $n = 1;
         while (DB::table('gates_threads')->where('slug', $slug)->exists()) { $slug = $base . '-' . ($n++); }
 

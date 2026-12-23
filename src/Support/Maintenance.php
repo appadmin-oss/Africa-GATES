@@ -234,6 +234,9 @@ final class Maintenance
             // once its edit window is over (NomineeThanks). Both claim each address first.
             $ran[] = ['results-day-mail', $this->task('results-day-mail',
                 fn() => \AfricaGates\Services\ResultsDayMail::sweep($this->mailer()))];
+            // Certificates queued by a release, 50 a run. See CertificateService::sendPending().
+            $ran[] = ['certificates', $this->task('certificates',
+                fn() => (new \AfricaGates\Services\CertificateService())->sendPending($this->mailer())['sent'])];
             $ran[] = ['nominee-thanks', $this->task('nominee-thanks',
                 fn() => \AfricaGates\Services\NomineeThanks::sweep($this->mailer()))];
             // "Your vote is working": milestones in each live race recorded, and told to the

@@ -1,0 +1,60 @@
+{% extends 'layout/shell.twig' %}
+{#
+  /certificate and /certificate/{code} — IS THIS CERTIFICATE REAL? (CertificateController)
+
+  Opened by a stranger holding the paper: an employer, a school, somebody at the ceremony. So
+  the answer is the heading, in words, and the facts under it are the ones printed on the
+  page in their hand, to compare. `early` says a number exists and nothing about whose it is:
+  confirming a winner's certificate before the announcement would be the announcement.
+#}
+{% set colour_tier = '1' %}
+{% set flow_page = true %}
+{% set code_err = state == 'malformed' %}
+{% set app_bar = {variant: 'child', title: 'Check a certificate'|trans, back: '/results'} %}
+
+{% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/newsletter.css') }}"><meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+<div class="nl nl--task">
+  <section class="nl__card" aria-labelledby="cfH">
+    {% if state == 'stands' or state == 'revoked' %}
+      <p class="nl__kicker">{{ tier.title|trans }}</p>
+      <h1 class="nl__h1" id="cfH">{{ state == 'stands' ? 'This certificate is genuine'|trans : 'This certificate no longer stands'|trans }}</h1>
+      <p class="nl__p">{{ state == 'stands'
+        ? 'Africa GATES issued it, and it is still valid. Check these details against the paper.'|trans
+        : 'Africa GATES issued it, and has since withdrawn or replaced it. Ask the holder for their current certificate.'|trans }}</p>
+      <dl class="nl__facts">
+        <div><dt>{{ 'Given to'|trans }}</dt><dd>{{ c.name }}</dd></div>
+        <div><dt>{{ 'For'|trans }}</dt><dd>{{ tier.label|trans }}{% if c.category %}, {{ c.category }}{% endif %}</dd></div>
+        <div><dt>{{ 'Award'|trans }}</dt><dd>{{ c.programme }}, {{ c.edition }}</dd></div>
+        <div><dt>{{ 'Issued'|trans }}</dt><dd>{{ c.issued_at|date('j F Y') }}</dd></div>
+        <div><dt>{{ 'Number'|trans }}</dt><dd class="nl__code">{{ c.code }}</dd></div>
+      </dl>
+      {% if state == 'stands' %}
+        <a class="ag-btn ag-btn--primary nl__go" href="/certificate/{{ c.code }}/pdf" download>{{ 'Download the certificate (PDF)'|trans }}</a>
+      {% endif %}
+      <a class="nl__alt" href="/certificate">{{ 'Check another certificate'|trans }}</a>
+    {% elseif state == 'early' %}
+      <h1 class="nl__h1" id="cfH">{{ 'The result is not out yet'|trans }}</h1>
+      <p class="nl__p">{{ 'This number is on our records, but the award it belongs to has not been announced. Check again after the announcement.'|trans }}</p>
+      <a class="ag-btn ag-btn--secondary" href="/results">{{ 'See announced results'|trans }}</a>
+    {% elseif state == 'limited' %}
+      <h1 class="nl__h1" id="cfH">{{ 'Too many checks from this connection'|trans }}</h1>
+      <p class="nl__p">{{ 'Wait ten minutes, then try again.'|trans }}</p>
+    {% else %}
+      <h1 class="nl__h1" id="cfH">{{ state == 'unknown' ? 'We did not issue this certificate'|trans : 'Check a certificate'|trans }}</h1>
+      <p class="nl__p">{{ state == 'unknown'
+        ? 'No Africa GATES certificate has that number. Compare it with the paper and try again.'|trans
+        : 'Type the certificate number printed beside the QR code, and we will tell you whether we issued it and whether it still stands.'|trans }}</p>
+      <form class="nl__form" method="get" action="/certificate">
+        <label class="ag-label" for="cfCode">{{ 'Certificate number'|trans }}</label>
+        <input class="ag-field" id="cfCode" name="code" value="{{ typed }}" required maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false"
+               aria-describedby="cfHint{{ code_err ? ' cfErr' }}"{% if code_err %} aria-invalid="true"{% endif %}>
+        <p class="ag-hint" id="cfHint">{{ 'It looks like AG-2026-K7QM-R4XW. Capitals and dashes do not matter.'|trans }}</p>
+        {% if code_err %}<p class="ag-err" id="cfErr" role="alert">{{ 'That is not a certificate number. It starts with AG and a year, then eight letters and numbers.'|trans }}</p>{% endif %}
+        <button class="ag-btn ag-btn--primary nl__go" type="submit">{{ 'Check it'|trans }}</button>
+      </form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

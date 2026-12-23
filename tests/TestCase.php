@@ -106,6 +106,9 @@ abstract class TestCase extends BaseTestCase
         \AfricaGates\Services\PublicResults::forget();
         // Today's ad prices and measurements are memoised per process (AdMarket).
         \AfricaGates\Services\Ads\AdMarket::forget();
+        // The seasonal greeting is remembered per member id, and ids repeat between tests: at
+        // Christmas one test's "Merry Christmas, Bisi" was drawn on another test's page.
+        \AfricaGates\Services\HolidayTheme::forget();
         // Love Exchange's static registry holds the mailer the container last registered; a
         // fake transport one test injected must not send the next test's waiting-list mail.
         \AfricaGates\LoveExchange\Module::useMailer(null);

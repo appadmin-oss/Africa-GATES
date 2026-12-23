@@ -95,3 +95,8 @@ The receipt (Wallet Receipt.dc.html, revision 3) sets its transaction number, re
 session ID and masked account number in JetBrains Mono, the handoff's mono face. Used only by
 `Services\WalletReceipt` for the PNG; the PDF keeps `AGMono-Bold`. SIL Open Font License 1.1,
 `OFL-JetBrainsMono.txt`.
+
+## `MrsSaintDelafield-Regular`: a signature on an award certificate
+
+Used only by `Services\CertificateRenderer`, for a signatory with no signature picture. It has no
+ọ, ẹ or ṣ. SIL Open Font License 1.1, `OFL-MrsSaintDelafield.txt`.

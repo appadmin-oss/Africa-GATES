@@ -72,7 +72,9 @@ class SpamService
 
         // ── Stage 1: heuristics ────────────────────────────────────
         $t = self::thresholds();
-        $h = $this->heuristicScore($text);
+        // "Ade", "Ola" and "Ike" are names, not spam: length is judged on what somebody wrote,
+        // never on who they are.
+        $h = $this->heuristicScore($text, empty($context['author']));
 
         if ($h['score'] >= $t['reject']) {
             return ['decision' => 'reject', 'score' => $h['score'], 'reason' => $h['reason'], 'provider' => 'heuristic'];
@@ -132,7 +134,7 @@ class SpamService
     }
 
     /** Heuristic features → score [0..1]. */
-    private function heuristicScore(string $text): array
+    private function heuristicScore(string $text, bool $checkLength = true): array
     {
         $reasons = [];
         $score = 0.0;
@@ -140,7 +142,7 @@ class SpamService
         $lower = mb_strtolower($text);
 
         // Very short
-        if ($len < 4) { $score += 0.6; $reasons[] = 'too short'; }
+        if ($checkLength && $len < 4) { $score += 0.6; $reasons[] = 'too short'; }
         // Very long with no spaces (gibberish)
         if ($len > 80 && substr_count($text, ' ') < 3) { $score += 0.4; $reasons[] = 'no spaces'; }
         // All caps (>50% caps in a 20+ char string)

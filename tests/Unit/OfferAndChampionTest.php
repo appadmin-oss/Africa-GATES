@@ -231,6 +231,8 @@ final class OfferAndChampionTest extends TestCase
 
     public function test_the_ballot_hands_a_free_voter_their_own_link(): void
     {
+        // This page asks the real clock whether voting is open; the fixture's own close is a fixed date.
+        DB::table('gates_award_cycles')->where('id', self::Y)->update(['voting_close' => date('Y-m-d H:i:s', time() + 7 * 86400)]);
         $_SESSION['vote_cast'][self::A] = time();
         $_SESSION['vote_key'] = VoteService::voterHash('voter@example.test');
         DB::table('gates_votes')->insert(['nominee_id' => self::A, 'category_id' => self::C, 'vote_type' => 'standard', 'weight' => 1,

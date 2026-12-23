@@ -772,6 +772,8 @@ class NomineesController
         }
         $id = (int)$args['id'];
         DB::table('gates_nominees')->where('id', $id)->delete();
+        // Their certificate stays on record and stops verifying: the paper may be on a wall.
+        (new \AfricaGates\Services\CertificateService())->nomineeDeleted($id);
         $this->audit->record((int)$_SESSION['admin_id'], 'nominee.delete', 'nominee', $id);
         $_SESSION['flash_ok'] = 'Nominee deleted.';
         return $res->withHeader('Location', '/admin/nominees')->withStatus(302);

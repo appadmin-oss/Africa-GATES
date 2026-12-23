@@ -13,6 +13,7 @@
     <h1 class="lv-h1">{{ 'Withdrawn recognitions'|trans }}</h1>
     <p class="lv-lede">{{ 'Recognitions are never edited or deleted. Withdrawn ones stay marked on the profile, with the reason here.'|trans }}</p>
     <p class="lv-lede">{{ standing == 1 ? '1 recognition stands today.'|trans : '%n% recognitions stand today.'|trans({'%n%': standing|number_format}) }}</p>
+    <p class="lv-lede"><a href="/certificate">{{ 'Check a printed certificate'|trans }}</a></p>
   </section>
   {% if rows %}
     <ol class="lve-wins lv-log">
