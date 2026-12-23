@@ -2632,3 +2632,18 @@ community recognition.
   dot. Tickets and letters still have the fault.
 
 Held by `CertificateServiceTest`.
+
+## The champions' own words (23 Dec 2026)
+
+Each award's Campaign form edits its champions' titles, prize introduction, thank-you, collection
+instructions and email, and can switch the email off. Runbook: `docs/CHAMPIONS.md`.
+
+- **`AwardCampaign::CHAMPIONS` is the one list**; the form, `of()`, `save()` and `typed()` loop it.
+  Blank means the standard wording. `championName()` is the one answer to what a title is called.
+- **The rule for winning is not editable**: those sentences describe `DailyChampion`.
+- **A mistyped `{placeholder}` is refused at save**, and `fill()` is one pass, so a supporter's
+  name cannot fill anything in.
+- **Off claims nothing.** Switched back on, a champion whose period is still due is then told; the
+  overall champion is due until the edition is archived.
+
+Held by `OfferAndChampionTest`.

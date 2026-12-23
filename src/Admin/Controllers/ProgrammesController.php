@@ -49,6 +49,11 @@ class ProgrammesController
     {
         $id = (int)($args['id'] ?? 0);
         $row = $id ? (array)DB::table('gates_award_programmes')->where('id', $id)->first() : [];
+        $campaign = \AfricaGates\Support\AwardCampaign::of($row ? (object) $row : null);
+        // A refused campaign comes back as it was typed, once.
+        $typed = $_SESSION['campaign_typed'] ?? null;
+        unset($_SESSION['campaign_typed']);
+        if (is_array($typed) && ($typed['id'] ?? 0) === $id && $id > 0) $campaign = \AfricaGates\Support\AwardCampaign::typed($campaign, (array) $typed['input']);
         return $this->view->render($res, 'admin/programmes/form.twig', [
             'page_title' => $id ? 'Edit Programme — Admin' : 'New Programme — Admin',
             'admin_page' => 'programmes',
@@ -59,8 +64,10 @@ class ProgrammesController
             'detail_fields' => \AfricaGates\Support\AwardDetails::FIELDS,
             'faq_max'       => \AfricaGates\Support\AwardDetails::FAQ_MAX,
             // Why somebody should vote: the award's campaign and its Supporter Spotlight.
-            'campaign'        => \AfricaGates\Support\AwardCampaign::of($row ? (object) $row : null),
+            'campaign'        => $campaign,
             'campaign_fields' => \AfricaGates\Support\AwardCampaign::FIELDS,
+            'champion_fields' => \AfricaGates\Support\AwardCampaign::CHAMPIONS,
+            'champion_placeholders' => \AfricaGates\Support\AwardCampaign::PLACEHOLDERS,
             'ladder_max'      => \AfricaGates\Support\AwardCampaign::LADDER_MAX,
             'campaign_lists'  => \AfricaGates\Support\AwardCampaign::LISTS,
             'campaign_suggested' => \AfricaGates\Support\AwardCampaign::SUGGESTED,
@@ -135,7 +142,10 @@ class ProgrammesController
                 error_log('[programmes] campaign not saved: ' . $e->getMessage());
                 $campaignError = 'The campaign could not be saved. Everything else was.';
             }
-            if ($campaignError !== null) $detailsError = $campaignError;
+            if ($campaignError !== null) {
+                $detailsError = $campaignError;
+                $_SESSION['campaign_typed'] = ['id' => $id, 'input' => $b['campaign']];
+            }
         }
         $this->bustAwardsCache();
         if ($detailsError !== null) {
@@ -268,6 +278,18 @@ class ProgrammesController
         $_SESSION['flash_ok'] = 'Wording saved. The nomination form uses it from now on.';
 
         return $res->withHeader('Location', '/admin/programmes/' . $id . '/wording')->withStatus(302);
+    }
+
+    /** The champion's email as saved, with a made-up champion in it. Nothing is sent. */
+    public function championEmailPreview(Request $req, Response $res, array $args): Response
+    {
+        $p = DB::table('gates_award_programmes')->where('id', (int) $args['id'])->first();
+        if (!$p) throw new \Slim\Exception\HttpNotFoundException($req);
+        [$subject, $html] = \AfricaGates\Services\SpotlightMail::sample((string) ($req->getQueryParams()['kind'] ?? 'award'), $p, \AfricaGates\Support\SiteUrl::base($req));
+        // The email's own <style> carries its phone layout; the console's policy wants a nonce on it.
+        $res->getBody()->write(str_replace('<style>', '<style nonce="' . \AfricaGates\Support\Csp::nonce() . '">',
+            \AfricaGates\Services\OtpService::boot()->brandWrap($subject, $html, 'Awards')));
+        return $res->withHeader('Content-Type', 'text/html; charset=utf-8')->withHeader('Cache-Control', 'no-store');
     }
 
     /**

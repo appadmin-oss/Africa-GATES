@@ -80,6 +80,36 @@ final class AwardCampaign
     public const LIST_MAX = 8;
 
     /**
+     * THE CHAMPIONS' OWN WORDS (owner, 23 Dec 2026: "the email is optional and the content
+     * should be editable"). A blank box is the standard wording, shown in the box as its hint,
+     * so an award that never opens these keeps saying what it always said.
+     *
+     * What is NOT here is the rule itself: who wins, when the period closes and that a tie goes
+     * to whoever got there first. Those sentences describe what Services\DailyChampion does, and
+     * a typed one that disagreed with it would be a false promise about a prize.
+     */
+    public const CHAMPIONS = [
+        'day_name'   => ['label' => 'Name of the daily title', 'max' => 40, 'standard' => 'Champion of the Day',
+            'help' => 'Used everywhere the title appears: the offer page, the announcement, its card, the email and the claim check.'],
+        'week_name'  => ['label' => 'Name of the weekly title', 'max' => 40, 'standard' => 'Champion of the Week', 'help' => 'As above, for Monday to Sunday.'],
+        'award_name' => ['label' => 'Name of the overall title', 'max' => 40, 'standard' => 'Champion of the Award', 'help' => 'As above, for the whole edition.'],
+        'champion_intro' => ['label' => 'Introduction to the prizes', 'max' => 300, 'long' => true,
+            'standard' => 'Prizes go to the champions: whoever gives the most votes in a day, in a week and across the whole award.',
+            'help' => 'Shown on the offer page above the list of prizes. The rule for each title is stated under it automatically.'],
+        'champion_message' => ['label' => 'Thank-you message on the announcement', 'max' => 400, 'long' => true, 'fill' => true, 'standard' => '',
+            'help' => 'Optional. Everybody who opens the announcement can read it.'],
+        'claim_note' => ['label' => 'How to collect the gift', 'max' => 400, 'long' => true, 'standard' => '',
+            'help' => 'Optional, e.g. the office address, opening hours and what to bring. Shown only to the champion, beside their claim code, and in their email.'],
+        'email_subject' => ['label' => 'Champion email: subject', 'max' => 120, 'fill' => true, 'standard' => '',
+            'help' => 'Leave blank for the standard subject, e.g. "You were Alimosho’s Champion of the Day".'],
+        'email_message' => ['label' => 'Champion email: message', 'max' => 1500, 'long' => true, 'fill' => true, 'standard' => '',
+            'help' => 'Leave blank for the standard message. Leave an empty line between paragraphs. The announcement link, prizes, claim code and the way off the Spotlight are added below it automatically.'],
+    ];
+
+    /** What a champion's words may be filled in with; {@see self::fill()}. */
+    public const PLACEHOLDERS = ['name' => 'their first name', 'title' => 'the title they won', 'award' => 'the award', 'votes' => 'their votes', 'period' => 'when they won it'];
+
+    /**
      * The owner's voter prizes (17 Nov 2026), each under the champion who wins it, offered on
      * the Campaign form as a one-click starting point ("Fill in the suggested prizes"). A
      * suggestion only: nothing is shown on the offer page until it is saved, because these are
@@ -101,7 +131,9 @@ final class AwardCampaign
      * @return array{community:string,rally:string,promise:string,beneficiary:string,remainder_note:string,
      *               ladder_note:string,share_pct:int,spotlight:bool,ladder:list<array{votes:int,benefit:string}>,
      *               claim_contact:string,opportunity:string,capital_title:string,capital_note:string,capital_url:string,
-     *               accountability:string,champion_gifts:list<string>,week_gifts:list<string>,award_gifts:list<string>,mobiliser_gifts:list<string>}
+     *               accountability:string,champion_gifts:list<string>,week_gifts:list<string>,award_gifts:list<string>,mobiliser_gifts:list<string>,
+     *               day_name:string,week_name:string,award_name:string,champion_intro:string,champion_message:string,
+     *               claim_note:string,email_subject:string,email_message:string,champion_email:bool}
      */
     public static function of(?object $programme): array
     {
@@ -110,7 +142,7 @@ final class AwardCampaign
         $doc = is_array($doc) ? $doc : [];
 
         $out = [];
-        foreach (self::FIELDS as $k => $f) {
+        foreach (self::FIELDS + self::CHAMPIONS as $k => $f) {
             $v = is_scalar($doc[$k] ?? null) ? trim((string) $doc[$k]) : '';
             $out[$k] = Brand::normalise(mb_substr(strip_tags($v), 0, $f['max']));
         }
@@ -119,6 +151,8 @@ final class AwardCampaign
         // the scope … the voters need to really feel good about themselves"). A document saved
         // when the Spotlight was opt-in is read the same way: only an explicit "off" hides it.
         $out['spotlight'] = empty($doc['spotlight_off']);
+        // On unless switched off, as it always was: the champion hears that they won, and their code.
+        $out['champion_email'] = empty($doc['champion_email_off']);
         $out['ladder']    = self::ladder($doc['ladder'] ?? []);
         foreach (array_keys(self::LISTS) as $k) $out[$k] = self::lines($doc[$k] ?? []);
         return $out;
@@ -133,6 +167,34 @@ final class AwardCampaign
         } catch (\Throwable) {
             return self::of(null);
         }
+    }
+
+    /** What this award calls a champion of a kind (`day`, `week`, `award`): its own name, or the standard one. */
+    public static function championName(array $c, string $kind): string
+    {
+        $k = isset(self::CHAMPIONS[$kind . '_name']) ? $kind . '_name' : 'day_name';
+        return trim((string) ($c[$k] ?? '')) ?: self::CHAMPIONS[$k]['standard'];
+    }
+
+    /**
+     * The host's words with the champion's own facts in them. One pass, so a supporter whose
+     * name is "{votes}" is printed as they typed it and fills nothing in.
+     *
+     * @param array<string,string> $facts by {@see self::PLACEHOLDERS} key
+     */
+    public static function fill(string $words, array $facts): string
+    {
+        $map = [];
+        foreach (array_keys(self::PLACEHOLDERS) as $k) $map['{' . $k . '}'] = (string) ($facts[$k] ?? '');
+        return strtr($words, $map);
+    }
+
+    /** The facts of one announced champion, for {@see self::fill()}. */
+    public static function facts(array $c, string $kind, string $period, ?string $name, int $votes, string $award): array
+    {
+        $name = trim((string) $name);
+        return ['name' => $name === '' ? 'Champion' : \AfricaGates\Support\Name::addressAs($name), 'title' => self::championName($c, $kind),
+                'award' => $award, 'votes' => number_format($votes) . ($votes === 1 ? ' vote' : ' votes'), 'period' => $period];
     }
 
     /**
@@ -180,6 +242,28 @@ final class AwardCampaign
     }
 
     /**
+     * What somebody typed in a form that was refused, laid over the saved campaign so the
+     * form comes back as they left it. For redrawing the form only; nothing here is stored.
+     */
+    public static function typed(array $c, array $input): array
+    {
+        foreach (array_keys(self::FIELDS + self::CHAMPIONS + ['share_pct' => 1]) as $k) {
+            if (is_scalar($input[$k] ?? null)) $c[$k] = (string) $input[$k];
+        }
+        foreach (array_keys(self::LISTS) as $k) {
+            if (is_scalar($input[$k] ?? null)) $c[$k] = preg_split('/\R/', (string) $input[$k]) ?: [];
+        }
+        $c['spotlight'] = empty($input['spotlight_off']);
+        $c['champion_email'] = empty($input['champion_email_off']);
+        $bs = (array) ($input['ladder_benefit'] ?? []);
+        $c['ladder'] = [];
+        foreach (array_slice((array) ($input['ladder_votes'] ?? []), 0, self::LADDER_MAX, true) as $i => $v) {
+            $c['ladder'][] = ['votes' => is_scalar($v) ? (string) $v : '', 'benefit' => is_scalar($bs[$i] ?? null) ? (string) $bs[$i] : ''];
+        }
+        return $c;
+    }
+
+    /**
      * Store a campaign from the admin form.
      *
      * @param array<string,mixed> $input `campaign[community]`…, `campaign[share_pct]`,
@@ -189,10 +273,19 @@ final class AwardCampaign
     public static function save(int $programmeId, array $input): ?string
     {
         $doc = [];
-        foreach (self::FIELDS as $k => $f) {
-            $v = is_scalar($input[$k] ?? null) ? trim(strip_tags((string) $input[$k])) : '';
+        foreach (self::FIELDS + self::CHAMPIONS as $k => $f) {
+            $v = is_scalar($input[$k] ?? null) ? trim(strip_tags(str_replace(["\r\n", "\r"], "\n", (string) $input[$k]))) : ''; // the form's maxlength counts a line break once
             if ($v === '') continue;
             if (mb_strlen($v) > $f['max']) return '"' . $f['label'] . '" is longer than ' . $f['max'] . ' characters.';
+            // A misspelled placeholder would reach a champion as "{nmae}".
+            if (isset(self::CHAMPIONS[$k]) && preg_match_all('/\{([^{}]*)\}/u', $v, $m)) {
+                $known = empty($f['fill']) ? [] : array_keys(self::PLACEHOLDERS);
+                foreach ($m[1] as $i => $ph) {
+                    if (in_array($ph, $known, true)) continue;
+                    return '"' . $f['label'] . '" contains ' . $m[0][$i] . ', which cannot be filled in. '
+                         . ($known === [] ? 'This box takes no placeholders.' : 'Use only {' . implode('}, {', $known) . '}.');
+                }
+            }
             $doc[$k] = Brand::normalise($v);
         }
 
@@ -219,6 +312,7 @@ final class AwardCampaign
             }
         }
         if (!empty($input['spotlight_off'])) $doc['spotlight_off'] = true;
+        if (!empty($input['champion_email_off'])) $doc['champion_email_off'] = true;
 
         $vs = (array) ($input['ladder_votes'] ?? []);
         $bs = (array) ($input['ladder_benefit'] ?? []);

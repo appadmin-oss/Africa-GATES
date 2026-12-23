@@ -4380,6 +4380,7 @@ return function(App $app) {
         // The same gate as the rest of the programme, deliberately: this changes what
         // the form SAYS, not who may enter or where money goes, and an editor running
         // an award is exactly who knows whether it is for principals or for choirs.
+        $a->get('/programmes/{id:[0-9]+}/champion-email', AdminProgrammesController::class.':championEmailPreview');
         $a->get('/programmes/{id:[0-9]+}/wording',  AdminProgrammesController::class.':wording');
         $a->post('/programmes/{id:[0-9]+}/wording', AdminProgrammesController::class.':wordingSave');
 

@@ -18,6 +18,10 @@
 {% set _p = programme %}
 {% set _c = campaign %}
 {% set _base = '/vote/' ~ _p.slug %}
+{# The award's own names for the three titles, or the standard ones (AwardCampaign::CHAMPIONS). #}
+{% set _day = _c.day_name ?: 'Champion of the Day'|trans %}
+{% set _week = _c.week_name ?: 'Champion of the Week'|trans %}
+{% set _award = _c.award_name ?: 'Champion of the Award'|trans %}
 {% set _anon = 'A proud supporter'|trans %}
 {% set app_bar = {variant: 'child', title: 'What your support unlocks'|trans, sub: _p.title, back: _base, share: true} %}
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/offer.css') }}">{% endblock %}
@@ -44,6 +48,7 @@
         <p class="of-won__t"><b>{{ 'You were %title%'|trans({'%title%': d.title|trans}) }}</b> · <a href="{{ _base }}/champion/{{ d.day }}">{{ d.kind == 'award' ? _p.title : d.words }}</a></p>
         {% if d.gift %}
           <p class="of-won__d">{{ 'Your claim code'|trans }}: <span class="of-code">{{ d.code }}</span></p>
+          {% if _c.claim_note %}<p class="of-won__d">{{ _c.claim_note|nl2br }}</p>{% endif %}
           {% if claim %}<p class="of-won__d">{{ 'To claim your gift, contact us with this code:'|trans }} <a href="{{ claim.href }}"{% if claim.kind != 'email' %} rel="noopener"{% endif %}>{{ claim.label }}</a></p>{% endif %}
         {% else %}
           <p class="of-won__d">{{ 'Celebrated again. Each champion’s gift is given once per person each campaign, and yours was for an earlier win.'|trans }}</p>
@@ -58,11 +63,11 @@
   {% if _c.spotlight and (_c.champion_gifts|length or _c.week_gifts|length or _c.award_gifts|length) %}
   <section class="of-sec of-honour" aria-labelledby="of-win-h">
     <h2 class="of-sec__h" id="of-win-h">{{ 'What you can win'|trans }}</h2>
-    <p class="of-p">{{ 'Prizes go to the champions: whoever gives the most votes in a day, in a week and across the whole award.'|trans }}</p>
+    <p class="of-p">{{ (_c.champion_intro ?: 'Prizes go to the champions: whoever gives the most votes in a day, in a week and across the whole award.'|trans)|nl2br }}</p>
     <ol class="of-ladder">
       {% for k, l in {day: _c.champion_gifts, week: _c.week_gifts, award: _c.award_gifts} %}{% for g in l %}
         <li class="of-ladder__i">
-          <span class="of-ladder__n">{{ (k == 'day' ? 'Champion of the Day' : (k == 'week' ? 'Champion of the Week' : 'Champion of the Award'))|trans }}</span>
+          <span class="of-ladder__n">{{ k == 'day' ? _day : (k == 'week' ? _week : _award) }}</span>
           <span class="of-ladder__b">{{ g }}</span>
         </li>
       {% endfor %}{% endfor %}
@@ -97,7 +102,7 @@
 
   {% if _c.spotlight %}
   <section class="of-sec of-honour" aria-labelledby="of-champ-h">
-    <h2 class="of-sec__h" id="of-champ-h">{{ 'Champion of the Day'|trans }}</h2>
+    <h2 class="of-sec__h" id="of-champ-h">{{ _day }}</h2>
     <p class="of-p">{{ 'Whoever gives the most votes in a day, West Africa Time, is announced the next morning at %h%:00, with a card to share. Settled votes only; a tie goes to whoever got there first.'|trans({'%h%': '%02d'|format(announce_hour)}) }}</p>
     {% if _c.champion_gifts|length %}
       <h3 class="of-sub">{{ 'The Champion’s gift'|trans }}</h3>
@@ -119,7 +124,7 @@
   </section>
 
   <section class="of-sec of-honour" aria-labelledby="of-week-h">
-    <h2 class="of-sec__h" id="of-week-h">{{ 'Champion of the Week'|trans }}</h2>
+    <h2 class="of-sec__h" id="of-week-h">{{ _week }}</h2>
     <p class="of-p">{{ 'Whoever gives the most votes from Monday to Sunday, West Africa Time, is announced the next Monday at %h%:00, with a card to share. Settled votes only; a tie goes to whoever got there first.'|trans({'%h%': '%02d'|format(announce_hour)}) }}</p>
     {% if _c.week_gifts|length %}
       <h3 class="of-sub">{{ 'The Champion’s prize'|trans }}</h3>
@@ -140,7 +145,7 @@
     {% endif %}
   </section>
   <section class="of-sec of-honour" aria-labelledby="of-award-h">
-    <h2 class="of-sec__h" id="of-award-h">{{ 'Champion of the Award'|trans }}</h2>
+    <h2 class="of-sec__h" id="of-award-h">{{ _award }}</h2>
     <p class="of-p">{{ 'Whoever gives the most votes across the whole of %award% is announced the morning after voting closes, with a card to share.'|trans({'%award%': _p.title}) }}</p>
     {% if _c.award_gifts|length %}
       <h3 class="of-sub">{{ 'The Champion’s prize'|trans }}</h3>

@@ -55,6 +55,7 @@
     </label>
     <button type="submit" class="ch-btn">Show this edition</button>
     {% if cycle %}<a class="ch-btn ch-btn--ghost" href="/admin/champions/{{ cycle.id }}/export.csv" download>Download all supporters (CSV)<span class="sr-only">, {{ cycle.programme }} {{ cycle.label }}</span></a>{% endif %}
+    {% if edit_url|default('') %}<a class="ch-btn ch-btn--ghost" href="{{ edit_url }}">Edit titles, prizes and email</a>{% endif %}
   </form>
   {% else %}
   <p class="ch-sub">No award editions yet.</p>

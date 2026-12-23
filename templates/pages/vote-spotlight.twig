@@ -76,7 +76,7 @@
         {% set _ch = _s.champion %}
         {% include 'partials/avatar.twig' with {name: _ch ? (_ch.name ?: _anon) : 'Champion'|trans, id: _ch.uid|default(null) ?: null, src: _ch.photo|default(''), size: 56, named: true} only %}
         <span class="vp-hon__t">
-          <span class="vp-hon__k">{{ 'Champion of the day'|trans }}</span>
+          <span class="vp-hon__k">{{ campaign.day_name|default('') ?: 'Champion of the day'|trans }}</span>
           {% if _ch %}
             <b class="vp-hon__n">{{ _ch.name ?: _anon }}</b>
             <span class="vp-hon__d">{{ _ch.votes == 1 ? '1 vote today'|trans : '%n% votes today'|trans({'%n%': _ch.votes|number_format}) }}{% if _ch.for %} · {{ 'for %name%'|trans({'%name%': _ch.for}) }}{% endif %}</span>

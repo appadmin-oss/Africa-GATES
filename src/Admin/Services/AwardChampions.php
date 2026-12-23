@@ -5,6 +5,7 @@ namespace AfricaGates\Admin\Services;
 
 use AfricaGates\Services\DailyChampion;
 use AfricaGates\Services\SupporterSpotlight;
+use AfricaGates\Support\AwardCampaign;
 use AfricaGates\Support\EditionName;
 use Illuminate\Database\Capsule\Manager as DB;
 
@@ -31,7 +32,7 @@ final class AwardChampions
     /**
      * Every edition that has had voting, newest first, each with its programme's title.
      *
-     * @return list<array{id:int, programme:string, label:string, year:int, status:string, voting_close:string}>
+     * @return list<array{id:int, programme_id:int, programme:string, label:string, year:int, status:string, voting_close:string}>
      */
     public static function editions(): array
     {
@@ -48,6 +49,7 @@ final class AwardChampions
             $label = EditionName::label($r);
             $out[] = [
                 'id'           => (int) $r->id,
+                'programme_id' => (int) ($r->programme_id ?? 0),
                 'programme'    => (string) ($r->programme_title ?? ''),
                 'label'        => trim(($label !== '' ? $label . ' · ' : '') . (string) $r->year),
                 'year'         => (int) $r->year,
@@ -180,13 +182,14 @@ final class AwardChampions
             return [];
         }
         $order = ['award' => 0, 'week' => 1, 'day' => 2];
+        $c = AwardCampaign::forProgramme((int) ($rows->first()->programme_id ?? 0));
         $out = [];
         foreach ($rows as $r) {
             $kind = DailyChampion::kindOf((string) $r->day) ?? 'day';
             $out[] = [
                 'kind'   => $kind,
                 'period' => (string) $r->day,
-                'title'  => DailyChampion::KINDS[$kind] . ($kind === 'award' ? '' : ' · ' . DailyChampion::words((string) $r->day)),
+                'title'  => AwardCampaign::championName($c, $kind) . ($kind === 'award' ? '' : ' · ' . DailyChampion::words((string) $r->day)),
                 'key'    => (string) $r->person_key,
                 'name'   => trim((string) ($r->name ?? '')),
                 'votes'  => (int) $r->votes,

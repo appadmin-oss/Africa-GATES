@@ -127,6 +127,28 @@
             <p class="hint" id="f-cl-{{ k }}-h">{{ ldef.help }} Up to {{ list_max }} lines.</p>
           </div>
         {% endfor %}
+        {# The champions' own words (AwardCampaign::CHAMPIONS). The standard wording is each box's
+           placeholder, so blank is visibly "the usual" and not "nothing". #}
+        <fieldset class="pg-faq" id="champions">
+          <legend>Champions: titles, messages and email <span class="hint">(leave a box blank for the standard wording)</span></legend>
+          <p class="hint" id="f-ch-ph">In the thank-you message and the email you can use: {% for ph, what in champion_placeholders %}<b>{{ '{' ~ ph ~ '}' }}</b> for {{ what }}{{ loop.last ? '.' : ', ' }}{% endfor %}</p>
+          <div>
+            <label><input type="checkbox" name="campaign[champion_email_off]" value="1"{% if not campaign.champion_email %} checked{% endif %} aria-describedby="f-ch-off-h"> Do not email champions</label>
+            <p class="hint" id="f-ch-off-h">Champions are emailed once, after they are announced. With this ticked they are still announced on the site, and their claim codes are on <a href="/admin/champions">Champions</a> for you to contact them yourself.</p>
+            {% if not is_new %}<p class="hint">Preview the saved email, with a made-up champion: <a href="/admin/programmes/{{ row.id }}/champion-email?kind=day" target="_blank" rel="noopener">daily</a>, <a href="/admin/programmes/{{ row.id }}/champion-email?kind=week" target="_blank" rel="noopener">weekly</a>, <a href="/admin/programmes/{{ row.id }}/champion-email?kind=award" target="_blank" rel="noopener">overall</a>. Save first to see your changes.</p>{% endif %}
+          </div>
+          {% for k, fdef in champion_fields %}
+            <div>
+              <label for="f-ch-{{ k }}">{{ fdef.label }}</label>
+              {% if fdef.long|default(false) %}
+                <textarea name="campaign[{{ k }}]" id="f-ch-{{ k }}" rows="{{ fdef.max > 1000 ? 8 : 3 }}" maxlength="{{ fdef.max }}" placeholder="{{ fdef.standard }}" aria-describedby="f-ch-{{ k }}-h{{ fdef.fill|default(false) ? ' f-ch-ph' }}">{{ campaign[k] }}</textarea>
+              {% else %}
+                <input type="text" name="campaign[{{ k }}]" id="f-ch-{{ k }}" value="{{ campaign[k] }}" maxlength="{{ fdef.max }}" placeholder="{{ fdef.standard }}" aria-describedby="f-ch-{{ k }}-h{{ fdef.fill|default(false) ? ' f-ch-ph' }}">
+              {% endif %}
+              <p class="hint" id="f-ch-{{ k }}-h">{{ fdef.help }}</p>
+            </div>
+          {% endfor %}
+        </fieldset>
         <fieldset class="pg-faq">
           <legend>What votes unlock <span class="hint">(up to {{ ladder_max }}; counted per person across the edition; a blank row is dropped)</span></legend>
           {% for i in 0..(ladder_max - 1) %}

@@ -70,7 +70,8 @@ final class SpotlightMail
             // reading that a refund could have changed since. The board is read again only for
             // the address, and only when it still names the same person.
             // Days, then weeks, then the award: each told once its period is announced.
-            foreach ([...DailyChampion::due($now), ...DailyChampion::dueWeeks($now), DailyChampion::AWARD] as $day) {
+            // Optional per award; switched off, nothing is claimed, so nobody is marked as told.
+            if ($c['champion_email']) foreach ([...DailyChampion::due($now), ...DailyChampion::dueWeeks($now), DailyChampion::AWARD] as $day) {
                 $row = DailyChampion::day($cid, $day);
                 if ($row === null) continue;
                 $who = DailyChampion::leaderAt($cid, $day);
@@ -122,6 +123,16 @@ final class SpotlightMail
         return $ok ? 1 : 0;
     }
 
+    /** The champion's email as saved, for a made-up champion with a gift due. @return array{0:string,1:string,2:string} */
+    public static function sample(string $kind, object $prog, string $site): array
+    {
+        $kind = isset(DailyChampion::KINDS[$kind]) ? $kind : 'award';
+        $day = match ($kind) { 'award' => DailyChampion::AWARD, 'week' => Carbon::now()->subWeek()->format('o-\WW'), default => Carbon::now()->subDay()->format('Y-m-d') };
+        $row = (object) ['id' => 0, 'person_key' => 'sample', 'day' => $day, 'kind' => $kind, 'gift' => 1];
+        return self::compose('champion', ['key' => 'sample', 'name' => 'Ada Obi', 'votes' => 1240, 'for' => 'Chiamaka Eze', 'row' => $row],
+            $prog, AwardCampaign::of($prog), rtrim($site, '/'));
+    }
+
     /** @return array{0:string,1:string,2:string} subject, html, plain */
     public static function compose(string $kind, array $who, object $prog, array $c, string $site): array
     {
@@ -136,13 +147,13 @@ final class SpotlightMail
 
         $row = $who['row'] ?? null;
         $ckind = is_object($row) ? (string) ($row->kind ?? 'day') : 'day';
-        $ctitle = DailyChampion::KINDS[$ckind] ?? DailyChampion::KINDS['day'];
+        $ctitle = AwardCampaign::championName($c, $ckind);
         $gave = number_format($votes) . ($votes === 1 ? ' vote' : ' votes') . ' — more than anybody else' . ($for !== '' ? ', backing ' . $for : '');
         [$subject, $lead] = match ($kind) {
             'champion'  => match ($ckind) {
-                'week'  => ["You were {$place}’s Champion of the Week", 'Last week you gave ' . $gave . '. That made you Champion of the Week in ' . $title . '.'],
-                'award' => ["You are {$place}’s Champion of the Award", 'Across the whole of ' . $title . ' you gave ' . $gave . '. That makes you Champion of the Award.'],
-                default => ["You were {$place}’s Champion of the Day", 'Yesterday you gave ' . $gave . '. That made you Champion of the Day in ' . $title . '.'],
+                'week'  => ["You were {$place}’s {$ctitle}", 'Last week you gave ' . $gave . '. That made you ' . $ctitle . ' in ' . $title . '.'],
+                'award' => ["You are {$place}’s {$ctitle}", 'Across the whole of ' . $title . ' you gave ' . $gave . '. That makes you ' . $ctitle . '.'],
+                default => ["You were {$place}’s {$ctitle}", 'Yesterday you gave ' . $gave . '. That made you ' . $ctitle . ' in ' . $title . '.'],
             },
             'mobiliser' => ["You were {$place}’s Mobiliser of the Week",
                             'Last week ' . number_format((int) ($who['people'] ?? 0)) . ' people voted through your own link — more than anybody else brought. That made you Mobiliser of the Week in ' . $title . '.'],
@@ -150,6 +161,12 @@ final class SpotlightMail
                             'With ' . number_format($votes) . ($votes === 1 ? ' vote' : ' votes') . ($for !== '' ? ' backing ' . $for : '')
                             . ', you are number ' . (int) ($who['rank'] ?? 0) . ' among the people backing their own in ' . $title . '.'],
         };
+        // The host's own words, where they have written them (AwardCampaign::CHAMPIONS).
+        if ($kind === 'champion') {
+            $facts = AwardCampaign::facts($c, $ckind, is_object($row) ? DailyChampion::words((string) $row->day) : '', $who['name'] ?? null, $votes, $title);
+            if (($c['email_subject'] ?? '') !== '') $subject = trim((string) preg_replace('/\s+/u', ' ', AwardCampaign::fill($c['email_subject'], $facts)));
+            if (($c['email_message'] ?? '') !== '') $lead = AwardCampaign::fill($c['email_message'], $facts);
+        }
         $shown = $named
             ? ((int) ($who['uid'] ?? 0) > 0
                 ? 'The vote page shows your name' . (($who['photo'] ?? null) ? ' and your profile photo' : '') . ' from your Africa GATES account, so the community can thank you.'
@@ -167,11 +184,13 @@ final class SpotlightMail
                 $code = DailyChampion::code($row);
                 $claim = AwardCampaign::claimLink($c, $ctitle . ': claiming my gift ' . $code);
                 $gifts = $c[['day' => 'champion_gifts', 'week' => 'week_gifts', 'award' => 'award_gifts'][$ckind] ?? 'champion_gifts'] ?? [];
-                $how = $claim ? ' Contact us with it to claim your gift: ' . $claim['label'] . '.' : ' Keep it: the team will contact you about your gift.';
+                $collect = trim((string) ($c['claim_note'] ?? ''));
+                $how = $claim ? ' Contact us with it to claim your gift: ' . $claim['label'] . '.' : ($collect !== '' ? '' : ' Keep it: the team will contact you about your gift.'); // the host's own instructions stand alone
                 $extraH .= ($gifts ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Your prize as ' . $e($ctitle) . ':</p><ul style="margin:6px 0 0;padding-left:20px;font-size:16px;line-height:1.6;color:' . Accent::hex('ink') . '">'
                               . implode('', array_map(static fn ($g) => '<li>' . $e((string) $g) . '</li>', $gifts)) . '</ul>' : '')
-                         . '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Your claim code is <strong style="font-family:Consolas,monospace;color:' . Accent::hex('ink') . '">' . $e($code) . '</strong>.' . $e($how) . '</p>';
-                $extraP .= ($gifts ? "Your prize as {$ctitle}:\n- " . implode("\n- ", $gifts) . "\n\n" : '') . 'Your claim code is ' . $code . '.' . $how . "\n\n";
+                         . '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Your claim code is <strong style="font-family:Consolas,monospace;color:' . Accent::hex('ink') . '">' . $e($code) . '</strong>.' . $e($how) . '</p>'
+                         . ($collect !== '' ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">' . nl2br($e($collect), false) . '</p>' : '');
+                $extraP .= ($gifts ? "Your prize as {$ctitle}:\n- " . implode("\n- ", $gifts) . "\n\n" : '') . 'Your claim code is ' . $code . '.' . $how . "\n\n" . ($collect !== '' ? $collect . "\n\n" : '');
             } else {
                 $extraH .= '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Each champion’s gift is given once per person each campaign, and yours was for an earlier win. Every time you are champion is still announced and yours to share.</p>';
                 $extraP .= "Each champion’s gift is given once per person each campaign, and yours was for an earlier win. Every time you are champion is still announced and yours to share.\n\n";
@@ -180,7 +199,8 @@ final class SpotlightMail
 
         [$ink, $ink2, $go, $on, $soft] = [Accent::hex('ink'), Accent::hex('ink-2'), Accent::hex('green'), Accent::hex('surface'), Accent::hex('soft')];
         $html = '<h1 style="margin:0;font-family:Helvetica,Arial,sans-serif;font-weight:700;font-size:24px;line-height:30px;color:' . $ink . '">' . $e($subject) . '</h1>'
-              . '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . $ink2 . '">' . $e($lead) . '</p>'
+              . implode('', array_map(static fn (string $p): string => '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . $ink2 . '">' . nl2br($e(trim($p)), false) . '</p>',
+                    preg_split('/\R\s*\R/u', $lead) ?: [$lead]))
               . $extraH
               . ($c['rally'] !== '' ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . $ink . '"><strong>' . $e($c['rally']) . '</strong></p>' : '')
               . '<p style="text-align:center;margin:24px 0"><a href="' . $e($board) . '" style="display:inline-block;padding:13px 28px;background:' . $go . ';color:' . $on . ';border-radius:999px;font-weight:700;text-decoration:none;font-size:16px">See the Spotlight</a></p>'

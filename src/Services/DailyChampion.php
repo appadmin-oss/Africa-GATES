@@ -49,7 +49,7 @@ final class DailyChampion
     /** How many past days a sweep will still announce, if maintenance was down. */
     public const CATCH_UP_DAYS = 3;
 
-    /** What each kind is called, everywhere it is shown. */
+    /** The standard names. An award may have its own (AwardCampaign::championName), which is what is shown. */
     public const KINDS = ['day' => 'Champion of the Day', 'week' => 'Champion of the Week', 'award' => 'Champion of the Award'];
 
     /** The period key of the whole edition. */
@@ -258,7 +258,7 @@ final class DailyChampion
         } catch (\Throwable) {
             return [];
         }
-        return array_map([self::class, 'shown'], $rows);
+        return self::shownAll($rows);
     }
 
     /** Every period this person was champion in the edition, of any kind, newest first. @return list<object> */
@@ -271,7 +271,15 @@ final class DailyChampion
         } catch (\Throwable) {
             return [];
         }
-        return array_map([self::class, 'shown'], $rows);
+        return self::shownAll($rows);
+    }
+
+    /** One edition's rows, its award's names read once. @param list<object> $rows @return list<object> */
+    private static function shownAll(array $rows): array
+    {
+        if ($rows === []) return [];
+        $c = \AfricaGates\Support\AwardCampaign::forProgramme((int) $rows[0]->programme_id);
+        return array_map(static fn (object $r): object => self::shown($r, $c), $rows);
     }
 
     /**
@@ -298,8 +306,9 @@ final class DailyChampion
      * How the row is shown: the name sealed with it, unless the person has since asked to be
      * taken off the Spotlight — a request honoured on every page, including past days.
      */
-    private static function shown(object $r): object
+    private static function shown(object $r, ?array $campaign = null): object
     {
+        $campaign ??= \AfricaGates\Support\AwardCampaign::forProgramme((int) ($r->programme_id ?? 0));
         $hidden = false;
         try {
             $hidden = SchemaHas::table('gates_spotlight_hidden') && DB::table('gates_spotlight_hidden')->where('person_key', (string) $r->person_key)->exists();
@@ -316,7 +325,7 @@ final class DailyChampion
             }
         }
         $r->kind = self::kindOf((string) $r->day) ?? 'day';
-        $r->title = self::KINDS[$r->kind];
+        $r->title = \AfricaGates\Support\AwardCampaign::championName($campaign, $r->kind);
         $r->date_words = self::words((string) $r->day);
         return $r;
     }

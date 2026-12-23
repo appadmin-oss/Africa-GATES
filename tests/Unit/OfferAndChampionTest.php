@@ -360,4 +360,85 @@ final class OfferAndChampionTest extends TestCase
         $js = ChromeRender::code('public/assets/js/admin.js');
         $this->assertMatchesRegularExpression("~fill-suggested.*?if \\(t\\.value\\.trim\\(\\) === ''\\)~s", $js, 'the fill overwrites prizes a host already wrote');
     }
+
+    // ── the host's own words (owner, 23 Dec 2026) ───────────────────────────────
+
+    private function awardChampion(): object
+    {
+        $this->order('bola@example.test', 8, self::B, '2026-11-18 10:00:00', 'Bola <b>Ade');
+        DB::table('gates_award_cycles')->where('id', self::Y)->update(['voting_close' => $this->lagos('2026-11-20 18:00:00')->toDateTimeString()]);
+        $row = DailyChampion::seal(self::P, self::Y, 'award', $this->lagos('2026-11-21 10:00:00'));
+        $this->assertNotNull($row);
+        return $row;
+    }
+
+    public function test_the_champions_words_are_the_hosts_own_everywhere_they_appear(): void
+    {
+        $a = $this->awardChampion();
+        $this->assertNull(AwardCampaign::save(self::P, ['award_name' => 'Carol Champion', 'champion_intro' => 'Win for your street.',
+            'champion_message' => 'Well done {name}, {title} with {votes}.', 'claim_note' => "Come to Egbeda.\r\nBring your code.", 'award_gifts' => 'A surprise',
+            'email_subject' => 'Congratulations, {name}!', 'email_message' => "You won {title} of {award}.\r\n\r\nPlease visit us."]));
+
+        $page = ChromeRender::html('/vote/offer-award/champion/award');
+        $this->assertStringContainsString('Carol Champion', $page);
+        $this->assertStringNotContainsString('Champion of the Award', $page, 'the standard title beside the host\'s own');
+        $this->assertStringContainsString('with 8 votes.', $page);
+        $this->assertStringNotContainsString('Bring your code.', $page, 'collection details shown to somebody who is not the champion');
+        $offer = ChromeRender::html('/vote/offer-award/offer');
+        $this->assertStringContainsString('Win for your street.', $offer);
+        $this->assertStringContainsString('Carol Champion', $offer);
+        $this->assertStringContainsString('Champion of the Week', $offer, 'a blank title did not keep the standard one');
+        $this->assertStringContainsString('Carol Champion', ChromeRender::html('/champions/' . DailyChampion::code($a)));
+        $this->assertSame('Carol Champion', \AfricaGates\Admin\Services\AwardChampions::forCycle(self::Y)['champions'][0]['title']);
+
+        $prog = DB::table('gates_award_programmes')->where('id', self::P)->first();
+        [$subject, $html, $plain] = SpotlightMail::compose('champion', ['key' => $a->person_key, 'name' => '<i>{votes}</i>', 'votes' => 8, 'for' => '', 'row' => $a],
+            $prog, AwardCampaign::of($prog), 'https://ag.test');
+        $this->assertStringContainsString('Congratulations, ', $subject);
+        $this->assertStringContainsString('{votes}', $subject, 'a supporter\'s name was itself filled in');
+        $this->assertStringNotContainsString('<i>', $html, 'a supporter\'s name reached the email as markup');
+        $this->assertStringContainsString('You won Carol Champion of Offer Award.</p><p', $html, 'an empty line did not start a paragraph');
+        $this->assertStringContainsString('Bring your code.', $plain);
+        $this->assertStringNotContainsString('the team will contact you', $plain, 'told to wait and to come, in one email');
+        $this->assertStringContainsString(DailyChampion::code($a), $plain, 'the host\'s message lost the claim code');
+        $this->assertStringContainsString('/spotlight/hide?', $html, 'the host\'s message lost the way off');
+    }
+
+    public function test_a_misspelled_placeholder_is_refused_and_nothing_is_changed(): void
+    {
+        $this->assertNull(AwardCampaign::save(self::P, ['email_subject' => 'Hello {name}']));
+        $this->assertStringContainsString('{nmae}', (string) AwardCampaign::save(self::P, ['email_subject' => 'Hello {nmae}']));
+        $this->assertNotNull(AwardCampaign::save(self::P, ['claim_note' => 'Dear {name}']), 'a box that is never filled in took a placeholder');
+        $this->assertSame('Hello {name}', AwardCampaign::forProgramme(self::P)['email_subject']);
+        // The browser counts a line break once; it is posted as two characters.
+        $this->assertNull(AwardCampaign::save(self::P, ['claim_note' => str_repeat("a\r\n", 199) . 'a']));
+        $typed = AwardCampaign::typed(AwardCampaign::of(null), ['email_subject' => 'Hello {nmae}', 'champion_email_off' => '1', 'award_gifts' => "A\nB"]);
+        $this->assertSame(['Hello {nmae}', false, ['A', 'B']], [$typed['email_subject'], $typed['champion_email'], $typed['award_gifts']]);
+    }
+
+    public function test_the_champion_email_is_optional_and_nobody_is_marked_as_told(): void
+    {
+        $this->awardChampion();
+        $mailer = new class extends \AfricaGates\Services\OtpService {
+            public array $to = [];
+            public function __construct() {}
+            public function sendBranded(string $to, string $subject, string $htmlBody, string $plainBody = '', string $category = '', string $hero = '', string $unsubscribeUrl = '', array $attachments = [], string $preheader = '', int $heroHeight = 0, string $why = ''): array
+            { $this->to[] = $subject; return ['success' => true]; }
+        };
+        $at = $this->lagos('2026-11-21 10:00:00');
+        $champ = static fn (): int => DB::table('gates_spotlight_notices')->where('kind', 'champion')->where('cycle_id', self::Y)->count();
+
+        $this->assertNull(AwardCampaign::save(self::P, ['community' => 'Alimosho', 'champion_email_off' => '1']));
+        SpotlightMail::sweep($mailer, $at, 'https://ag.test');
+        $this->assertSame(0, $champ(), 'a champion was written to with the email switched off');
+        $this->assertNotNull(DailyChampion::day(self::Y, 'award'), 'switching the email off withdrew the announcement');
+
+        $this->assertNull(AwardCampaign::save(self::P, ['community' => 'Alimosho', 'email_subject' => 'Well done, {name}']));
+        SpotlightMail::sweep($mailer, $at, 'https://ag.test');
+        $this->assertSame(1, $champ());
+        $this->assertContains('Well done, Bola', $mailer->to);
+        $n = count($mailer->to);
+        SpotlightMail::sweep($mailer, $at, 'https://ag.test');
+        $this->assertCount($n, $mailer->to, 'a champion was told twice');
+    }
 }

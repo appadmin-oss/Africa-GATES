@@ -396,6 +396,8 @@ class VoteController {
             'gifts' => self::giftLists($c)[$d->kind] ?? [],
             'code' => $isMe ? \AfricaGates\Services\DailyChampion::code($d) : '',
             'claim' => $isMe ? \AfricaGates\Support\AwardCampaign::claimLink($c, $d->title . ': claiming my gift') : null,
+            'message' => $c['champion_message'] === '' ? '' : \AfricaGates\Support\AwardCampaign::fill($c['champion_message'],
+                \AfricaGates\Support\AwardCampaign::facts($c, $d->kind, (string) $d->date_words, $d->display, (int) $d->votes, (string) $p['title'])),
             'share_text' => ($c['community'] !== '' ? $c['community'] . '’s' : $p['title']) . ' ' . $d->title . ($d->kind === 'award' ? '' : ', ' . $d->date_words) . ': ' . $who . '. ' . $site . $path,
             'page_title' => $who . ' — ' . $d->title . ' — ' . $p['title'],
             'meta_description' => $who . ' gave the most votes of anybody ' . $when . '.',

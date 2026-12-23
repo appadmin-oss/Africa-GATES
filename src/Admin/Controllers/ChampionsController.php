@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace AfricaGates\Admin\Controllers;
 
 use AfricaGates\Admin\Services\AwardChampions;
+use AfricaGates\Admin\Support\Permissions;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Views\Twig;
@@ -41,6 +42,9 @@ final class ChampionsController
             'cycle'      => $cycle,
             'data'       => $data,
             'shown'      => AwardChampions::SHOWN,
+            // Offered only to a role the guard lets open it.
+            'edit_url'   => $cycle && $cycle['programme_id'] > 0 && Permissions::canOpen((string) ($_SESSION['admin_role'] ?? ''), '/admin/programmes')
+                ? '/admin/programmes/' . $cycle['programme_id'] . '#champions' : '',
         ]);
     }
 
