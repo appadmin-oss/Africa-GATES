@@ -201,9 +201,9 @@ final class CertificatesController
             if ($file && $file->getError() !== UPLOAD_ERR_NO_FILE) {
                 try {
                     $up = $this->uploads->uploadImage($file, 'signatures', 900, 90, $this->admin() ?: null, 'certificate_signatory', $n);
-                    // On a cloud disk there is no file here for the PDF to draw.
-                    if (!str_starts_with((string) $up['path'], '/uploads/')) throw new \RuntimeException('it was stored off this server, where certificates cannot read it.');
-                    $this->settings->set("certificate_sig{$n}_image", (string) $up['path'], $this->admin());
+                    // `local`, not `path`: with Cloudinary on, `path` is a web address and the
+                    // PDF draws from a file. The file is written here first, whatever the disk.
+                    $this->settings->set("certificate_sig{$n}_image", (string) $up['local'], $this->admin());
                 } catch (\Throwable $e) {
                     $wrong[] = 'Signature ' . $n . ' was not saved: ' . $e->getMessage();
                 }

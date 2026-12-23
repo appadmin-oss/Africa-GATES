@@ -308,4 +308,37 @@ final class CertificateServiceTest extends TestCase
         $this->assertSame(['Adébáyò', [6]], $undot->invoke(null, 'Adébáyọ̀'));
         $this->assertSame(['Uche', [0]], $undot->invoke(null, 'Ụche'));
     }
+
+    /** Production keeps uploads on Cloudinary, and every signature was refused there. */
+    public function test_a_signature_saves_and_prints_with_cloud_storage_on(): void
+    {
+        $root = sys_get_temp_dir() . '/ag-sig-' . bin2hex(random_bytes(5));
+        mkdir($root . '/uploads', 0775, true);
+        $png = $root . '/in.png';
+        $im = imagecreatetruecolor(300, 90);
+        imagefilledrectangle($im, 20, 40, 280, 50, (int) imagecolorallocate($im, 10, 200, 30));
+        imagepng($im, $png);
+        $_ENV['CLOUDINARY_URL'] = 'cloudinary://12345:secret@testcloud';
+        try {
+            $url = 'https://res.cloudinary.com/testcloud/image/upload/v1/signatures/x.png';
+            $http = new \GuzzleHttp\Client(['handler' => \GuzzleHttp\HandlerStack::create(new \GuzzleHttp\Handler\MockHandler([
+                new \GuzzleHttp\Psr7\Response(200, [], (string) json_encode(['public_id' => 'signatures/x', 'secure_url' => $url, 'width' => 300, 'height' => 90, 'bytes' => 900])),
+            ]))]);
+            $c = new \AfricaGates\Admin\Controllers\CertificatesController($this->createMock(\Slim\Views\Twig::class), new \AfricaGates\Admin\Services\AuditService(),
+                $this->certs, new CertificateRenderer(), new \AfricaGates\Admin\Services\SettingsService(),
+                new \AfricaGates\Admin\Services\UploadService($root, new \AfricaGates\Services\CloudinaryService(null, $http)), $this->createMock(OtpService::class));
+            unset($_SESSION['flash_error']);
+            $c->signatories((new \Slim\Psr7\Factory\ServerRequestFactory())->createServerRequest('POST', '/admin/certificates/signatories')
+                ->withParsedBody(['sig1_name' => 'Ada Obi', 'sig1_title' => 'Director'])
+                ->withUploadedFiles(['sig1_image' => new \Slim\Psr7\UploadedFile($png, 'sig.png', 'image/png', (int) filesize($png), UPLOAD_ERR_OK)]), new \Slim\Psr7\Response());
+
+            $this->assertArrayNotHasKey('flash_error', $_SESSION);
+            $this->assertSame($url, DB::table('gates_uploads')->where('attached_to_type', 'certificate_signatory')->value('path'), 'the cloud was not on, so this proves nothing');
+            $pdf = (new CertificateRenderer($root))->pdf(CertificateRenderer::sample('winner'), 'https://site.test');
+            $this->assertSame(2, substr_count($pdf, '/Subtype /Image'), 'the logo and the signature');
+        } finally {
+            unset($_ENV['CLOUDINARY_URL'], $_SESSION['flash_error'], $_SESSION['flash_ok']);
+            exec('rm -rf ' . escapeshellarg($root));
+        }
+    }
 }
