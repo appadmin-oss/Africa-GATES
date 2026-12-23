@@ -371,8 +371,8 @@ class VoteController {
             'claim' => \AfricaGates\Support\AwardCampaign::claimLink($c, 'Champion: claiming my gift'),
             'capital_url' => \AfricaGates\Support\AwardCampaign::safeUrl($c['capital_url']),
             'announce_hour' => \AfricaGates\Services\DailyChampion::ANNOUNCE_HOUR,
-            'page_title' => 'What your support unlocks — ' . $p['title'] . ' — Africa GATES',
-            'meta_description' => $c['promise'] !== '' ? $c['promise'] : 'What voting in ' . $p['title'] . ' unlocks for you and your community.',
+            'page_title' => 'What you get for voting — ' . $p['title'] . ' — Africa GATES',
+            'meta_description' => $c['promise'] !== '' ? $c['promise'] : 'See what you can win when you vote in ' . $p['title'] . ', and who has won so far.',
         ]);
     }
 
@@ -401,7 +401,7 @@ class VoteController {
             'share_text' => ($c['community'] !== '' ? $c['community'] . '’s' : $p['title']) . ' ' . $d->title . ($d->kind === 'award' ? '' : ', ' . $d->date_words) . ': ' . $who . '. ' . $site . $path,
             'page_title' => $who . ' — ' . $d->title . ' — ' . $p['title'],
             'meta_description' => $who . ' gave the most votes of anybody ' . $when . '.',
-            'og_image' => $site . $path . '.png', 'og_image_w' => \AfricaGates\Services\BackedCard::W, 'og_image_h' => \AfricaGates\Services\BackedCard::H,
+            'og_image' => $site . $path . '.png', 'og_image_w' => \AfricaGates\Services\ChampionCard::W, 'og_image_h' => \AfricaGates\Services\ChampionCard::H,
             'og_image_alt' => $who . ', ' . $d->title,
         ]);
     }
@@ -412,16 +412,16 @@ class VoteController {
         $d = $p ? \AfricaGates\Services\DailyChampion::forProgrammeDay((int) $p['id'], (string) ($args['day'] ?? '')) : null;
         if (!$p || !$d) throw new \Slim\Exception\HttpNotFoundException($req);
         $c = \AfricaGates\Support\AwardCampaign::forProgramme((int) $p['id']);
-        $png = (new \AfricaGates\Services\BackedCard())->draw([
-            'photo' => (string) ($d->photo ?? ''), 'initials_of' => $d->display ?? 'Proud Supporter',
-            'kicker' => $c['community'] !== '' ? $c['community'] . ' is celebrating its own' : (string) $p['title'],
-            'lead' => $d->title, 'title' => $d->display ?? 'A proud supporter',
-            'sub' => match ($d->kind) {
+        $png = (new \AfricaGates\Services\ChampionCard())->png([
+            'name' => $d->display, 'photo' => (string) ($d->photo ?? ''), 'title' => (string) $d->title,
+            'kicker' => $c['community'] !== '' ? $c['community'] . ' is celebrating its own' : '',
+            'line' => $d->backing ? 'Backing ' . $d->backing : 'Backing their own',
+            'seal' => number_format((int) $d->votes) . ((int) $d->votes === 1 ? ' vote' : ' votes'),
+            'foot' => match ($d->kind) {
                 'day' => \Illuminate\Support\Carbon::parse((string) $d->day)->format('j F Y') . ' · ',
                 'week' => ucfirst($d->date_words) . ' · ',
                 default => '',
             } . $p['title'],
-            'foot' => number_format((int) $d->votes) . ((int) $d->votes === 1 ? ' vote' : ' votes') . ($d->backing ? ' backing ' . $d->backing : ''),
         ]);
         if ($png === null || $png === '') throw new \Slim\Exception\HttpNotFoundException($req);
         $res->getBody()->write($png);

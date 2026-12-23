@@ -7,7 +7,8 @@
 
   The champion themselves (signed in, or by their personal link) also sees their claim code and
   how to claim the gift. Everybody else is asked to be tomorrow's champion.
-  No page script: sharing is a WhatsApp link and a download.
+  The panel says it once, in words; the card is shown beside it as the thing to share, not as a
+  second heading. No page script: sharing is a WhatsApp link and a download.
   Colour: gold for the honour; green for the one action.
 #}
 {% set colour_tier = '2' %}
@@ -20,51 +21,64 @@
 {% set app_bar = {variant: 'child', title: _title, sub: _when, back: _base ~ '/offer', share: true} %}
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/offer.css') }}">{% endblock %}
 
+{% set _votes = d.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': d.votes|number_format}) %}
 {% block content %}
 <div class="of of--champ">
-  <header class="of-head">
-    {% if _c.community %}<p class="of-head__k">{{ '%place% is celebrating its own'|trans({'%place%': _c.community}) }}</p>{% endif %}
-    <h1 class="of-head__h">{{ is_me ? 'You were %title%'|trans({'%title%': _title}) : '%name%, %title%'|trans({'%name%': _who, '%title%': _title}) }}</h1>
-    <p class="of-head__lede">{{ (d.kind == 'award' ? '%award%. %n% backing %for%.' : '%date%, %award%. %n% backing %for%.')|trans({'%date%': _when, '%award%': _p.title, '%n%': d.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': d.votes|number_format}), '%for%': d.backing ?: 'their own'|trans}) }}</p>
+  <header class="of-crown">
+    {% if _c.community %}<p class="of-crown__k">{{ '%place% is celebrating its own'|trans({'%place%': _c.community}) }}</p>{% endif %}
+    <div class="of-medal">
+      {% include 'partials/laurel.twig' with {class: 'of-medal__l'} only %}
+      <span class="of-medal__p">{% include 'partials/avatar.twig' with {name: _who, id: d.uid ?: null, src: d.photo|default(''), size: 96, named: true} only %}</span>
+    </div>
+    <h1 class="of-crown__h">
+      {%- if is_me %}<span class="of-crown__n">{{ 'Congratulations'|trans }}</span> <span class="of-crown__t">{{ 'You were %title%'|trans({'%title%': _title}) }}</span>
+      {%- else %}<span class="of-crown__n">{{ _who }}<span class="ag-sr">, </span></span><span class="of-crown__t">{{ _title }}</span>{% endif -%}
+    </h1>
+    <dl class="of-facts">
+      <div><dt>{{ 'Gave'|trans }}</dt><dd>{{ _votes }}</dd></div>
+      {% if d.backing %}<div><dt>{{ 'Backing'|trans }}</dt><dd>{{ d.backing }}</dd></div>{% endif %}
+      <div><dt>{{ d.kind == 'award' ? 'Award'|trans : 'When'|trans }}</dt><dd>{{ _when }}</dd></div>
+    </dl>
+    {# The host's own thank-you, for everybody who opens the announcement. #}
+    {% if message|default('') %}<p class="of-crown__m">{{ message|nl2br }}</p>{% endif %}
   </header>
 
-  <figure class="of-card">
-    <img class="of-card__img" src="{{ path }}.png" width="1200" height="630" alt="{{ '%name%, %title%, %date%'|trans({'%name%': _who, '%title%': _title, '%date%': _when}) }}">
-  </figure>
-  <div class="of-acts">
-    <a class="ag-btn ag-btn--secondary ag-btn--pill" href="https://wa.me/?text={{ share_text|url_encode }}" rel="noopener">{{ 'Share on WhatsApp'|trans }}</a>
-    <a class="ag-btn ag-btn--secondary ag-btn--pill" href="{{ path }}.png" download="champion-{{ d.day }}.png">{{ 'Download the card'|trans }}</a>
-  </div>
-
-  {# The host's own thank-you, for everybody who opens the announcement. #}
-  {% if message|default('') %}<p class="of-p">{{ message|nl2br }}</p>{% endif %}
-
+  <div class="of-side">
   {% if is_me %}
-  <section class="of-me" aria-labelledby="of-claim-h">
-    {% if d.gift %}
-      <h2 class="of-me__h" id="of-claim-h">{{ 'Claim your gift'|trans }}</h2>
-      {% if gifts|length %}<ul class="of-gifts">{% for g in gifts %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
-      <p class="of-me__d">{{ 'Your claim code'|trans }}: <span class="of-code">{{ code }}</span></p>
-      {% if _c.claim_note %}<p class="of-me__d">{{ _c.claim_note|nl2br }}</p>{% endif %}
-      {% if claim %}
-        <p class="of-me__d">{{ 'Contact us with this code and we will arrange it with you:'|trans }}</p>
-        <a class="ag-btn ag-btn--primary ag-btn--pill" href="{{ claim.href }}"{% if claim.kind != 'email' %} rel="noopener"{% endif %}>{{ claim.kind == 'whatsapp' ? 'Message us on WhatsApp'|trans : (claim.kind == 'email' ? 'Email us'|trans : 'Claim it'|trans) }}</a>
-      {% elseif not _c.claim_note %}
-        <p class="of-me__d">{{ 'Keep this code. The team will contact you about your gift.'|trans }}</p>
+    <section class="of-me" aria-labelledby="of-claim-h">
+      {% if d.gift %}
+        <h2 class="of-me__h" id="of-claim-h">{{ 'Claim your gift'|trans }}</h2>
+        {% if gifts|length %}<ul class="of-gifts">{% for g in gifts %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+        <p class="of-claim">{{ 'Your claim code'|trans }} <span class="of-code">{{ code }}</span></p>
+        {% if _c.claim_note %}<p class="of-me__d">{{ _c.claim_note|nl2br }}</p>{% endif %}
+        {% if claim %}
+          <p class="of-me__d">{{ 'Send us this code and we’ll sort out your gift.'|trans }}</p>
+          <a class="ag-btn ag-btn--primary ag-btn--pill" href="{{ claim.href }}"{% if claim.kind != 'email' %} rel="noopener"{% endif %}>{{ claim.kind == 'whatsapp' ? 'Message us on WhatsApp'|trans : (claim.kind == 'email' ? 'Email us'|trans : 'Claim it'|trans) }}</a>
+        {% elseif not _c.claim_note %}
+          <p class="of-me__d">{{ 'Keep this code safe. We’ll get in touch about your gift.'|trans }}</p>
+        {% endif %}
+      {% else %}
+        <h2 class="of-me__h" id="of-claim-h">{{ 'You did it again!'|trans }}</h2>
+        <p class="of-me__d">{{ 'Thank you. You already have this gift from an earlier win, so there isn’t a second one, but this moment is still yours to share.'|trans }}</p>
       {% endif %}
-    {% else %}
-      <h2 class="of-me__h" id="of-claim-h">{{ 'Champion again'|trans }}</h2>
-      <p class="of-me__d">{{ 'Thank you. Each champion’s gift is given once per person each campaign, and yours was for an earlier one; every time you are champion is still announced and yours to share.'|trans }}</p>
+    </section>
+    {% elseif d.kind != 'award' and _p.phase.is_voting_open|default(false) %}
+    <section class="of-sec">
+      <h2 class="of-sec__h">{{ d.kind == 'week' ? 'It could be you this week'|trans : 'It could be you tomorrow'|trans }}</h2>
+      <p class="of-p">{{ d.kind == 'week' ? 'Give the most votes from Monday to Sunday and we’ll announce you on Monday morning.'|trans : 'Give the most votes today and we’ll announce you in the morning.'|trans }}</p>
+      <a class="ag-btn ag-btn--primary ag-btn--pill" href="{{ _base }}#vp-race">{{ 'Vote now'|trans }}</a>
+    </section>
     {% endif %}
-  </section>
-  {% elseif d.kind != 'award' %}
-  <section class="of-sec">
-    <h2 class="of-sec__h">{{ d.kind == 'week' ? 'Be this week’s champion'|trans : 'Be tomorrow’s champion'|trans }}</h2>
-    <p class="of-p">{{ d.kind == 'week' ? 'Whoever gives the most votes from Monday to Sunday is announced the next Monday morning.'|trans : 'Whoever gives the most votes in a day is announced the next morning.'|trans }}</p>
-    <a class="ag-btn ag-btn--primary ag-btn--pill" href="{{ _base }}#vp-race">{{ 'Vote now'|trans }}</a>
-  </section>
-  {% endif %}
 
-  <p class="of-foot"><a href="{{ _base }}/offer">{{ 'What your support unlocks'|trans }}</a></p>
+    <section class="of-sec" aria-labelledby="of-share-h">
+      <h2 class="of-sec__h" id="of-share-h">{{ is_me ? 'Share your moment'|trans : 'Share the celebration'|trans }}</h2>
+      <img class="of-card__img" src="{{ path }}.png" width="1200" height="630" alt="{{ '%name%, %title%, %date%'|trans({'%name%': _who, '%title%': _title, '%date%': _when}) }}">
+      <div class="of-acts">
+        <a class="ag-btn ag-btn--secondary ag-btn--pill" href="https://wa.me/?text={{ share_text|url_encode }}" rel="noopener">{{ 'Share on WhatsApp'|trans }}</a>
+        <a class="ag-btn ag-btn--secondary ag-btn--pill" href="{{ path }}.png" download="champion-{{ d.day }}.png">{{ 'Download the card'|trans }}</a>
+      </div>
+    </section>
+    <p class="of-foot"><a href="{{ _base }}/offer">{{ 'What you get for voting'|trans }}</a></p>
+  </div>
 </div>
 {% endblock %}

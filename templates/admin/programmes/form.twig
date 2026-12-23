@@ -14,6 +14,10 @@
   .pg-faq{ margin:0; padding:0; border:0; display:flex; flex-direction:column; gap:12px }
   .pg-faq legend{ font-size:var(--cn-fs-13); font-weight:600; margin-bottom:6px }
   .pg-faq__row{ display:grid; gap:6px; padding:12px 14px; border:1px solid var(--cn-line-card); border-radius:var(--cn-r-12); background:var(--cn-panel) }
+  .pg-champ{ display:grid; gap:18px 16px }
+  .pg-champ textarea{ min-height:0; field-sizing:content; max-height:320px }
+  .pg-champ #f-ch-email_message{ min-height:150px }
+  @media (min-width:760px){ .pg-champ{ grid-template-columns:repeat(6,minmax(0,1fr)) } .pg-champ > div{ grid-column:span 2 } .pg-champ > .pg-champ__long{ grid-column:span 3 } .pg-champ > div:nth-child(n+6){ grid-column:1/-1 } }
   .pg-faq__row label{ margin:0; font-weight:500; color:var(--cn-ink-2) }
   .pg-faq__more > summary{ cursor:pointer; font-size:var(--cn-fs-13); font-weight:600; min-height:32px; display:flex; align-items:center }
   .pg-faq__more[open] > summary{ margin-bottom:10px }
@@ -137,8 +141,9 @@
             <p class="hint" id="f-ch-off-h">Champions are emailed once, after they are announced. With this ticked they are still announced on the site, and their claim codes are on <a href="/admin/champions">Champions</a> for you to contact them yourself.</p>
             {% if not is_new %}<p class="hint">Preview the saved email, with a made-up champion: <a href="/admin/programmes/{{ row.id }}/champion-email?kind=day" target="_blank" rel="noopener">daily</a>, <a href="/admin/programmes/{{ row.id }}/champion-email?kind=week" target="_blank" rel="noopener">weekly</a>, <a href="/admin/programmes/{{ row.id }}/champion-email?kind=award" target="_blank" rel="noopener">overall</a>. Save first to see your changes.</p>{% endif %}
           </div>
+          <div class="pg-champ">
           {% for k, fdef in champion_fields %}
-            <div>
+            <div{% if fdef.long|default(false) %} class="pg-champ__long"{% endif %}>
               <label for="f-ch-{{ k }}">{{ fdef.label }}</label>
               {% if fdef.long|default(false) %}
                 <textarea name="campaign[{{ k }}]" id="f-ch-{{ k }}" rows="{{ fdef.max > 1000 ? 8 : 3 }}" maxlength="{{ fdef.max }}" placeholder="{{ fdef.standard }}" aria-describedby="f-ch-{{ k }}-h{{ fdef.fill|default(false) ? ' f-ch-ph' }}">{{ campaign[k] }}</textarea>
@@ -148,6 +153,7 @@
               <p class="hint" id="f-ch-{{ k }}-h">{{ fdef.help }}</p>
             </div>
           {% endfor %}
+          </div>
         </fieldset>
         <fieldset class="pg-faq">
           <legend>What votes unlock <span class="hint">(up to {{ ladder_max }}; counted per person across the edition; a blank row is dropped)</span></legend>

@@ -129,8 +129,14 @@ final class SpotlightMail
         $kind = isset(DailyChampion::KINDS[$kind]) ? $kind : 'award';
         $day = match ($kind) { 'award' => DailyChampion::AWARD, 'week' => Carbon::now()->subWeek()->format('o-\WW'), default => Carbon::now()->subDay()->format('Y-m-d') };
         $row = (object) ['id' => 0, 'person_key' => 'sample', 'day' => $day, 'kind' => $kind, 'gift' => 1];
-        return self::compose('champion', ['key' => 'sample', 'name' => 'Ada Obi', 'votes' => 1240, 'for' => 'Chiamaka Eze', 'row' => $row],
-            $prog, AwardCampaign::of($prog), rtrim($site, '/'));
+        $c = AwardCampaign::of($prog);
+        $mail = self::compose('champion', ['key' => 'sample', 'name' => 'Ada Obi', 'votes' => 1240, 'for' => 'Chiamaka Eze', 'row' => $row], $prog, $c, rtrim($site, '/'));
+        // The made-up champion has no page to fetch a card from, so theirs is drawn here.
+        $png = (new ChampionCard())->png(['name' => 'Ada Obi', 'photo' => '', 'title' => AwardCampaign::championName($c, $kind),
+            'kicker' => $c['community'] !== '' ? $c['community'] . ' is celebrating its own' : '', 'line' => 'Backing Chiamaka Eze', 'seal' => '1,240 votes',
+            'foot' => ($kind === 'award' ? '' : ucfirst(DailyChampion::words($day)) . ' · ') . $prog->title]);
+        if ($png !== null) $mail[1] = (string) preg_replace('~src="[^"]+/champion/[^"]+\.png"~', 'src="data:image/png;base64,' . base64_encode($png) . '"', $mail[1]);
+        return $mail;
     }
 
     /** @return array{0:string,1:string,2:string} subject, html, plain */
@@ -148,18 +154,17 @@ final class SpotlightMail
         $row = $who['row'] ?? null;
         $ckind = is_object($row) ? (string) ($row->kind ?? 'day') : 'day';
         $ctitle = AwardCampaign::championName($c, $ckind);
-        $gave = number_format($votes) . ($votes === 1 ? ' vote' : ' votes') . ' — more than anybody else' . ($for !== '' ? ', backing ' . $for : '');
+        $gave = 'You gave ' . number_format($votes) . ($votes === 1 ? ' vote' : ' votes') . ($for !== '' ? ' to ' . $for : '');
         [$subject, $lead] = match ($kind) {
             'champion'  => match ($ckind) {
-                'week'  => ["You were {$place}’s {$ctitle}", 'Last week you gave ' . $gave . '. That made you ' . $ctitle . ' in ' . $title . '.'],
-                'award' => ["You are {$place}’s {$ctitle}", 'Across the whole of ' . $title . ' you gave ' . $gave . '. That makes you ' . $ctitle . '.'],
-                default => ["You were {$place}’s {$ctitle}", 'Yesterday you gave ' . $gave . '. That made you ' . $ctitle . ' in ' . $title . '.'],
+                'week'  => ["You were {$place}’s {$ctitle}", $gave . ' last week. Nobody gave more, so you’re the ' . $ctitle . ' in ' . $title . '. Thank you.'],
+                'award' => ["You are {$place}’s {$ctitle}", $gave . ' in ' . $title . '. Nobody gave more, so you’re the ' . $ctitle . '. Thank you.'],
+                default => ["You were {$place}’s {$ctitle}", $gave . ' yesterday. Nobody gave more, so you’re the ' . $ctitle . ' in ' . $title . '. Thank you.'],
             },
             'mobiliser' => ["You were {$place}’s Mobiliser of the Week",
-                            'Last week ' . number_format((int) ($who['people'] ?? 0)) . ' people voted through your own link — more than anybody else brought. That made you Mobiliser of the Week in ' . $title . '.'],
+                            number_format((int) ($who['people'] ?? 0)) . ((int) ($who['people'] ?? 0) === 1 ? ' person' : ' people') . ' voted through your link last week. Nobody brought more, so you’re Mobiliser of the Week in ' . $title . '. Thank you.'],
             default     => ["You’re in the Supporter Spotlight for {$title}",
-                            'With ' . number_format($votes) . ($votes === 1 ? ' vote' : ' votes') . ($for !== '' ? ' backing ' . $for : '')
-                            . ', you are number ' . (int) ($who['rank'] ?? 0) . ' among the people backing their own in ' . $title . '.'],
+                            $gave . '. That puts you at number ' . (int) ($who['rank'] ?? 0) . ' among our supporters in ' . $title . '. Thank you.'],
         };
         // The host's own words, where they have written them (AwardCampaign::CHAMPIONS).
         if ($kind === 'champion') {
@@ -169,31 +174,35 @@ final class SpotlightMail
         }
         $shown = $named
             ? ((int) ($who['uid'] ?? 0) > 0
-                ? 'The vote page shows your name' . (($who['photo'] ?? null) ? ' and your profile photo' : '') . ' from your Africa GATES account, so the community can thank you.'
-                : 'The vote page shows the name you asked to be shown with your votes.')
-            : 'You are shown as an anonymous supporter, because you did not ask for your name to be shown.';
+                ? 'We show your name' . (($who['photo'] ?? null) ? ' and photo' : '') . ' from your Africa GATES account on the vote page, so people can thank you.'
+                : 'Your name is on the vote page because you said we could show it.')
+            : 'We haven’t shown your name, because you didn’t ask us to.';
 
         // The champion's own extras: the announcement to share, and — once per campaign — the
         // gift, with the code to quote and where to send it (AwardCampaign, DailyChampion).
         $extraH = ''; $extraP = '';
         if ($kind === 'champion' && is_object($row)) {
             $page = $site . '/vote/' . rawurlencode((string) $prog->slug) . '/champion/' . $row->day;
-            $extraH .= '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink') . '">Your announcement, with a card to share: <a href="' . $e($page) . '" style="color:' . Accent::hex('ink') . '">' . $e($page) . '</a></p>';
-            $extraP .= "Your announcement, with a card to share: " . $page . "\n\n";
+            $extraH .= '<p style="margin:20px 0 0"><a href="' . $e($page) . '"><img src="' . $e($page) . '.png" width="512" alt="' . $e('Your card: ' . $ctitle . ', ' . number_format($votes) . ($votes === 1 ? ' vote' : ' votes')) . '" style="display:block;width:100%;max-width:512px;height:auto;border:0;border-radius:12px"></a></p>';
+            $extraP .= "See your page and share your card: " . $page . "\n\n";
             if ((int) $row->gift === 1) {
                 $code = DailyChampion::code($row);
                 $claim = AwardCampaign::claimLink($c, $ctitle . ': claiming my gift ' . $code);
                 $gifts = $c[['day' => 'champion_gifts', 'week' => 'week_gifts', 'award' => 'award_gifts'][$ckind] ?? 'champion_gifts'] ?? [];
                 $collect = trim((string) ($c['claim_note'] ?? ''));
-                $how = $claim ? ' Contact us with it to claim your gift: ' . $claim['label'] . '.' : ($collect !== '' ? '' : ' Keep it: the team will contact you about your gift.'); // the host's own instructions stand alone
-                $extraH .= ($gifts ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Your prize as ' . $e($ctitle) . ':</p><ul style="margin:6px 0 0;padding-left:20px;font-size:16px;line-height:1.6;color:' . Accent::hex('ink') . '">'
+                $how = $claim ? ' Send it to us to get your gift: ' . $claim['label'] . '.' : ($collect !== '' ? '' : ' Keep it safe. We’ll get in touch about your gift.'); // the host's own instructions stand alone
+                $extraH .= '<div style="margin:20px 0 0;padding:20px;background:' . Accent::hex('gold-wash') . ';border:1px solid ' . Accent::hex('gold-edge') . ';border-radius:12px">'
+                         . ($gifts ? '<p style="margin:0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink') . '"><strong>Your prize as ' . $e($ctitle) . '</strong></p><ul style="margin:6px 0 0;padding-left:20px;font-size:16px;line-height:1.6;color:' . Accent::hex('ink') . '">'
                               . implode('', array_map(static fn ($g) => '<li>' . $e((string) $g) . '</li>', $gifts)) . '</ul>' : '')
-                         . '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Your claim code is <strong style="font-family:Consolas,monospace;color:' . Accent::hex('ink') . '">' . $e($code) . '</strong>.' . $e($how) . '</p>'
-                         . ($collect !== '' ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">' . nl2br($e($collect), false) . '</p>' : '');
+                         . '<p style="margin:' . ($gifts ? '14px' : '0') . ' 0 0;font-size:14px;line-height:1.5;color:' . Accent::hex('ink-2') . '">Your claim code</p>'
+                         . '<p style="margin:2px 0 0;font-family:Consolas,monospace;font-weight:700;font-size:20px;line-height:1.4;color:' . Accent::hex('ink') . '">' . $e($code) . '</p>'
+                         . ($how !== '' ? '<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:' . Accent::hex('ink-2') . '">' . $e(trim($how)) . '</p>' : '')
+                         . ($collect !== '' ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">' . nl2br($e($collect), false) . '</p>' : '')
+                         . '</div>';
                 $extraP .= ($gifts ? "Your prize as {$ctitle}:\n- " . implode("\n- ", $gifts) . "\n\n" : '') . 'Your claim code is ' . $code . '.' . $how . "\n\n" . ($collect !== '' ? $collect . "\n\n" : '');
             } else {
-                $extraH .= '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">Each champion’s gift is given once per person each campaign, and yours was for an earlier win. Every time you are champion is still announced and yours to share.</p>';
-                $extraP .= "Each champion’s gift is given once per person each campaign, and yours was for an earlier win. Every time you are champion is still announced and yours to share.\n\n";
+                $extraH .= '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . Accent::hex('ink-2') . '">You already have this gift from an earlier win, so there isn’t a second one. This moment is still yours to share.</p>';
+                $extraP .= "You already have this gift from an earlier win, so there isn’t a second one. This moment is still yours to share.\n\n";
             }
         }
 
@@ -203,10 +212,10 @@ final class SpotlightMail
                     preg_split('/\R\s*\R/u', $lead) ?: [$lead]))
               . $extraH
               . ($c['rally'] !== '' ? '<p style="margin:13px 0 0;font-size:16px;line-height:1.6;color:' . $ink . '"><strong>' . $e($c['rally']) . '</strong></p>' : '')
-              . '<p style="text-align:center;margin:24px 0"><a href="' . $e($board) . '" style="display:inline-block;padding:13px 28px;background:' . $go . ';color:' . $on . ';border-radius:999px;font-weight:700;text-decoration:none;font-size:16px">See the Spotlight</a></p>'
-              . '<p style="margin:0;font-size:13px;line-height:1.6;color:' . $soft . '">' . $e($shown) . ' Prefer not to be on it? <a href="' . $e($off) . '" style="color:' . $ink2 . '">Take me off the Spotlight</a>.</p>';
+              . '<p style="text-align:center;margin:24px 0"><a href="' . $e($page ?? $board) . '" style="display:inline-block;padding:13px 28px;background:' . $go . ';color:' . $on . ';border-radius:999px;font-weight:700;text-decoration:none;font-size:16px">' . (isset($page) ? 'Share your card' : 'See the Spotlight') . '</a></p>'
+              . '<p style="margin:0;font-size:13px;line-height:1.6;color:' . $soft . '">' . $e($shown) . ' Don’t want to be on it? <a href="' . $e($off) . '" style="color:' . $ink2 . '">Take me off the Spotlight</a>.</p>';
         $plain = $subject . "\n\n" . $lead . "\n\n" . $extraP . ($c['rally'] !== '' ? $c['rally'] . "\n\n" : '')
-               . 'See the Spotlight: ' . $board . "\n\n" . $shown . "\nPrefer not to be on it? Take me off the Spotlight: " . $off;
+               . 'See the Spotlight: ' . $board . "\n\n" . $shown . "\nDon’t want to be on it? Take me off the Spotlight: " . $off;
         return [$subject, $html, $plain];
     }
 

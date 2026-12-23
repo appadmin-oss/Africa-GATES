@@ -95,16 +95,18 @@ final class BackedCard
         }
 
         $x = 80; $cw = 680;
-        $this->text($im, $this->clip($s['kicker'], 52), 26, $semi, $gold, $x, 132);
-        $this->text($im, $this->clip($s['lead'], 40), 44, $semi, $mist, $x, 226);
+        $this->text($im, $this->clip($s['kicker'], 52), 26, $semi, $gold, $x, 112);
+        $this->text($im, $this->clip($s['lead'], 40), 44, $semi, $mist, $x, 196);
         [$size, $lines] = $this->fit($s['title'], $cw, $disp);
-        $y = 226 + (int) round($size * 1.18); $last = $y;
-        foreach ($lines as $l) { $this->text($im, $l, $size, $disp, $white, $x, $y); $last = $y; $y += (int) round($size * 1.08); }
+        // Points, not pixels: a line is 1.33 times its size, so a step of 1.08 ran the title into the lead
+        // line and its own two lines into each other.
+        $y = 196 + (int) round($size * 1.42); $last = $y;
+        foreach ($lines as $l) { $this->text($im, $l, $size, $disp, $white, $x, $y); $last = $y; $y += (int) round($size * 1.44); }
 
         // Baselines, not boxes (FlierRaster): the line sits a fixed step under the title's LAST baseline.
         // Trimmed by MEASURED width, not characters: a character budget let a long award name
         // run under the photo, since "Lagos Youth Awards 2026" and "Ada" are not the same width.
-        $this->text($im, $this->fitWidth($s['sub'], $cw, 24, $semi), 24, $semi, $mist, $x, $last + 64);
+        $this->text($im, $this->fitWidth($s['sub'], $cw, 24, $semi), 24, $semi, $mist, $x, $last + 60);
         $this->text($im, $this->fitWidth($s['foot'], $cw, 26, $bold), 26, $bold, $gold, $x, $H - 92);
         $this->text($im, 'Africa GATES · celebrate your own', 20, $semi, $muted, $x, $H - 52);
 
@@ -118,14 +120,14 @@ final class BackedCard
     /** @return array{0:int,1:list<string>} */
     private function fit(string $name, float $maxW, string $font): array
     {
-        foreach ([76, 66, 56, 48, 40] as $size) {
+        foreach ([68, 60, 52, 44, 38] as $size) {
             $lines = $this->wrapMeasured($name, $maxW, $size, $font, 2);
             if ($lines === []) continue;
             $w = 0.0;
             foreach ($lines as $l) $w = max($w, $this->width($l, $size, $font));
             if ($w <= $maxW) return [$size, $lines];
         }
-        return [40, $this->wrapMeasured($name, $maxW, 40, $font, 2)];
+        return [38, $this->wrapMeasured($name, $maxW, 38, $font, 2)];
     }
 
     /** The longest prefix of $s, with an ellipsis, that fits $maxW at this size and face. */

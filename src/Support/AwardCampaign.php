@@ -94,7 +94,7 @@ final class AwardCampaign
         'week_name'  => ['label' => 'Name of the weekly title', 'max' => 40, 'standard' => 'Champion of the Week', 'help' => 'As above, for Monday to Sunday.'],
         'award_name' => ['label' => 'Name of the overall title', 'max' => 40, 'standard' => 'Champion of the Award', 'help' => 'As above, for the whole edition.'],
         'champion_intro' => ['label' => 'Introduction to the prizes', 'max' => 300, 'long' => true,
-            'standard' => 'Prizes go to the champions: whoever gives the most votes in a day, in a week and across the whole award.',
+            'standard' => 'Give more votes than anyone else in a day, in a week or over the whole award, and the prize is yours.',
             'help' => 'Shown on the offer page above the list of prizes. The rule for each title is stated under it automatically.'],
         'champion_message' => ['label' => 'Thank-you message on the announcement', 'max' => 400, 'long' => true, 'fill' => true, 'standard' => '',
             'help' => 'Optional. Everybody who opens the announcement can read it.'],

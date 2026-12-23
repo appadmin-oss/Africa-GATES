@@ -200,8 +200,8 @@ final class OfferAndChampionTest extends TestCase
     public function test_the_page_promises_only_what_the_award_wrote(): void
     {
         $bare = ChromeRender::html('/vote/offer-award/offer');
-        $this->assertStringContainsString('What your support unlocks', $bare);
-        foreach (['Where your vote goes', 'What your votes unlock', 'The Champion’s gift', 'Community Opportunity Award', 'Give to the project', 'How we account for it'] as $s) {
+        $this->assertStringContainsString('What you get for voting', $bare);
+        foreach (['Where your vote goes', 'The more you vote, the more you get', 'The Champion’s gift', 'Community Opportunity Award', 'Give to the project', 'How we keep track of the money'] as $s) {
             $this->assertStringNotContainsString($s, $bare, '"' . $s . '" drawn with nothing written');
         }
 
@@ -210,7 +210,7 @@ final class OfferAndChampionTest extends TestCase
             'opportunity' => 'Judged by a panel.', 'capital_title' => 'Ogidi Omo', 'capital_note' => 'Targets, not commitments.', 'capital_url' => '/giving',
             'accountability' => 'Reported monthly.']);
         $full = ChromeRender::html('/vote/offer-award/offer');
-        foreach (['What your votes unlock', 'A learning resource', 'Seven-day CACENTRE guest membership', 'A training opportunity', 'Community Opportunity Award',
+        foreach (['The more you vote, the more you get', 'A learning resource', 'Seven-day CACENTRE guest membership', 'A training opportunity', 'Community Opportunity Award',
                   'Ogidi Omo', 'href="/giving"', 'Reported monthly.'] as $s) {
             $this->assertStringContainsString($s, $full, $s . ' missing');
         }
@@ -342,9 +342,9 @@ final class OfferAndChampionTest extends TestCase
             'week_gifts' => 'A scholarship to study tech, business, music or media at CACENTRE', 'award_gifts' => 'A ₦1.5m scholarship for your child']));
         $html = ChromeRender::html('/vote/offer-award/offer');
         $this->assertStringContainsString('What you can win', $html);
-        $this->assertMatchesRegularExpression('#Champion of the Day</span>\s*<span class="of-ladder__b">Africa GATES souvenirs#', $html);
-        $this->assertMatchesRegularExpression('#Champion of the Week</span>\s*<span class="of-ladder__b">A scholarship to study tech#', $html);
-        $this->assertMatchesRegularExpression('#Champion of the Award</span>\s*<span class="of-ladder__b">A ₦1.5m scholarship for your child#', $html);
+        $this->assertMatchesRegularExpression('#Champion of the Day</span></h3>\s*<ul class="of-prize__g"><li>Africa GATES souvenirs</li><li>A funfair ticket#', $html);
+        $this->assertMatchesRegularExpression('#Champion of the Week</span></h3>\s*<ul class="of-prize__g"><li>A scholarship to study tech#', $html);
+        $this->assertMatchesRegularExpression('#Champion of the Award</span></h3>\s*<ul class="of-prize__g"><li>A ₦1.5m scholarship for your child#', $html);
         $this->assertStringNotContainsString('draw', strtolower(strip_tags($html)), 'a prize described as drawn by chance');
     }
 
@@ -399,7 +399,7 @@ final class OfferAndChampionTest extends TestCase
         $this->assertStringNotContainsString('<i>', $html, 'a supporter\'s name reached the email as markup');
         $this->assertStringContainsString('You won Carol Champion of Offer Award.</p><p', $html, 'an empty line did not start a paragraph');
         $this->assertStringContainsString('Bring your code.', $plain);
-        $this->assertStringNotContainsString('the team will contact you', $plain, 'told to wait and to come, in one email');
+        $this->assertStringNotContainsString('get in touch about your gift', $plain, 'told to wait and to come, in one email');
         $this->assertStringContainsString(DailyChampion::code($a), $plain, 'the host\'s message lost the claim code');
         $this->assertStringContainsString('/spotlight/hide?', $html, 'the host\'s message lost the way off');
     }
@@ -440,5 +440,34 @@ final class OfferAndChampionTest extends TestCase
         $n = count($mailer->to);
         SpotlightMail::sweep($mailer, $at, 'https://ag.test');
         $this->assertCount($n, $mailer->to, 'a champion was told twice');
+    }
+
+    /** 23 Dec 2026: the title was drawn on top of the name. The gap between them is measured now. */
+    public function test_the_card_never_sets_the_title_on_the_name(): void
+    {
+        if (!function_exists('imagecreatetruecolor')) $this->markTestSkipped('no GD');
+        $f = ['photo' => '', 'title' => 'Champion of the Award', 'kicker' => '', 'line' => 'Backing Chiamaka Eze', 'seal' => '124 votes', 'foot' => 'Offer Award'];
+        foreach (['Folake Adeyemi', 'Oluwadamilola Ogunbanjo-Adebayo', 'Ada', null] as $name) {
+            $im = imagecreatefromstring((string) (new \AfricaGates\Services\ChampionCard())->png(['name' => $name] + $f));
+            $this->assertSame([1200, 630], [imagesx($im), imagesy($im)]);
+            // Gold ink is the title, white ink the name: rows holding each, left of the medallion.
+            $gold = $white = [];
+            for ($y = 100; $y < 500; $y++) for ($x = 76; $x < 680; $x += 2) {
+                $c = imagecolorsforindex($im, imagecolorat($im, $x, $y));
+                if ($c['red'] > 180 && $c['blue'] < 70) $gold[$y] = true;
+                if ($c['red'] > 250 && $c['blue'] > 250) $white[$y] = true;
+            }
+            $this->assertNotEmpty($gold); $this->assertNotEmpty($white);
+            $this->assertGreaterThan(6, min(array_keys($white)) - max(array_keys($gold)), 'the title touches the name: ' . ($name ?? 'unnamed'));
+        }
+    }
+
+    /** A closed vote does not ask for votes. */
+    public function test_the_pages_ask_for_votes_only_while_voting_is_open(): void
+    {
+        DB::table('gates_award_cycles')->update(['voting_open' => Carbon::now()->subDays(9)->toDateTimeString(), 'voting_close' => Carbon::now()->addDay()->toDateTimeString()]);
+        $this->assertMatchesRegularExpression('#of-head__go"[^>]*>Vote now#', ChromeRender::html('/vote/offer-award/offer'));
+        DB::table('gates_award_cycles')->update(['voting_close' => Carbon::now()->subHour()->toDateTimeString()]);
+        $this->assertMatchesRegularExpression('#of-head__go"[^>]*>See the award#', ChromeRender::html('/vote/offer-award/offer'));
     }
 }

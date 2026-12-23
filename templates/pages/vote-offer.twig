@@ -23,17 +23,20 @@
 {% set _week = _c.week_name ?: 'Champion of the Week'|trans %}
 {% set _award = _c.award_name ?: 'Champion of the Award'|trans %}
 {% set _anon = 'A proud supporter'|trans %}
-{% set app_bar = {variant: 'child', title: 'What your support unlocks'|trans, sub: _p.title, back: _base, share: true} %}
+{% set app_bar = {variant: 'child', title: 'What you get for voting'|trans, sub: _p.title, back: _base, share: true} %}
 {% block head_styles %}<link rel="stylesheet" href="{{ asset('/assets/css/components/offer.css') }}">{% endblock %}
 
 {% block content %}
-<div class="of">
-  <header class="of-head">
+<div class="of of--offer">
+  <header class="of-head of-head--art">
+    <div class="of-head__t">
     {% if _c.community %}<p class="of-head__k">{{ '%place% is celebrating its own'|trans({'%place%': _c.community}) }}</p>{% endif %}
-    <h1 class="of-head__h">{{ 'What your support unlocks'|trans }}</h1>
+    <h1 class="of-head__h">{{ 'What you get for voting'|trans }}</h1>
     {% if _c.rally %}<p class="of-head__rally">{{ _c.rally }}</p>{% endif %}
     {% if _c.promise %}<p class="of-head__lede">{{ _c.promise }}</p>{% endif %}
-    <a class="ag-btn ag-btn--primary ag-btn--pill of-head__go" href="{{ _base }}#vp-race">{{ me ? 'Vote again'|trans : 'Vote now'|trans }}</a>
+    <a class="ag-btn ag-btn--primary ag-btn--pill of-head__go" href="{{ _base }}#vp-race">{{ not _p.phase.is_voting_open|default(false) ? 'See the award'|trans : (me ? 'Vote again'|trans : 'Vote now'|trans) }}</a>
+    </div>
+    <img class="of-head__art" src="{{ asset('/assets/img/illustrations/illo-gift.jpg') }}" alt="" width="1200" height="520" decoding="async">
   </header>
 
   {# The person reading it, first: what they have done and what it has unlocked. #}
@@ -49,43 +52,62 @@
         {% if d.gift %}
           <p class="of-won__d">{{ 'Your claim code'|trans }}: <span class="of-code">{{ d.code }}</span></p>
           {% if _c.claim_note %}<p class="of-won__d">{{ _c.claim_note|nl2br }}</p>{% endif %}
-          {% if claim %}<p class="of-won__d">{{ 'To claim your gift, contact us with this code:'|trans }} <a href="{{ claim.href }}"{% if claim.kind != 'email' %} rel="noopener"{% endif %}>{{ claim.label }}</a></p>{% endif %}
+          {% if claim %}<p class="of-won__d">{{ 'Send us this code to get your gift:'|trans }} <a href="{{ claim.href }}"{% if claim.kind != 'email' %} rel="noopener"{% endif %}>{{ claim.label }}</a></p>{% endif %}
         {% else %}
-          <p class="of-won__d">{{ 'Celebrated again. Each champion’s gift is given once per person each campaign, and yours was for an earlier win.'|trans }}</p>
+          <p class="of-won__d">{{ 'You did it again! You already have this gift from an earlier win, so there isn’t a second one.'|trans }}</p>
         {% endif %}
       </div>
     {% endfor %}
   </section>
   {% endif %}
 
-  {# What can be won, in one place: each prize belongs to a champion, won by the most votes in
-     its period by the rule stated below it — a ranking, never a draw. #}
-  {% if _c.spotlight and (_c.champion_gifts|length or _c.week_gifts|length or _c.award_gifts|length) %}
-  <section class="of-sec of-honour" aria-labelledby="of-win-h">
-    <h2 class="of-sec__h" id="of-win-h">{{ 'What you can win'|trans }}</h2>
-    <p class="of-p">{{ (_c.champion_intro ?: 'Prizes go to the champions: whoever gives the most votes in a day, in a week and across the whole award.'|trans)|nl2br }}</p>
-    <ol class="of-ladder">
-      {% for k, l in {day: _c.champion_gifts, week: _c.week_gifts, award: _c.award_gifts} %}{% for g in l %}
-        <li class="of-ladder__i">
-          <span class="of-ladder__n">{{ k == 'day' ? _day : (k == 'week' ? _week : _award) }}</span>
-          <span class="of-ladder__b">{{ g }}</span>
-        </li>
-      {% endfor %}{% endfor %}
-    </ol>
+  {# The three titles, each said ONCE: its prize, how it is won, and who holds it now. A prize
+     belongs to a champion, won by the most votes in its period — a ranking, never a draw. #}
+  {% if _c.spotlight %}
+  {% set _any = _c.champion_gifts|length or _c.week_gifts|length or _c.award_gifts|length %}
+  {% set _hour = (announce_hour % 12 ?: 12) ~ (announce_hour < 12 ? 'am' : 'pm') %}
+  <section class="of-block" aria-labelledby="of-win-h">
+    <h2 class="of-block__h" id="of-win-h">{{ _any ? 'What you can win'|trans : 'Our champions'|trans }}</h2>
+    {% if _any or _c.champion_intro %}<p class="of-p">{{ (_c.champion_intro ?: 'Give more votes than anyone else in a day, in a week or over the whole award, and the prize is yours.'|trans)|nl2br }}</p>{% endif %}
+    <div class="of-prizes">
+      {% for k, z in {
+        day: {t: _day, g: _c.champion_gifts, l: leader, now: 'Leading today'|trans, how: 'Give the most votes in one day. We’ll announce you the next morning at %h%.'|trans({'%h%': _hour})},
+        week: {t: _week, g: _c.week_gifts, l: award_champion ? null : week_leader, now: 'Leading this week'|trans, how: 'Give the most votes from Monday to Sunday. We’ll announce you on Monday at %h%.'|trans({'%h%': _hour})},
+        award: {t: _award, g: _c.award_gifts, l: award_champion ? null : award_leader, now: 'Leading the award'|trans, how: 'Have the most votes when voting closes. We’ll announce you the next morning.'|trans}
+      } %}
+      <article class="of-prize">
+        <h3 class="of-prize__t"><svg class="of-prize__l" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.6 7.1.7-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.3l7.1-.7z"/></svg><span>{{ z.t }}</span></h3>
+        {% if z.g|length %}<ul class="of-prize__g">{% for g in z.g %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+        <p class="of-prize__how">{{ z.how }}</p>
+        {% if z.l %}<p class="of-prize__now"><span>{{ z.now }}</span><b>{{ z.l.name ?: _anon }}</b><span>{{ z.l.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': z.l.votes|number_format}) }}</span></p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <p class="of-note">{{ 'Each day ends at midnight, Nigerian time. We count your votes once your payment goes through. If two people tie, whoever got there first wins.'|trans }}{% if _c.champion_gifts|length or _c.week_gifts|length %} {{ 'You can win again and we’ll still celebrate you, but you’ll only get each daily or weekly gift once.'|trans }}{% endif %}{% if claim and _any %} {{ 'If you win, you’ll have a claim code. Send it to us and we’ll sort out your gift.'|trans }}{% endif %}</p>
+  </section>
+
+  {# Everybody already announced, in one list: the overall champion first, then weeks, then days. #}
+  {% set _past = (award_champion ? [award_champion] : [])|merge(week_champions)|merge(champions) %}
+  {% if _past|length %}
+  <section class="of-sec" aria-labelledby="of-past-h">
+    <h2 class="of-sec__h" id="of-past-h">{{ 'Our champions so far'|trans }}</h2>
+    <ul class="of-champs">
+      {% for d in _past %}
+        <li><a class="of-champs__a" href="{{ _base }}/champion/{{ d.day }}">
+          {% include 'partials/avatar.twig' with {name: d.display ?: _anon, id: d.uid ?: null, src: d.photo|default(''), size: 44, named: true} only %}
+          <span class="of-champs__t"><b>{{ d.display ?: _anon }}</b><span>{{ d.title|trans }}{% if d.kind != 'award' %} · {{ d.date_words }}{% endif %}</span></span>
+          <span class="of-champs__v">{{ d.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': d.votes|number_format}) }}</span>
+        </a></li>
+      {% endfor %}
+    </ul>
   </section>
   {% endif %}
-  {% if impact or _c.remainder_note %}
-  <section class="of-sec" aria-labelledby="of-money-h">
-    <h2 class="of-sec__h" id="of-money-h">{{ 'Where your vote goes'|trans }}</h2>
-    {% if impact %}<p class="of-big">{{ impact }}</p>{% endif %}
-    {% if _c.remainder_note %}<p class="of-p">{{ _c.remainder_note }}</p>{% endif %}
-  </section>
   {% endif %}
 
   {% if _c.ladder|length %}
   <section class="of-sec" aria-labelledby="of-ladder-h">
-    <h2 class="of-sec__h" id="of-ladder-h">{{ 'What your votes unlock'|trans }}</h2>
-    <p class="of-p">{{ 'Counted across everything you give in this edition.'|trans }}</p>
+    <h2 class="of-sec__h" id="of-ladder-h">{{ 'The more you vote, the more you get'|trans }}</h2>
+    <p class="of-p">{{ 'We add up every vote you give in this award.'|trans }}</p>
     <ol class="of-ladder">
       {% for step in _c.ladder %}
         {% set _got = me and me.votes >= step.votes %}
@@ -100,70 +122,20 @@
   </section>
   {% endif %}
 
+  <div class="of-pair">
   {% if _c.spotlight %}
-  <section class="of-sec of-honour" aria-labelledby="of-champ-h">
-    <h2 class="of-sec__h" id="of-champ-h">{{ _day }}</h2>
-    <p class="of-p">{{ 'Whoever gives the most votes in a day, West Africa Time, is announced the next morning at %h%:00, with a card to share. Settled votes only; a tie goes to whoever got there first.'|trans({'%h%': '%02d'|format(announce_hour)}) }}</p>
-    {% if _c.champion_gifts|length %}
-      <h3 class="of-sub">{{ 'The Champion’s gift'|trans }}</h3>
-      <ul class="of-gifts">{% for g in _c.champion_gifts %}<li>{{ g }}</li>{% endfor %}</ul>
-      <p class="of-note">{{ 'Given once per person each campaign; you can be champion again and are celebrated every time.'|trans }}{% if claim %} {{ 'Champions claim it by contacting us with the code they are sent.'|trans }}{% endif %}</p>
-    {% endif %}
-    {% if leader %}<p class="of-live"><span class="of-live__dot" aria-hidden="true"></span>{{ 'Leading today: %name%, with %n%.'|trans({'%name%': leader.name ?: _anon, '%n%': leader.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': leader.votes|number_format})}) }}</p>{% endif %}
-    {% if champions|length %}
-      <h3 class="of-sub">{{ 'Recent champions'|trans }}</h3>
-      <ul class="of-champs">
-        {% for d in champions %}
-          <li><a class="of-champs__a" href="{{ _base }}/champion/{{ d.day }}">
-            {% include 'partials/avatar.twig' with {name: d.display ?: _anon, id: d.uid ?: null, src: d.photo|default(''), size: 44, named: true} only %}
-            <span class="of-champs__t"><b>{{ d.display ?: _anon }}</b><span>{{ d.date_words }} · {{ d.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': d.votes|number_format}) }}</span></span>
-          </a></li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  </section>
-
-  <section class="of-sec of-honour" aria-labelledby="of-week-h">
-    <h2 class="of-sec__h" id="of-week-h">{{ _week }}</h2>
-    <p class="of-p">{{ 'Whoever gives the most votes from Monday to Sunday, West Africa Time, is announced the next Monday at %h%:00, with a card to share. Settled votes only; a tie goes to whoever got there first.'|trans({'%h%': '%02d'|format(announce_hour)}) }}</p>
-    {% if _c.week_gifts|length %}
-      <h3 class="of-sub">{{ 'The Champion’s prize'|trans }}</h3>
-      <ul class="of-gifts">{% for g in _c.week_gifts %}<li>{{ g }}</li>{% endfor %}</ul>
-      <p class="of-note">{{ 'Given once per person each campaign.'|trans }}</p>
-    {% endif %}
-    {% if week_leader and not award_champion %}<p class="of-live"><span class="of-live__dot" aria-hidden="true"></span>{{ 'Leading this week: %name%, with %n%.'|trans({'%name%': week_leader.name ?: _anon, '%n%': week_leader.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': week_leader.votes|number_format})}) }}</p>{% endif %}
-    {% if week_champions|length %}
-      <h3 class="of-sub">{{ 'Recent champions'|trans }}</h3>
-      <ul class="of-champs">
-        {% for d in week_champions %}
-          <li><a class="of-champs__a" href="{{ _base }}/champion/{{ d.day }}">
-            {% include 'partials/avatar.twig' with {name: d.display ?: _anon, id: d.uid ?: null, src: d.photo|default(''), size: 44, named: true} only %}
-            <span class="of-champs__t"><b>{{ d.display ?: _anon }}</b><span>{{ d.date_words|first|upper ~ d.date_words|slice(1) }} · {{ d.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': d.votes|number_format}) }}</span></span>
-          </a></li>
-        {% endfor %}
-      </ul>
-    {% endif %}
-  </section>
-  <section class="of-sec of-honour" aria-labelledby="of-award-h">
-    <h2 class="of-sec__h" id="of-award-h">{{ _award }}</h2>
-    <p class="of-p">{{ 'Whoever gives the most votes across the whole of %award% is announced the morning after voting closes, with a card to share.'|trans({'%award%': _p.title}) }}</p>
-    {% if _c.award_gifts|length %}
-      <h3 class="of-sub">{{ 'The Champion’s prize'|trans }}</h3>
-      <ul class="of-gifts">{% for g in _c.award_gifts %}<li>{{ g }}</li>{% endfor %}</ul>
-    {% endif %}
-    {% if award_champion %}
-      <a class="of-champs__a" href="{{ _base }}/champion/award">
-        {% include 'partials/avatar.twig' with {name: award_champion.display ?: _anon, id: award_champion.uid ?: null, src: award_champion.photo|default(''), size: 44, named: true} only %}
-        <span class="of-champs__t"><b>{{ award_champion.display ?: _anon }}</b><span>{{ award_champion.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': award_champion.votes|number_format}) }}</span></span>
-      </a>
-    {% elseif award_leader %}
-      <p class="of-live"><span class="of-live__dot" aria-hidden="true"></span>{{ 'Leading the award: %name%, with %n%.'|trans({'%name%': award_leader.name ?: _anon, '%n%': award_leader.votes == 1 ? '1 vote'|trans : '%n% votes'|trans({'%n%': award_leader.votes|number_format})}) }}</p>
-    {% endif %}
-  </section>
   <section class="of-sec" aria-labelledby="of-mob-h">
     <h2 class="of-sec__h" id="of-mob-h">{{ 'Mobiliser of the Week'|trans }}</h2>
-    <p class="of-p">{{ 'Money is not the only way to be honoured. Whoever brings the most people to vote through their own link in a week is Mobiliser of the Week.'|trans }}</p>
+    <p class="of-p">{{ 'Bring your people! Share your own voting link, and if more people vote through yours than anyone else’s that week, you’re Mobiliser of the Week.'|trans }}</p>
     {% if _c.mobiliser_gifts|length %}<ul class="of-gifts">{% for g in _c.mobiliser_gifts %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if impact or _c.remainder_note %}
+  <section class="of-sec" aria-labelledby="of-money-h">
+    <h2 class="of-sec__h" id="of-money-h">{{ 'Where your vote goes'|trans }}</h2>
+    {% if impact %}<p class="of-big">{{ impact }}</p>{% endif %}
+    {% if _c.remainder_note %}<p class="of-p">{{ _c.remainder_note }}</p>{% endif %}
   </section>
   {% endif %}
 
@@ -179,16 +151,17 @@
     <h2 class="of-sec__h" id="of-cap-h">{{ _c.capital_title ?: 'Our long-term project'|trans }}</h2>
     {% if _c.capital_note %}<p class="of-p">{{ _c.capital_note }}</p>{% endif %}
     {% if capital_url %}<a class="ag-btn ag-btn--secondary ag-btn--pill" href="{{ capital_url }}">{{ 'Give to the project'|trans }}</a>
-    <p class="of-note">{{ 'Giving to the project is separate from voting.'|trans }}</p>{% endif %}
+    <p class="of-note">{{ 'This is a gift to the project. It doesn’t add to your votes.'|trans }}</p>{% endif %}
   </section>
   {% endif %}
 
   {% if _c.accountability %}
   <section class="of-sec" aria-labelledby="of-acc-h">
-    <h2 class="of-sec__h" id="of-acc-h">{{ 'How we account for it'|trans }}</h2>
+    <h2 class="of-sec__h" id="of-acc-h">{{ 'How we keep track of the money'|trans }}</h2>
     <p class="of-p">{{ _c.accountability }}</p>
   </section>
   {% endif %}
+  </div>
 
   <p class="of-foot">{% if _c.spotlight %}<a href="{{ _base }}/spotlight">{{ 'See the Supporter Spotlight'|trans }}</a> · {% endif %}<a href="{{ _base }}">{{ 'Back to the vote'|trans }}</a></p>
 </div>

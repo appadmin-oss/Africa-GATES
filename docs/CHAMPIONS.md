@@ -15,7 +15,8 @@ in an edition, and claimed with a signed code.
 2. Fill in the prizes, one per line, and **How a champion claims their gift**.
 3. Under **Champions: titles, messages and email**, change any box. Blank means the standard wording.
 4. In the thank-you and the email you can use `{name}`, `{title}`, `{award}`, `{votes}`, `{period}`.
-5. Save, then open the three email previews and the offer page.
+5. Save, then open the three email previews and the offer page. The share card (`Services\ChampionCard`) draws the titles
+   by itself: a long title takes a second line, and somebody with no photo or no name shown gets their initials or a star.
 
 Changed wording also appears on past announcements. Emails already sent do not change.
 
